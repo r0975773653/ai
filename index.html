@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>AI 能力</title>
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#8a2f9e">
+<style>
+body{margin:0;background:#8a2f9e;color:#fff;font:16px/1.5 "PingFang TC","Noto Sans TC",system-ui,sans-serif}
+form{min-height:100dvh;max-width:340px;margin:auto;padding:24px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:12px}
+h1{font-size:30px;margin:0 0 8px}input,button{font:inherit;min-height:52px;border-radius:10px;border:0;padding:0 16px;box-sizing:border-box;width:100%}
+input{background:#fff;color:#14161c;font-size:18px}button{background:#14161c;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.6}
+input:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}#m{min-height:24px}
+</style></head><body><form id="f"><h1>AI 能力</h1><label for="pw">密碼</label><input id="pw" type="password" autocomplete="current-password"><button id="b">打開</button><div id="m" role="status"></div></form>
+<script>
+{
+const $=i=>document.getElementById(i),K='ai-dash-pw',get=()=>{try{return localStorage.getItem(K)}catch{return null}};
+const open_=async p=>{
+ $('b').disabled=true;$('m').textContent='解鎖中…';let bad=false;
+ try{
+  const r=await fetch('d.bin',{cache:'no-cache'});if(!r.ok)throw 0;const u=new Uint8Array(await r.arrayBuffer());
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u.slice(0,16),iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  let j;try{j=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},key,u.slice(28))))}catch{bad=true;throw 0}
+  try{localStorage.setItem(K,p)}catch{}
+  window.__SNAP=j.snap;document.open();document.write(j.html);document.close();
+ }catch{$('b').disabled=false;$('m').textContent=bad?'密碼不對，再試一次':'載入失敗，請檢查網路後再試';if(bad)try{localStorage.removeItem(K)}catch{}}
+};
+$('f').addEventListener('submit',e=>{e.preventDefault();const p=$('pw').value.trim();if(p)open_(p)});
+const s=get();if(s)open_(s);
+}
+</script></body></html>
