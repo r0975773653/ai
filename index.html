@@ -1,18 +1,20 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>AI 能力</title>
-<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2546d9">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#05080d">
 <style>
-:root{color-scheme:light dark}*{box-sizing:border-box}
-body{margin:0;background:light-dark(#fff,#0d0e11);color:light-dark(#111216,#f2f3f5);font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
-form{min-height:88dvh;max-width:360px;margin:auto;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:12px}
-img{width:72px;height:72px;border-radius:18px}h1{font-size:30px;line-height:1.2;margin:4px 0 10px}
-input,button{font:inherit;min-height:56px;border-radius:15px;width:100%}
-input{font-size:17px;padding:0 16px;border:2px solid #2546d9;background:transparent;color:inherit}input::placeholder{color:light-dark(#62656d,#a0a4ad)}
-button{border:0;background:#2546d9;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.6}
-.e{display:flex;gap:9px;align-items:center;min-height:44px;font-size:15px}.e input{width:20px;min-height:20px;height:20px;margin:0;accent-color:#2546d9}
-:focus-visible{outline:3px solid light-dark(#2546d9,#9db0ff);outline-offset:2px}#m{min-height:24px}
-</style></head><body><form id="f"><img src="icon.png" alt=""><h1>AI 能力</h1><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="密碼" placeholder="密碼"><label class="e"><input type="checkbox" id="eye">顯示密碼</label><button id="b">打開</button><div id="m" role="status"></div></form>
+:root{color-scheme:dark}*{box-sizing:border-box}html{background:#05080d}
+body{margin:0;min-height:100dvh;color:#edf3fc;background:radial-gradient(100% 50% at 50% 0,#0e3247,transparent),radial-gradient(#ffffff14 1px,transparent 1.2px) 0 0/22px 22px,#05080d;font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+form{min-height:88dvh;max-width:360px;margin:auto;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:13px}
+.o{position:relative;width:104px;height:104px;margin:0 auto 4px}.o img{width:100%;border-radius:28px;display:block;box-shadow:0 0 50px #5cd6ff40}
+h1{font-size:30px;line-height:1.2;margin:4px 0 14px;text-align:center}
+input,button{font:inherit;min-height:58px;border-radius:15px;width:100%}
+input{font-size:17px;padding:0 16px;border:1.5px solid #3b9cc4;background:#081019;color:inherit}input::placeholder{color:#8493a8}input:focus{outline:0;border-color:#5cd6ff;box-shadow:0 0 0 4px #5cd6ff30,0 0 30px #5cd6ff30}
+button{border:0;background:linear-gradient(#8be6ff,#45c3f2);color:#03141d;font-weight:700;cursor:pointer;box-shadow:0 0 26px #38bdf847}button:disabled{opacity:.6}
+.e{display:flex;gap:9px;align-items:center;min-height:44px;font-size:15px;color:#98a6bb}.e input{width:20px;min-height:20px;height:20px;margin:0;accent-color:#5cd6ff}
+:focus-visible{outline:3px solid #7fdfff;outline-offset:2px}#m{min-height:24px;text-align:center}
+@media(prefers-reduced-motion:no-preference){.o img{animation:g 3.5s ease-in-out infinite}@keyframes g{50%{box-shadow:0 0 70px #5cd6ff80}}}
+</style></head><body><form id="f"><div class="o"><img src="icon.png" alt=""></div><h1>AI 能力</h1><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="密碼" placeholder="密碼"><label class="e"><input type="checkbox" id="eye">顯示密碼</label><button id="b">打開</button><div id="m" role="status"></div></form>
 <script>
 {
 const $=i=>document.getElementById(i),K='ai-dash-pw',get=()=>{try{return localStorage.getItem(K)}catch{return null}};
