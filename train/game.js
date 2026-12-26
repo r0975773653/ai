@@ -12,7 +12,7 @@ x:'<path class="ln" d="m6 6 12 12M18 6 6 18"/>',ok:'<path class="ln" stroke-widt
 snd:'<path class="ln" d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9.500a4 4 0 0 1 0 5M18 7a8 8 0 0 1 0 10"/>',mute:'<path class="ln" d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 10l5 5M21 10l-5 5"/>',
 g:'<circle class="ln" cx="12" cy="12" r="8.500"/><circle class="ln" cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',b:'<path class="ln" d="M3 6.500 9 4l6 2.500L21 4v13.500L15 20l-6-2.500L3 20zM9 4v13.500M15 6.500V20"/>',c:'<path class="ln" d="M4 4v16M20 4v16M8 12h8M10.500 9 7.500 12l3 3M13.500 9l3 3-3 3"/>',v:'<path class="ln" d="M12 3a6.500 6.500 0 0 0-3.500 12v2.500h7V15A6.500 6.500 0 0 0 12 3zM9.500 20.500h5"/>',s:'<path class="ln" d="M5 21V4M5 5h13l-3 4 3 4H5"/>',t:'<path class="ln" d="M12 3 4.500 6v5.500c0 4.500 3 7.500 7.500 9.500 4.500-2 7.500-5 7.500-9.500V6zM8.500 12l2.500 2.500 4.500-5"/>'};
 const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
-const MODE={ask:{n:'提問',h:'#ab93ff',d:'決定 AI 往哪裡走'},est:{n:'估算',h:'#ffd25e',d:'看出 AI 的數字離不離譜'},cat:{n:'抓錯',h:'#f58cd8',d:'擋下 AI 的錯'},jud:{n:'判斷',h:'#5cd6ff',d:'決定信它幾成'}};
+const MODE={ask:{n:'提問',h:'#ab93ff',d:'拆到事實，再問對問題'},est:{n:'估算',h:'#ffd25e',d:'看出 AI 的數字離不離譜'},cat:{n:'抓錯',h:'#f58cd8',d:'擋下 AI 的錯'},jud:{n:'判斷',h:'#5cd6ff',d:'決定信它幾成'}};
 const EL={g:'目標',b:'背景',c:'限制',v:'我的看法',s:'夠用標準',t:'驗證方式'};
 /* ── 紀錄：只增不改，合併取聯集 ── */
 const DK='ai-train-v1',LISTS=['j','q','e','c'],LIST={jud:'j',ask:'q',est:'e',cat:'c'};
@@ -71,6 +71,7 @@ const gen=()=>{for(;;){const g=pick(GEN)();if(g)return{c:'機率',...g}}};
 /* ── 出題：沒做過的優先，再來是最久沒做的 ── */
 const SET={jud:JUDGE,est:EST,cat:CATCH,ask:ASK};
 const draw=(m,n)=>{const last={};for(const r of D[LIST[m]])last[r.k]=r.t;const a=shuf(SET[m]).sort((x,y)=>(last[x.id]||0)-(last[y.id]||0));
+ if(m==='ask'){const f=a.filter(x=>x.l),o=a.filter(x=>!x.l),k=Math.floor(n/4);return[...f.slice(0,n-k),...o.slice(0,k)]}
  if(m!=='jud')return a.slice(0,n);const g=Math.max(Math.floor(n/3),n-a.filter(x=>!last[x.id]).length),o=a.slice(0,Math.max(0,n-g)),used=new Set;while(o.length<n){const q=gen();if(!used.has(q.id)){used.add(q.id);o.push(q)}}return shuf(o)};
 const flip=q=>q.a==='是'||Math.random()<.5?q:{...q,a:q.b,b:q.a,x:1-q.x};
 /* ── 統計 ── */
@@ -95,13 +96,13 @@ ${Object.entries(pos).map(([m,[a,b]])=>`<button class="nd" data-m="${m}" style="
 <div><div class="card"><h2>${total?`下一步：練${MODE[nx].n}`:'駕馭 AI 的四種能力'}</h2><div class="ab4">${Object.keys(MODE).map(m=>`<button data-m="${m}" style="--k:${MODE[m].h}">${ic(m)}<div><b>${MODE[m].n}</b><span>${MODE[m].d}</span></div>${m===nx?'<em class="nx" style="font-style:normal">開始</em>':lv[m]==null?'<b class="num"></b>':`<b class="num">${Math.round(lv[m])}</b>`}${lv[m]==null?'':`<i style="--w:${lv[m]}%"></i>`}</button>`).join('')}</div></div>
 ${total?`<div class="card"><h2>${head[0]}</h2><p>${c.n<NEED?'滿 30 題，就知道你是過度自信還是太保守。':head[1]}</p>${c.n<NEED?`<div class="pg" style="--w:${c.n/NEED*100}%"></div>`:calSvg(c)}</div>
 <div class="st"><div><b>${total}</b><span>題</span></div><div><b>${days()}</b><span>天連續</span></div><div><b>${E.length?Math.round(avg(E.map(r=>r.hit))*100)+'%':'—'}</b><span>估算命中</span></div></div>`:''}
-<details><summary>怎麼算分</summary><p><b>判斷</b>：把握越高，答對加越多、答錯扣更多。照實說，長期分數最高。</p><p><b>估算</b>：範圍越窄越高分，沒包到答案就扣分。目標是十次包到八次。</p><p><b>抓錯</b>：第一次就對得 100，第二次 50。有些回答完全正確。</p><p><b>提問</b>：找缺口有標準答案；選追問是參考解，由 Claude 撰寫，可以不同意。</p><p>能力分數和外圈亮點，是最近十題的平均分，不是 AI 效益的實測。重做的題不列入準度。分數進步不等於真實決策進步，這裡只是練習。</p></details>
-<p class="foot">${sync==='ok'?'已加密同步到你的私人儲存庫':sync==='err'?'這次沒同步成功，成績仍存在這台裝置':sync==='wait'?'同步中…':'成績只存在這台裝置，清除瀏覽資料會消失'}<br><a href="../" style="display:inline-block;padding:10px">AI 能力儀表板</a></p></div></div>`;
+<details><summary>怎麼算分</summary><p><b>判斷</b>：把握越高，答對加越多、答錯扣更多。照實說，長期分數最高。</p><p><b>估算</b>：範圍越窄越高分，沒包到答案就扣分。目標是十次包到八次。</p><p><b>抓錯</b>：第一次就對得 100，第二次 50。有些回答完全正確。</p><p><b>提問</b>：以第一性原理為主，先分出事實和假設，再從事實重新問；也會練找出提問的缺口。參考解由 Claude 撰寫，可以不同意。</p><p>能力分數和外圈亮點，是最近十題的平均分，不是 AI 效益的實測。重做的題不列入準度。分數進步不等於真實決策進步，這裡只是練習。</p></details>
+<p class="foot">${sync==='ok'?'已加密同步到你的私人儲存庫':sync==='err'?'這次沒同步成功，成績仍存在這台裝置':sync==='wait'?'同步中…':'成績只存在這台裝置，清除瀏覽資料會消失'}${self===top?'<br><a href="../" style="display:inline-block;padding:10px">AI 能力儀表板</a>':''}</p></div></div>`;
  if(!quiet)scrollTo(0,0);else scrollTo(0,y);
  orb($('.loop canvas'),lv);
  $('#sn').onclick=()=>{snd=!snd;ls('ai-train-snd',snd?'1':'0');beep(660,880);home(1)};
  $('#go').onclick=()=>{const j=draw('jud',2),e=draw('est',2);start([['est',e[0]],['jud',j[0]],['cat',draw('cat',1)[0]],['est',e[1]],['jud',j[1]],['ask',draw('ask',1)[0]]],null)};
- $$('.nd,.ab4 button').forEach(b=>b.onclick=()=>{const m=b.dataset.m;start(draw(m,{jud:8,est:6,cat:4,ask:3}[m]).map(q=>[m,q]),m)})};
+ $$('.nd,.ab4 button').forEach(b=>b.onclick=()=>{const m=b.dataset.m;start(draw(m,{jud:8,est:6,cat:4,ask:4}[m]).map(q=>[m,q]),m)})};
 const setH=h=>document.body.style.setProperty('--h',h);
 /* ── 一局 ── */
 let G;
@@ -145,7 +146,16 @@ cat(q,B){let tr=0,done=false;$('.mode').insertAdjacentHTML('beforeend','<div cla
  $$('.sn').forEach(b=>b.onclick=()=>{if(done||b.classList.contains('no'))return;const ok=+b.dataset.i===q.x;tr++;if(!ok){b.classList.add('no','shake');$$('.lives i')[2-tr].classList.add('x');if(tr<2){beep(300);return}}
   done=true;const s=ok?(tr===1?100:50):0;add('cat',{k:q.id,s,n:tr,ok:ok?1:0});$('.ai').classList.remove('scan');$$('.sn').forEach(e=>{e.disabled=true;if(+e.dataset.i===q.x)e.classList.add('ok');else if(!e.classList.contains('no'))e.classList.add('dim')});if(q.x>=0)$('.lk').remove();$('.hint')?.remove();
   reveal('cat',q,s,ok,q.x<0?(ok?'確實沒有錯':'其實沒有錯'):ok?`抓到：${q.t}`:`漏掉：${q.t}`,`<p>${q.w}</p>${src(q)}`,q.x<0?'整段正確。':`錯在「${q.l[q.x]}」`)})},
-ask(q,B){const pk=new Set,miss=q.add.map(x=>x[0]);let s1=0;
+fp(q,B){let s1=0;const ln=shuf(q.l.map((t,i)=>[t,i]));$('.mode span').textContent='第一步：找出假設';
+ B.insertAdjacentHTML('beforeend',`<div class="ask">「${q.q}」</div><h2 class="q">哪一句只是假設，不是事實？</h2><div class="mid" style="justify-content:flex-start">${ln.map(([t,i])=>`<button class="op" data-i="${i}">${t}</button>`).join('')}</div>`);
+ $$('.op').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===q.x;s1=ok?50:0;ok?(beep(660,880),wave(innerWidth/2,innerHeight*.5,'#ab93ff',.6)):beep(300);
+  $$('.op').forEach(e=>{e.disabled=true;e.classList.add(+e.dataset.i===q.x?'ok':e===b?'no':'dim')});$('.q').textContent=ok?'對，這句沒有根據':'綠色那句才是假設';
+  B.insertAdjacentHTML('beforeend','<div class="end"><button class="big" id="ok">拿掉它，重新問</button></div>');$('#ok').onclick=two;$('#ok').focus({preventScroll:true})});
+ const two=()=>{const op=shuf(q.o.map((t,i)=>[t,i]));$('.mode span').textContent='第二步：從事實重新問';$$('.q,.mid,.end',B).forEach(e=>e.remove());
+  B.insertAdjacentHTML('beforeend',`<h2 class="q">只剩事實，該問哪一句？</h2><div class="mid" style="justify-content:flex-start">${op.map(([t,i])=>`<button class="op" data-i="${i}">${t}</button>`).join('')}</div>`);scrollTo(0,0);
+  $$('.op').forEach(b=>b.onclick=()=>{const ok=b.dataset.i==='0',s=s1+(ok?50:0),gd=s===100;$$('.op').forEach(e=>{e.disabled=true;e.classList.add(e.dataset.i==='0'?'ok':e===b?'no':'dim')});$('.mid').style.flex='none';add('ask',{k:q.id,s,p1:s1?1:0,p2:ok?1:0});
+   reveal('ask',{...q,q:q.n},s,gd,gd?'拆對了，也問對了':ok?'問對了，假設沒抓到':'這句還是從假設出發',`<p>${q.w}</p><span class="src">找假設 ${s1} 分，重新問 ${ok?50:0} 分。參考解由 Claude 撰寫。</span>`,`假設：「${q.l[q.x]}」。參考解：「${q.o[0]}」`)})}},
+ask(q,B){if(q.l)return PLAY.fp(q,B);const pk=new Set,miss=q.add.map(x=>x[0]);let s1=0;
  B.insertAdjacentHTML('beforeend',`<h2 class="q">這個提問缺了哪兩項？</h2><div class="pr">${q.have.map(([k,t])=>`<span data-k="${k}">${t}</span>`).join('')}</div><div class="gr">${Object.entries(EL).map(([k,n])=>`<button class="el" data-k="${k}" aria-pressed="false">${ic(k)}${n}</button>`).join('')}</div><div class="end" style="margin-top:auto"><button class="big" id="ok" disabled>選兩項</button></div>`);
  $$('.el').forEach(b=>b.onclick=()=>{const k=b.dataset.k;pk.has(k)?pk.delete(k):pk.size<2&&pk.add(k);$$('.el').forEach(e=>e.setAttribute('aria-pressed',pk.has(e.dataset.k)));$('#ok').disabled=pk.size!==2;$('#ok').textContent=pk.size===2?'補上缺口':`再選 ${2-pk.size} 項`});
  $('#ok').onclick=()=>{const hit=miss.filter(k=>pk.has(k));s1=hit.length*25;const good=s1===50;good?(beep(660,880),wave(innerWidth/2,innerHeight*.5,'#ab93ff',.6)):beep(300);
@@ -164,3 +174,4 @@ const finish=()=>{push();const L=G.log,only=G.only;setH(only?MODE[only].h:'#5cd6
  orb($('.sum canvas'),only?Object.fromEntries(QUAD.map(m=>[m,lv[only]])):lv,{core:.2,hue:only&&MODE[only].h});count($('#tt'),L.filter(l=>l.ok1).length);if(L.filter(l=>l.ok1).length/L.length>=.7){beep(523,659,784,1047);wave(innerWidth/2,210,MODE[only||'jud'].h)}scrollTo(0,0);$('#ag').focus({preventScroll:true});$('#hm').onclick=()=>home();$('#ag').onclick=()=>{home();(only?$(`.nd[data-m=${only}]`):$('#go')).click()}};
 if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 home();push();
+{const m=location.hash.slice(1);if(m==='go')$('#go').click();else if(MODE[m])$(`.nd[data-m=${m}]`).click()}
