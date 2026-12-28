@@ -32,8 +32,7 @@
   Party.run({
     id: 'taboo', title: '你剛剛說了', logo: ['你剛剛', '說了'], Engine, cfg: { min: 10 },
     options: (C, cfg) => C.seg('一場多久', [5, 10, 15].map(n => [n, n + ' 分鐘']), () => cfg.min, v => { cfg.min = v; }),
-    ready: p => p.ok,
-    start: V => V.players.length < MIN ? [false, `至少要 ${MIN} 人`] : V.lack > 0 ? [false, `還差 ${V.lack} 張禁忌`] : V.lack ? [false, '其他人再出幾張'] : [true, '開始'],
+    start: V => V.players.length < MIN ? [false, `至少要 ${MIN} 人`] : [true, '開始'],
     lobby: C => ({ key: '', build: () => desk(C) }),
     screens: {
       play: C => ({ key: C.V.t, build() {
