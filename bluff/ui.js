@@ -1,0 +1,92 @@
+(function () {
+  const { Engine, MIN, MINE } = Bluff, { clean } = Core, SEC = 45;
+  const newId = () => Math.random().toString(36).slice(2, 10).padEnd(6, '0');
+  const onStage = C => !!C.me && C.V.on.includes(C.me.id), author = C => !!C.me && C.V.by === C.me.id;
+
+  // 要按兩次才會執行的按鈕
+  function sure(C, cls, label, ask, c) {
+    let on = 0; const b = C.h('button.' + cls, { type: 'button', onclick: () => { if (on) return C.cmd(c); on = 1; b.textContent = ask; setTimeout(() => { on = 0; b.textContent = label; }, 2500); } }, label); return b;
+  }
+  const stop = C => sure(C, 'btn.b2', '結束', '確定結束？', 'stop');
+  const skip = C => C.host && C.h('div.ct', null, sure(C, 'lnk', '跳過這題', '確定跳過？', 'skip'));
+
+  /* ---------- 出題：大廳和公布答案時都能用 ---------- */
+  let edit = null; // null 沒在寫、'' 新的一題、其他是正在改的那題
+  function desk(C, small) {
+    const { h } = C, box = h('div'); let sig = null;
+    const mine = () => { // 已按下、還沒被收到的也先顯示
+      let a = [...((C.X && C.X.mine) || [])]; const p = C.pend('q'), d = C.pend('del');
+      if (p) a = a.some(x => x.i === p.i) ? a.map(x => x.i === p.i ? p : x) : [...a, p]; return d ? a.filter(x => x.i !== d.i) : a;
+    };
+    const set = (v, q) => { edit = v; C.save('bf-draft', q ? [q.w, q.m] : []); up(); };
+    function form(a) {
+      const d = C.load('bf-draft', []), er = h('p.err', { role: 'alert' }), put = () => C.save('bf-draft', [w.value, m.value]);
+      const w = h('input.in', { maxlength: 12, placeholder: '行話、方言、古字', 'aria-label': '詞', autocomplete: 'off', value: d[0] || '', oninput: put });
+      const m = h('textarea.in', { maxlength: 60, rows: 2, placeholder: '真正的意思', 'aria-label': '真正的意思', value: d[1] || '', oninput: put });
+      return h('form.qf', { onsubmit: e => { e.preventDefault(); const x = clean(w.value, 12), y = clean(m.value, 60); if (!x || !y) return er.textContent = x ? '真正的意思還沒填' : '詞還沒填'; const i = edit || newId(); edit = null; C.save('bf-draft', []); C.act({ type: 'q', i, w: x, m: y }, true); up(); } },
+        h('h2', null, edit ? '修改這題' : '出一個沒人懂的詞'), w, m, er, h('button.btn', { cls: C.host ? 'b2' : '' }, edit ? '改好了' : '交出去'),
+        (a.length > 0 || small) && h('div.ct', null, edit && h('button.lnk', { type: 'button', onclick: () => { const i = edit; edit = null; C.save('bf-draft', []); C.act({ type: 'del', i }, true); up(); } }, '刪除'), h('button.lnk', { type: 'button', onclick: () => set(null) }, '取消')));
+    }
+    function up() {
+      const a = mine(), open = edit != null || (!small && !a.length), k = JSON.stringify([open, edit, a]); if (k === sig) return;
+      if (open && sig && JSON.parse(sig)[0] && JSON.parse(sig)[1] === edit && a.length) { sig = k; return; } // 正在打字就不重畫
+      sig = k;
+      const more = a.length < MINE && h('button.lnk', { type: 'button', onclick: () => set('') }, a.length ? '再出一題' : '出題');
+      box.replaceChildren(open ? form(a) : small ? h('div.ct', null, more || '') : h('section.okc.qf', null, h('h2', null, '你出的題'), h('ul.mine', null, a.map(q => h('li', null, h('button', { type: 'button', onclick: () => set(q.i, q) }, h('b', null, q.w), h('span', null, '修改'))))), more || ''));
+    }
+    return { el: box, up };
+  }
+
+  /* ---------- 辭典條目：意思先塗黑，公布時才露出來 ---------- */
+  const entry = (C, m) => C.h('section.dic', { cls: m ? 'open' : '' }, C.h('b', null, C.V.w), m ? C.h('p', null, m) : C.h('div.ink', { role: 'img', 'aria-label': '意思還沒公布' }, C.h('i'), C.h('i')), C.h('small', null, C.name(C.V.by) + ' 出題'));
+  // 台上每個人的牌長得差不多，被瞄到也不容易分辨
+  function card(C, onSeen, big) {
+    const { h } = C; let b = null;
+    if (onStage(C)) b = C.peek('按住看你的牌', () => C.X && C.X.m ? [h('small', null, '你要說真話'), h('b.mean', null, C.X.m)] : [h('small', null, '你要瞎掰'), h('b.mean', null, '它是什麼東西？誰會用到？怎麼來的？')], onSeen);
+    else if (author(C)) b = C.peek('按住看誰說真話', () => h('b', null, C.X ? C.name(C.X.real) : ''));
+    if (b && !big) b.classList.add('min'); return b;
+  }
+
+  Party.run({
+    id: 'bluff', title: '講得跟真的一樣', logo: ['講得跟', '真的一樣'], Engine, cfg: {},
+    ready: p => p.ok,
+    start: V => V.players.length < MIN ? [false, `至少要 ${MIN} 人`] : !V.nq ? [false, '等一個人出題'] : [true, `開始，有 ${V.nq} 題`],
+    lobby: C => ({ key: '', build() { const d = desk(C); return { body: [d.el], patch: d.up }; } }),
+    screens: {
+      see: C => ({ key: C.V.t, build() {
+        const { h } = C, V = C.V, me = onStage(C), st = h('p.st', { role: 'status' }); let seen = 0;
+        const done = () => C.pend('ok') || (C.X && C.X.ok), ok = h('button.btn', { onclick: () => { C.act({ type: 'ok' }); up(); } });
+        const up = () => { st.textContent = `${C.V.nok} / ${C.V.on.length} 人準備好了`; ok.disabled = !seen || !!done(); ok.textContent = done() ? '等其他人' : seen ? '準備好了' : '先看牌'; };
+        return { body: [entry(C), h('h1', null, me ? '你要上台' : '準備上台'), card(C, () => { seen = 1; up(); }, true), h('ul.ord', null, V.on.map(x => h('li', { cls: C.me && x === C.me.id ? 'cur' : '' }, C.name(x)))), st,
+          C.host && h('div.ct', null, sure(C, 'lnk', '不等了，直接開始', '確定直接開始？', 'talk')), skip(C)], bar: [C.host && stop(C), me && ok], patch: up };
+      } }),
+      talk: C => ({ key: C.V.r, build() {
+        const { h } = C, now = h('div.now'), ol = h('ol.ord'), mine = () => !!C.me && C.V.on[C.V.i] === C.me.id, bt = h('button.btn', { onclick: () => mine() ? C.act({ type: 'said' }) : C.cmd('step') }); let sig = '', T = 0;
+        const bar = h('i'), clock = h('div.tb', null, bar), sec = h('p.st.num'), tick = () => { if (T && !now.isConnected) return clearInterval(T); const n = Math.max(0, SEC - Math.floor((performance.now() - C.V.t0) / 1000)); sec.textContent = n ? n + ' 秒' : '時間到'; bar.style.transform = `scaleX(${n / SEC})`; clock.classList.toggle('late', n <= 10); };
+        T = setInterval(tick, 500);
+        return { body: [entry(C), now, h('div', null, clock, sec), card(C), ol, skip(C)], bar: C.host || onStage(C) ? [C.host && stop(C), bt] : null,
+          patch() {
+            tick(); const V = C.V, me = mine(), k = V.t + ':' + me; bt.hidden = !me && !C.host; if (bt.parentNode && !C.host) bt.parentNode.hidden = bt.hidden; bt.disabled = !!C.pend('said'); bt.textContent = me ? '說完了' : '下一位';
+            if (k === sig) return; sig = k; now.className = 'now' + (me ? ' me' : ''); now.replaceChildren(h('p', null, me ? '換你解釋' : '正在解釋'), h('b', null, C.name(V.on[V.i])));
+            ol.replaceChildren(...V.on.map((x, i) => h('li', { cls: i < V.i ? 'past' : i === V.i ? 'cur' : '' }, C.name(x)))); } };
+      } }),
+      vote: C => ({ key: C.V.t, build() {
+        const { h } = C, can = !!C.me && C.V.vote.v.includes(C.me.id), b = C.ballot({ verb: '相信', vote: () => C.V.vote, mine: () => (C.pend('vote') || {}).to || (C.X && C.X.vote) || '', onVote: to => C.act({ type: 'vote', to }), force: () => C.cmd('open') });
+        return { ...b, body: [entry(C), h('h1', null, onStage(C) ? '大家在問你們' : '誰說的是真的？'), ...b.body, card(C), C.me && !can && !onStage(C) && !author(C) && h('p.st', null, '下一題加入'), C.host && h('div.ct', null, sure(C, 'lnk', '跳過這題', '確定跳過？', 'skip'), sure(C, 'lnk', '結束', '確定結束？', 'stop'))] };
+      } }),
+      res: C => ({ key: C.V.t, build() {
+        let armed = 0; const { h } = C, V = C.V, r = V.res, d = C.me ? desk(C, true) : null, g = C.me ? r.gain[C.me.id] : null, end = h('button.btn', { onclick: () => { if (!armed && C.V.nq && !C.V.all) { armed = 1; end.textContent = '確定結束？'; setTimeout(() => { armed = 0; end.textContent = '看結果'; }, 2500); } else C.cmd('stop'); } }, '看結果'), next = h('button.btn', { onclick: () => C.cmd('next') });
+        const all = [...r.all].sort((a, b) => (b.id === r.real) - (a.id === r.real) || b.by.length - a.by.length);
+        return { body: [entry(C, r.m), h('ul.who', null, all.map(x => h('li', { cls: x.id === r.real ? 'real' : '' }, h('b', null, C.name(x.id)), h('b', null, x.id === r.real ? '真話' : '瞎掰'), h('span', null, x.by.length ? x.by.map(C.name).join('、') + ' 相信' : '沒有人相信')))),
+          C.me && h('p.gain', null, g ? [h('b.num', null, '+' + g), ' 分'] : '這題沒得分'), d && d.el], bar: C.host ? [end, next] : null,
+          patch() { if (d) d.up(); const n = C.V.nq, fin = C.V.all || !n; next.hidden = !n; next.textContent = '下一題'; next.classList.toggle('b2', fin); end.classList.toggle('b2', !fin); } };
+      } }),
+      end: C => ({ key: '', build() {
+        const { h } = C, V = C.V, R = V.rank, top = R.filter(x => x.n === R[0].n), pos = n => R.findIndex(x => x.n === n) + 1;
+        return { body: [h('div.win', null, h('p', null, '第一名'), h('div.nm', null, top.map(x => C.name(x.id)).join('、'))),
+          h('ol.rank', null, R.map(x => h('li', { cls: C.me && x.id === C.me.id ? 'me' : '' }, h('span.num', null, pos(x.n)), h('b', null, C.name(x.id)), h('b.num', null, x.n + ' 分')))),
+          h('section.qf', null, h('h2', null, '這場的詞'), h('dl.words', null, V.hist.map(q => [h('dt', null, q.w), h('dd', null, q.m)]))), C.endLinks()], bar: C.endBar() };
+      } })
+    }
+  });
+})();

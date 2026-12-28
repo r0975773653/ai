@@ -1,7 +1,7 @@
 // 共用畫面與流程：首頁、開房、選角色、大廳、戰績、連線。各遊戲用 Party.run({...}) 接上，寫法見 README.md
 (function () {
   const $ = document.getElementById('app'), bar = document.getElementById('net'), { clean, cleanPlay, tally } = Core;
-  const TITLES = { quiz: '算你厲害', undercover: '誰是臥底', werewolf: '狼人殺', banquet: '辦桌有內鬼', bluff: '瞎掰王', taboo: '害你在心口難開' };
+  const TITLES = { quiz: '算你厲害', undercover: '誰是臥底', werewolf: '狼人殺', banquet: '辦桌有內鬼', bluff: '講得跟真的一樣', taboo: '害你在心口難開' };
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('hnct-' + k)) ?? d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem('hnct-' + k, JSON.stringify(v)); } catch (e) {} };
   const h = (tag, a, ...kids) => {
