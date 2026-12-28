@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- 只准連自己的網站：鏡頭畫面和函式庫的使用統計都送不出去 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'wasm-unsafe-eval';style-src 'unsafe-inline';img-src 'self' data:;media-src 'self' blob:;connect-src 'self'">
+<meta name="robots" content="noindex,nofollow"><title>定力大考驗</title><meta name="theme-color" content="#062a2e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ffd23f'/><ellipse cx='16' cy='16' rx='12' ry='8' fill='%23fff'/><circle cx='16' cy='16' r='5' fill='%23062a2e'/></svg>">
+<style>
+:root{color-scheme:dark;--bg:#062a2e;--p:#0c3b40;--p2:#13494f;--ink:#f3fbf8;--mut:#a3c7c4;--y:#ffd23f;--dk:#04201f;--red:#ff7a66;--gr:#43dd9b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}body{margin:0;color:var(--ink);font:17px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+h1,h2,p{margin:0}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:0}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}[hidden]{display:none!important}
+main{max-width:520px;margin:auto;min-height:100dvh;padding:max(20px,env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center;gap:18px}
+.mut{color:var(--mut)}.err{color:#ffb3a6;font-weight:600}.c{text-align:center}
+.btn{display:block;width:100%;min-height:58px;padding:12px 20px;border-radius:16px;background:var(--y);color:var(--dk);font-weight:800;font-size:19px;box-shadow:0 5px 0 #b98f0d}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b98f0d}.btn:disabled{background:var(--p2);color:var(--mut);box-shadow:none;transform:none}
+.btn.b2{background:var(--p2);color:var(--ink);box-shadow:0 5px 0 #0003}
+.logo{font-size:clamp(58px,19vw,92px);line-height:1.02;font-weight:900;letter-spacing:-.02em}.logo b{color:var(--y)}
+h2{font-size:30px;font-weight:900;line-height:1.2}
+/* 鏡頭：不看時仍要留在頁面上，iPhone 才會繼續播放 */
+video{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;object-fit:cover;transform:scaleX(-1)}
+video.on{display:block;position:static;opacity:1;width:min(62vw,250px);height:auto;aspect-ratio:3/4;margin:0 auto;border-radius:50%;border:6px solid var(--p2)}video.on.ok{border-color:var(--gr)}
+/* 測試畫面 */
+#st{position:fixed;inset:0;height:100dvh;overflow:hidden;background:var(--bg);user-select:none;-webkit-user-select:none}
+.pic{position:absolute;left:6%;top:34%;width:70%;height:60%;border-radius:22px;overflow:hidden;background:linear-gradient(160deg,#ff9f8f,#c9447a)}.pic svg{display:block;width:100%;height:100%}
+.zone{transition:fill .15s}.pic.face .z1,.pic.body .z2{fill:#fff}
+.n{position:absolute;left:85%;top:10%;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:18px;display:grid;place-items:center;background:var(--p2);font-size:42px;font-weight:900;color:var(--y)}.n.on{background:var(--y);color:var(--dk)}
+.dot{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;background:var(--y);border:4px solid var(--dk);display:grid;place-items:center;z-index:2;animation:shrink 1s both}
+.dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--dk)}@keyframes shrink{from{transform:scale(1.7)}to{transform:scale(.8)}}
+.gz{position:absolute;width:56px;height:56px;margin:-28px;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 3px var(--dk);z-index:3;transition:left .08s linear,top .08s linear}
+.lost{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:#062a2ee6;font-size:28px;font-weight:900}
+.back{position:absolute;z-index:5;left:12px;top:max(12px,env(safe-area-inset-top));min-height:44px;padding:0 18px;border-radius:99px;background:var(--p2);font-weight:700}
+.sec{position:absolute;left:6%;top:21%;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums}
+/* 結果 */
+.res{border-radius:18px;padding:14px 18px;background:var(--p);display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700}.res b{font-size:32px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.map{display:block;margin:0 auto;height:min(44dvh,380px);max-width:100%;border-radius:18px;background:var(--p)}.map text{font-weight:800;text-anchor:middle}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main id="app"></main><video id="v" playsinline muted aria-hidden="true"></video><div id="st" hidden></div>
+<noscript>請開啟 JavaScript。</noscript>
+<script src="engine.js?v=1"></script><script type="module" src="app.js?v=1"></script></body></html>
