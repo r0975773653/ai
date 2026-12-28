@@ -90,7 +90,7 @@
   const nameIn = () => h('input.in', { id: 'nm', maxlength: 10, placeholder: '你的名字', 'aria-label': '你的名字', autocomplete: 'nickname', value: name });
   const setName = () => { const v = clean(document.getElementById('nm').value, 10); if (!v) { document.getElementById('nm').focus(); return false; } name = v; save('name', v); return true; };
   function draw() {
-    if (!V) return ({ home, create, name: askName, wait }[page])();
+    if (!V) return ({ home, create, name: askName, wait, sheet }[page])();
     if (!host() && V.kicked.includes(id)) return show('kick', '', () => [h('div.home', null, h('h1', null, '你已被移出房間'), h('button.btn', { onclick: leave }, '回首頁'))]);
     ({ lobby, q: ask, r: reveal, end })[V.phase]();
   }
@@ -110,9 +110,29 @@
       nb = h('div', { hidden: mode === 'tv' }, nameIn()),
       seg('每人出幾題', [[1, '1 題'], [2, '2 題'], [3, '3 題']], () => cfg.per, v => cfg.per = v),
       seg('每題幾秒', [[15, '15 秒'], [20, '20 秒'], [30, '30 秒']], () => cfg.sec, v => cfg.sec = v),
-      h('button.btn', { onclick: () => { if (mode === 'tv' || setName()) hostRoom(null, cfg); } }, '開房間'), h('button.lnk', { onclick: () => go('home') }, '返回')]);
+      h('button.btn', { onclick: () => { if (mode === 'tv' || setName()) hostRoom(null, cfg); } }, '開房間'),
+      h('button.lnk', { onclick: () => go('sheet') }, Sheet.url() ? '✓ 會記錄到你的 Google Sheets' : '把題目和戰績記到 Google Sheets'), h('button.lnk', { onclick: () => go('home') }, '返回')]);
   }
   let nb;
+  function sheet() {
+    show('sheet', '', () => {
+      const st = h('p', { role: 'status', style: 'font-weight:700' }), on = Sheet.url();
+      const u = h('input.in', { placeholder: '貼上 /exec 結尾的網址', 'aria-label': 'Apps Script 網址', value: on, autocomplete: 'off' });
+      const cp = h('button.btn.b2', { onclick: async () => { try { await navigator.clipboard.writeText(Sheet.code); cp.textContent = '已複製'; } catch (e) { ta.hidden = false; ta.select(); cp.textContent = '請手動複製下面的程式'; } } }, '複製程式');
+      const ta = h('textarea.in', { readonly: true, hidden: true, rows: 8 }, Sheet.code);
+      const step = (n, ...x) => h('li', { style: 'display:grid;grid-template-columns:26px 1fr' }, h('b', { style: 'color:var(--y)' }, n), h('div', null, x));
+      const go1 = h('button.btn', { onclick: async () => {
+        const v = u.value.trim(); if (!Sheet.valid(v)) return st.textContent = '網址不對，要是 https://script.google.com/macros/s/…/exec';
+        go1.disabled = true; st.textContent = '測試連線中…';
+        try { await Sheet.link(v); st.textContent = '✓ 連好了。之後你在這台裝置主持的每一場都會自動記錄'; } catch (e) { st.textContent = '連不上。請確認第 4 步的存取權選了「所有人」'; }
+        go1.disabled = false; } }, '測試並連接');
+      return [h('h1', null, '記到 Google Sheets'), h('p.mut', null, '用電腦做一次就好，約 5 分鐘。'),
+        h('ol.qf', null, step(1, '開一份', h('a', { href: 'https://sheets.new', target: '_blank', rel: 'noopener', style: 'color:var(--y)' }, '新的試算表'), '，選單點「擴充功能」→「Apps Script」。'), step(2, '刪掉裡面原本的內容，貼上這段程式，按儲存。'), cp, ta,
+          step(3, '右上角「部署」→「新增部署作業」，齒輪選「網頁應用程式」。'), step(4, '執行身分選「我」，存取權選「所有人」，按「部署」並授權。'), step(5, '複製網頁應用程式的網址，貼到這裡。')), u, st, go1,
+        h('p.mut.sm', null, '拿到這個網址的人都能寫入這份試算表，所以不要傳給別人。它只會存在這台裝置。'),
+        on && h('button.lnk', { onclick: () => { Sheet.off(); go('create'); } }, '停止記錄'), h('button.lnk', { onclick: () => go('create') }, '返回')];
+    });
+  }
   function askName() {
     show('name', '', () => [h('form.home', { onsubmit: e => { e.preventDefault(); if (setName()) joinRoom(); } }, h('p.mut', null, '房號 ' + code), h('h1', null, '你叫什麼名字？'), nameIn(), h('button.btn', null, '加入'),
       h('button.lnk', { type: 'button', onclick: () => { code = ''; history.replaceState(null, '', location.pathname); go('home'); } }, '換一個房號'))]);
@@ -209,7 +229,9 @@
   function end() {
     show(['end', V.g].join(), (host() ? 'bar ' : '') + (playing() ? '' : 'tv'), () => {
       const a = ranked(), w = a.filter(p => p.rk === 1 && p.score > 0), au = [...V.players].sort((x, y) => y.auth - x.auth)[0];
-      return [h('div.win', null, h('p.mut', null, '冠軍'), h('div.nm', null, w.length ? w.map(p => p.name).join('、') : '從缺'), au && au.auth > 0 && h('p', null, `最會出題：${au.name}（出題得 ${au.auth} 分）`)), board(0),
+      const rec = host() && Sheet.url() ? h('p.mut.sm', { role: 'status', style: 'text-align:center' }, '正在存到 Google Sheets…') : null;
+      if (rec) { Sheet.add({ id: code + '-' + V.g, at: Date.now(), qs: eng.s.log, ps: a.map(p => ({ rk: p.rk, name: p.name, score: p.score, right: p.right, auth: p.auth })) }); Sheet.flush().then(ok => rec.textContent = ok ? '✓ 已存到 Google Sheets' : '還沒存成功，下次打開會自動補存'); }
+      return [h('div.win', null, h('p.mut', null, '冠軍'), h('div.nm', null, w.length ? w.map(p => p.name).join('、') : '從缺'), au && au.auth > 0 && h('p', null, `最會出題：${au.name}（出題得 ${au.auth} 分）`)), board(0), rec,
         host() ? h('div.hb', null, h('button.btn.b2', { onclick: leave }, '離開'), h('button.btn', { onclick: () => { eng.again(); cast(); } }, '再玩一場')) : h('button.lnk', { onclick: leave }, '離開房間')];
     });
   }
@@ -223,5 +245,5 @@
     if (name && r && r.code === code) joinRoom(); else go('name');
   }
   addEventListener('hashchange', () => { if (/^#\d{6}$/.test(location.hash) && location.hash.slice(1) !== code) location.reload(); });
-  boot();
+  boot(); Sheet.flush();
 })();
