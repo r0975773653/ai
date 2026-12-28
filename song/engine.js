@@ -72,7 +72,10 @@
       }
       if (s.phase === 'sing' && s.turn.id === p.id) {
         if (ok(m.an)) return this.judge(m.an.x, now);
-        if (ok(m.lv)) { const x = clean(m.lv.x, 40); if (x !== s.turn.x) { s.turn.x = x; ch = true; } }
+        if (ok(m.lv)) {
+          const x = clean(m.lv.x, 40), b = m.lv.b ? 1 : 0; if (x !== s.turn.x || b !== s.turn.b) { s.turn.x = x; s.turn.b = b; ch = true; }
+          if (b && s.end < now + 28000) { s.end = Math.min(s.turn.at + 180000, now + 30000); ch = true; } // 辨識中不扣時間，留 30 秒改字
+        }
       }
       return ch;
     }
@@ -107,7 +110,7 @@
         if (now > s.end + GRACE) return this.judge(s.turn.x, now); // 時間到就用已經唱出來的字判定
       }
       if (s.phase === 'buzz') {
-        if (s.bzAt && now > s.bzAt + WIN) { const id = Object.keys(s.bz).sort((a, b) => s.bz[a] - s.bz[b])[0]; s.phase = 'sing'; s.turn = { id, x: '' }; s.end = now + SING; return true; }
+        if (s.bzAt && now > s.bzAt + WIN) { const id = Object.keys(s.bz).sort((a, b) => s.bz[a] - s.bz[b])[0]; s.phase = 'sing'; s.turn = { id, x: '', b: 0, at: now }; s.end = now + SING; return true; }
         if (!s.bzAt && (now > s.end || !left())) return this.reveal();
       }
       return false;

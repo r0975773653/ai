@@ -1,0 +1,61 @@
+// 聽唱：錄下聲音、轉成文字。瀏覽器內建辨識能用就用（快），不能用就把錄音交給裝置上的 Whisper
+window.Ear = (function () {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+  const inapp = /Line\/|FBA[NV]|Instagram|MicroMessenger|; wv\)/i.test(ua) || (ios && !/Version\/.*Safari/.test(ua)); // iPhone 上的 Chrome 和 App 內建瀏覽器，內建辨識收不到聲音
+  const flag = v => { try { return v === undefined ? localStorage.getItem('hnct-sing-ear') === 'rec' : localStorage.setItem('hnct-sing-ear', v); } catch (e) {} };
+  const native = () => !!SR && !inapp && !flag(), record = () => !native() || !(ios || android); // 手機不能同時辨識又錄音，電腦可以
+  let worker = null, pct = -1, up = false, seq = 0, miss = 0; const jobs = {};
+  function engine() {
+    if (worker) return worker;
+    worker = new Worker('ear-worker.js?v=1', { type: 'module' });
+    worker.onmessage = ({ data: d }) => { if (d.load != null) pct = d.load; if (d.ready || d.text != null) up = true; if (d.n && jobs[d.n]) { jobs[d.n](d); delete jobs[d.n]; } };
+    worker.onerror = () => { for (const n in jobs) { jobs[n]({ err: 'load' }); delete jobs[n]; } worker = null; };
+    worker.postMessage({}); return worker;
+  }
+  const whisper = pcm => new Promise(ok => { const w = engine(), n = ++seq; jobs[n] = ok; w.postMessage({ n, pcm }); });
+  const tidy = s => String(s || '').replace(/[（(\[【][^）)\]】]*[）)\]】]/g, '').replace(/[^\p{L}\p{N}]/gu, '').slice(0, 40);
+  const why = e => e === 'NotAllowedError' || e === 'SecurityError' || e === 'not-allowed' ? 'deny' : e === 'NotFoundError' || e === 'NotReadableError' || e === 'audio-capture' ? 'nomic' : 'fail';
+
+  // 內建辨識
+  function hear(o) {
+    let text = '', err = '', quiet = 0, done; const r = new SR(), end = new Promise(ok => done = ok); r.lang = 'zh-TW'; r.continuous = true; r.interimResults = true;
+    r.onresult = e => {
+      let t = ''; for (const x of e.results) { const s = tidy(x[0].transcript); t = s.startsWith(t) ? s : t + s; } // 有些 Android 會把前面的字重複回報
+      text = t.slice(0, 40); o.text(text); clearTimeout(quiet); quiet = setTimeout(() => o.enough(), text.length >= o.len ? 1200 : 4000);
+    };
+    r.onerror = e => err = e.error; r.onend = () => { clearTimeout(quiet); done({ text, err }); o.ended(); };
+    try { r.start(); } catch (e) { done({ text: '', err: 'start' }); }
+    return { end, stop() { clearTimeout(quiet); try { r.stop(); } catch (e) {} setTimeout(() => done({ text, err }), 2500); }, abort() { try { r.abort(); } catch (e) {} } };
+  }
+  // 錄音，同時回報音量；唱完停頓就自動結束
+  async function tape(o, auto) {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+    const ac = new (window.AudioContext || window.webkitAudioContext)(), an = ac.createAnalyser(), buf = new Uint8Array(an.fftSize = 1024), mr = new MediaRecorder(st), bits = [];
+    ac.resume(); ac.createMediaStreamSource(st).connect(an); let peak = 0, loud = 0, last = performance.now();
+    const iv = setInterval(() => { an.getByteTimeDomainData(buf); let s = 0; for (const b of buf) s += (b - 128) ** 2; const v = Math.sqrt(s / buf.length) / 128, now = performance.now(); peak = Math.max(peak, v); o.level(Math.min(1, v * 6)); if (v > Math.max(.012, peak * .18)) { loud += 50; last = now; } if (auto() && loud > 900 && now - last > 1800) o.enough(); }, 50);
+    const off = () => { clearInterval(iv); st.getTracks().forEach(t => t.stop()); ac.close().catch(() => {}); };
+    mr.ondataavailable = e => { if (e.data.size) bits.push(e.data); }; const end = new Promise(ok => mr.onstop = ok); mr.start(250);
+    return { off, async pcm() { if (mr.state !== 'inactive') { mr.stop(); await end; } off(); if (peak < .006 || !bits.length) return null; const c = new OfflineAudioContext(1, 16000, 16000), a = await c.decodeAudioData(await new Blob(bits, { type: mr.mimeType }).arrayBuffer()); return a.getChannelData(0).slice(0, 16000 * 20); } };
+  }
+  // 一次演唱。回傳 { stop, cancel, result }，result 是 { text } 或 { err: deny | nomic | silent | empty | fail }
+  function sing(o) {
+    let sr = null, tp = null, dead = false, stopped = false, go; const over = new Promise(ok => go = ok), stop = () => { stopped = true; go(); }, cap = setTimeout(stop, 18000);
+    let heard = false; const hook = { ...o, text: t => { heard = heard || !!t; o.text(t); }, enough: stop, ended: () => { if (!tp) stop(); } };
+    const result = (async () => {
+      let recErr = ''; const useSR = native();
+      if (record()) { try { tp = await tape(hook, () => !heard); } catch (e) { recErr = why(e.name); if (!useSR || recErr === 'deny') return { err: recErr }; } if (dead) { tp && tp.off(); return { err: 'dead' }; } }
+      if (useSR) sr = hear(hook); o.on(); await over; if (dead) return { err: 'dead' }; o.busy();
+      let r = { text: '', err: '' }; if (sr) { sr.stop(); r = await sr.end; }
+      const pcm = tp && await tp.pcm(); if (dead) return { err: 'dead' };
+      if (r.text) return { text: r.text };
+      if (sr && r.err === 'not-allowed') { if (!tp) return { err: 'deny' }; }
+      if (sr && (pcm || (!tp && ((r.err && r.err !== 'no-speech') || ++miss > 1)))) flag('rec'); // 內建辨識沒聽到：這台裝置以後改用錄音
+      if (!tp) { if (!native()) engine(); return { err: r.err === 'audio-capture' ? 'nomic' : 'empty' }; }
+      if (!pcm) return { err: 'silent' };
+      const w = await whisper(pcm); return w.err ? { err: 'fail', why: w.err } : tidy(w.text) ? { text: tidy(w.text) } : { err: 'empty' };
+    })().catch(e => ({ err: 'fail', why: String(e) })).finally(() => { clearTimeout(cap); if (tp) tp.off(); });
+    return { result, stop, cancel() { dead = true; if (sr) sr.abort(); if (tp) tp.off(); go(); } };
+  }
+  return { sing, warm() { if (!native()) engine(); }, loading: () => worker && !up ? Math.max(0, pct) : -1 };
+})();
