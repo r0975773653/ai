@@ -238,7 +238,7 @@
         return { body: [h('div.home', null, h('h1', null, '嗨，' + name), s, h('button.lnk', { onclick: leave }, '取消'))] };
       });
     }
-    const url = () => location.origin + location.pathname + '#' + code;
+    const url = () => location.origin + location.pathname + '?openExternalBrowser=1#' + code; // 從 LINE 點開時改用手機的瀏覽器，角色和戰績才會留著
     function qr() {
       const q = qrcode(0, 'M'); q.addData(url()); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
       const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', `-1 -1 ${n + 2} ${n + 2}`); s.setAttribute('role', 'img'); s.setAttribute('aria-label', '加入房間的 QR Code'); s.setAttribute('shape-rendering', 'crispEdges'); s.innerHTML = `<path d="${d}" fill="#04201f"/>`; return s;
