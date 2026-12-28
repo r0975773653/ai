@@ -81,7 +81,7 @@
       if (by) { gain[q.by] = Math.round(4000 * r * (1 - r)); by.auth += gain[q.by]; }
       for (const p of s.players) p.score += gain[p.id] || 0;
       s.rv = { a: q.a, cnt, gain, pick, right, n };
-      s.log.push({ t: q.t, o: q.o, a: q.a, by: by ? by.name : '', right, n });
+      s.log.push({ t: q.t, o: q.o, a: q.a, by: by ? by.name : '', right, n, w: [0, 1, 2, 3].map(k => s.players.filter(p => pick[p.id] === k).map(p => p.name)) });
       s.phase = 'r'; return true;
     }
     tick(now) {
@@ -92,7 +92,7 @@
     }
     finish() { const s = this.s; if (s.phase === 'q') this.reveal(); if (s.phase === 'r') s.phase = 'end'; return true; }
     again() {
-      const s = this.s; s.g++; s.phase = 'lobby'; s.deck = []; s.i = -1; s.ans = {}; s.rv = null; s.log = [];
+      const s = this.s; s.g++; s.phase = 'lobby'; s.deck = []; s.i = -1; s.ans = {}; s.rv = null; s.log = []; s.endAt = 0;
       s.players.forEach(p => { p.score = 0; p.right = 0; p.auth = 0; p.qs = []; p.qv = ''; }); return true;
     }
     view(now) { // 廣播給所有人的內容。公布前不含正解

@@ -90,7 +90,7 @@
   const nameIn = () => h('input.in', { id: 'nm', maxlength: 10, placeholder: '你的名字', 'aria-label': '你的名字', autocomplete: 'nickname', value: name });
   const setName = () => { const v = clean(document.getElementById('nm').value, 10); if (!v) { document.getElementById('nm').focus(); return false; } name = v; save('name', v); return true; };
   function draw() {
-    if (!V) return ({ home, create, name: askName, wait, sheet }[page])();
+    if (!V) return ({ home, create, name: askName, wait, sheet, games, game: gameView }[page])();
     if (!host() && V.kicked.includes(id)) return show('kick', '', () => [h('div.home', null, h('h1', null, '你已被移出房間'), h('button.btn', { onclick: leave }, '回首頁'))]);
     ({ lobby, q: ask, r: reveal, end })[V.phase]();
   }
@@ -100,7 +100,7 @@
       const c = h('input.in.code', { inputmode: 'numeric', maxlength: 6, placeholder: '輸入 6 位數房號', 'aria-label': '房號', autocomplete: 'off', oninput: () => { c.value = c.value.replace(/\D/g, ''); if (c.value.length === 6) { code = c.value; go('name'); } } });
       const m = msg; msg = '';
       return [h('div.home', null, h('h1.logo', null, '換你', h('br'), h('b', null, '出題')), h('p.mut', null, '每個人出一題，大家一起搶答。'), m && h('p.err', { role: 'alert' }, m), c,
-        can && h('button.btn', { onclick: () => hostRoom(old) }, '繼續主持 ' + old.code), h('button.btn', { cls: can ? 'b2' : '', onclick: () => go('create') }, '開新房間'))];
+        can && h('button.btn', { onclick: () => hostRoom(old) }, '繼續主持 ' + old.code), h('button.btn', { cls: can ? 'b2' : '', onclick: () => go('create') }, '開新房間'), Sheet.local().length || Sheet.url() ? h('button.lnk', { onclick: () => go('games') }, '回顧玩過的場次') : null)];
     });
   }
   function create() {
@@ -124,7 +124,7 @@
       const go1 = h('button.btn', { onclick: async () => {
         const v = u.value.trim(); if (!Sheet.valid(v)) return st.textContent = '網址不對，要是 https://script.google.com/macros/s/…/exec';
         go1.disabled = true; st.textContent = '測試連線中…';
-        try { await Sheet.link(v); st.textContent = '✓ 連好了。之後你在這台裝置主持的每一場都會自動記錄'; } catch (e) { st.textContent = '連不上。請確認第 4 步的存取權選了「所有人」'; }
+        try { await Sheet.link(v); const up = await Sheet.upload(); st.textContent = '✓ 連好了。之後你在這台裝置主持的每一場都會自動記錄' + (Sheet.local().length ? up ? '，以前的場次也補上去了' : '；以前的場次會稍後補上' : ''); } catch (e) { st.textContent = '連不上。請確認第 4 步的存取權選了「所有人」'; }
         go1.disabled = false; } }, '測試並連接');
       return [h('h1', null, '記到 Google Sheets'), h('p.mut', null, '用電腦做一次就好，約 5 分鐘。'),
         h('ol.qf', null, step(1, '開一份', h('a', { href: 'https://sheets.new', target: '_blank', rel: 'noopener', style: 'color:var(--y)' }, '新的試算表'), '，選單點「擴充功能」→「Apps Script」。'), step(2, '刪掉裡面原本的內容，貼上這段程式，按儲存。'), cp, ta,
@@ -169,6 +169,30 @@
         if (q.a < 0) return er.textContent = w + '還沒標出正確答案'; if (!cleanQ(q)) return er.textContent = w + '選項不能重複'; }
       sub = { g: V.g, qv: rid(), qs: use.map(cleanQ) }; editing = false; keep(); draw(); sync();
     } }, '交題目')];
+  }
+  const day = t => new Date(t).toLocaleString('zh-TW', { year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+  let list = null, cur = null;
+  function games() {
+    show('games', '', () => {
+      const ul = h('ul.gl'), st = h('p.mut', { role: 'status' });
+      const fill = a => { list = a; ul.replaceChildren(...a.map(g => h('li', null, h('button', { onclick: () => { cur = g; go('game'); } }, h('b', null, day(g.at)), h('span.mut', null, `${g.ps.length} 人・${g.qs.length} 題・冠軍 ${g.ps.filter(p => p.rk === 1).map(p => p.name).join('、')}`))))); if (!a.length) st.textContent = '還沒有紀錄。你主持完一場就會出現在這裡。'; };
+      fill(Sheet.local());
+      if (Sheet.url()) { st.textContent = '正在讀取 Google Sheets…'; Sheet.all().then(a => { st.textContent = ''; fill(a); }).catch(e => st.textContent = e.message === 'old' ? 'Google Sheets 裡的程式是舊版，請重新貼上一次' : '讀不到 Google Sheets，先顯示這台裝置的紀錄'); }
+      return [h('h1', null, '玩過的場次'), st, ul, !Sheet.url() && h('p.mut.sm', null, '目前只存在這台裝置的瀏覽器，清除瀏覽資料就會消失。'), !Sheet.url() && h('button.btn.b2', { onclick: () => go('sheet') }, '備份到 Google Sheets'), h('button.lnk', { onclick: () => go('home') }, '返回')];
+    });
+  }
+  function gameView() {
+    show('game', '', () => {
+      const g = cur; let armed = 0;
+      const er = h('p.err', { role: 'alert' }), del = h('button.lnk', { onclick: async () => {
+        if (!armed) { armed = 1; del.textContent = '確定刪除？刪了無法復原'; setTimeout(() => { armed = 0; del.textContent = '刪除這一場'; }, 3000); return; }
+        del.disabled = true; try { await Sheet.del(g.id); go('games'); } catch (e) { del.disabled = false; er.textContent = '刪除失敗，請稍後再試'; } } }, '刪除這一場');
+      return [h('button.lnk', { style: 'align-self:start;padding:0', onclick: () => go('games') }, '← 所有場次'), h('h1', null, day(g.at)),
+        h('ol.rk', null, g.ps.map(p => h('li', null, h('span.n.num', null, p.rk), h('span', null, p.name), h('span.g.num', null, `答對 ${p.right} 題`), h('span.num', null, p.score)))),
+        ...g.qs.map((q, i) => h('section.rq', null, h('p.mut.sm', null, `第 ${i + 1} 題・${q.by} 出題・${q.n} 人作答，${q.right} 人答對`), h('h2', null, q.t),
+          h('ul', null, q.o.map((o, k) => h('li', { cls: k === q.a ? 'ok' : '' }, h('b', null, k === q.a ? '✓' : L[k]), h('div', null, o, q.w && q.w[k].length > 0 && h('small', null, q.w[k].join('、')))))))),
+        er, del];
+    });
   }
   function lobby() {
     if (sub && sub.g !== V.g) { sub = null; ans = null; save('draft', []); keep(); }
@@ -229,8 +253,9 @@
   function end() {
     show(['end', V.g].join(), (host() ? 'bar ' : '') + (playing() ? '' : 'tv'), () => {
       const a = ranked(), w = a.filter(p => p.rk === 1 && p.score > 0), au = [...V.players].sort((x, y) => y.auth - x.auth)[0];
-      const rec = host() && Sheet.url() ? h('p.mut.sm', { role: 'status', style: 'text-align:center' }, '正在存到 Google Sheets…') : null;
-      if (rec) { Sheet.add({ id: code + '-' + V.g, at: Date.now(), qs: eng.s.log, ps: a.map(p => ({ rk: p.rk, name: p.name, score: p.score, right: p.right, auth: p.auth })) }); Sheet.flush().then(ok => rec.textContent = ok ? '✓ 已存到 Google Sheets' : '還沒存成功，下次打開會自動補存'); }
+      const rec = host() && eng.s.log.length ? h('p.mut.sm', { role: 'status', style: 'text-align:center' }, Sheet.url() ? '正在存到 Google Sheets…' : '✓ 已存到這台裝置，可在首頁回顧') : null;
+      if (rec) { if (!eng.s.endAt) { eng.s.endAt = Date.now(); save('host', { code, mode, s: eng.s, at: Date.now() }); }
+        Sheet.add({ id: code + '-' + V.g + '-' + eng.s.endAt.toString(36), at: eng.s.endAt, qs: eng.s.log, ps: a.map(p => ({ rk: p.rk, name: p.name, score: p.score, right: p.right, auth: p.auth })) }); if (Sheet.url()) Sheet.flush().then(ok => rec.textContent = ok ? '✓ 已存到 Google Sheets' : '還沒存成功，下次打開會自動補存'); }
       return [h('div.win', null, h('p.mut', null, '冠軍'), h('div.nm', null, w.length ? w.map(p => p.name).join('、') : '從缺'), au && au.auth > 0 && h('p', null, `最會出題：${au.name}（出題得 ${au.auth} 分）`)), board(0), rec,
         host() ? h('div.hb', null, h('button.btn.b2', { onclick: leave }, '離開'), h('button.btn', { onclick: () => { eng.again(); cast(); } }, '再玩一場')) : h('button.lnk', { onclick: leave }, '離開房間')];
     });
