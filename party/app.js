@@ -28,6 +28,10 @@
     let V = null, X = null, acts = [], lastK = 0, roles = [], synced = false, savedPlay = '';
     const host = () => !!eng, playing = () => !eng || mode === 'play', me = () => (V && playing() && V.players.find(p => p.dev === dev)) || null;
 
+    // 要傳圖片的遊戲載入 pics.js，並在規則裡提供 pics()：還在用的圖片代號
+    const pics = window.Pics ? Pics({ game: G.id, dev, host, send: o => net && net.send(o), known: d => eng.s.players.some(p => p.dev === d) }) : null;
+    if (pics) { const old = load(HK); if (!old || Date.now() - old.at >= 864e5) pics.sweep([], 36e5); }
+
     /* ---------- 連線 ---------- */
     function apply(v, x) {
       V = v; X = x; lastAt = Date.now(); V.t0 = performance.now() - v.el;
@@ -43,7 +47,7 @@
     function cast() { // 主持人：存檔、更新自己的畫面、廣播
       save(HK, { code, mode, s: eng.s, at: Date.now() });
       const mine = eng.s.players.find(p => p.dev === dev);
-      apply(JSON.parse(JSON.stringify(eng.view(Date.now()))), playing() && mine ? eng.secret(mine) : null);
+      apply(JSON.parse(JSON.stringify(eng.view(Date.now()))), playing() ? (mine ? eng.secret(mine) : null) : eng.screen ? eng.screen() : null);
       if (!castT) castT = setTimeout(async () => {
         castT = 0; if (!net) return;
         const v = eng.view(Date.now()), n = vn = Math.max(vn + 1, Date.now()), x = {};
@@ -53,6 +57,7 @@
     }
     const chunk = (a, n) => a.length ? [a.slice(0, n), ...chunk(a.slice(n), n)] : [];
     async function toHost(m) {
+      if (m.pic) return pics && pics.toHost(m);
       if (m.pl) return Plays.add(m.pl);
       if (m.ask) { // 剛進房：給角色名單，並互相補齊戰績
         const mine = Plays.all(), has = new Set(Array.isArray(m.has) ? m.has : []), ids = new Set(mine.map(g => g.id));
@@ -63,6 +68,7 @@
       if (eng.recv(m, Date.now())) cast();
     }
     async function toPlayer(m) {
+      if (m.pic) return pics && pics.toPlayer(m);
       if (m.to) {
         if (m.to !== dev) return;
         if (m.roles) { synced = true; roles = m.roles.map(r => clean(r, 10)).filter(Boolean); if (patch) patch(); }
@@ -113,7 +119,7 @@
     async function hostRoom(saved, cfg) {
       if (!await hold()) { msg = '這個瀏覽器的另一個分頁正在主持，請先關掉它'; return go('home'); }
       code = saved ? saved.code : String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000); if (saved) mode = saved.mode;
-      eng = new G.Engine(saved && saved.s, cfg); history.replaceState(null, '', '#' + code); joined = playing() && !!role;
+      eng = new G.Engine(saved && saved.s, cfg); if (pics) pics.sweep(eng.pics(), 36e5); history.replaceState(null, '', '#' + code); joined = playing() && !!role;
       await connect(); cast();
     }
     function joinRoom() {
@@ -121,7 +127,7 @@
       go(joined ? 'wait' : 'name'); connect();
     }
     const keep = () => save(RK, { code, in: joined });
-    function leave() { if (net) net.close(); if (eng) localStorage.removeItem('hnct-' + HK); localStorage.removeItem('hnct-' + RK); location.replace(location.pathname); }
+    async function leave() { if (net) net.close(); if (eng && pics) await pics.sweep([], 0); if (eng) localStorage.removeItem('hnct-' + HK); localStorage.removeItem('hnct-' + RK); location.replace(location.pathname); }
 
     /* ---------- 畫面 ---------- */
     let viewKey = '', patch = null;
@@ -156,7 +162,7 @@
         ok() { const r = clean(rl.value, 10); if (!r) { rl.focus(); return false; } role = r; name = clean(nm.value, 10) || r; save('role', role); save('name', name); return true; } };
     }
     const C = { // 給各遊戲用的工具
-      h, act, cmd, seg, load, save, redraw: () => draw(), get V() { return V; }, get X() { return X; }, get me() { return me(); }, get host() { return host(); }, get playing() { return playing(); },
+      h, act, cmd, seg, load, save, pics, redraw: () => draw(), get V() { return V; }, get X() { return X; }, get me() { return me(); }, get host() { return host(); }, get playing() { return playing(); },
       name: id => (V.players.find(p => p.id === id) || {}).name || '？',
       pend: type => { const a = [...acts].reverse().find(a => a.a.type === type && (a.t == null || a.t === V.t)); return a ? a.a : null; }, // 已按下、還沒被主持人收到的動作
       stop() { let armed = 0; const b = h('button.btn.b2', { onclick: () => { if (!armed) { armed = 1; b.textContent = '確定結束？'; setTimeout(() => { armed = 0; b.textContent = '結束'; }, 2500); } else { eng.again(Date.now()); cast(); } } }, '結束'); return b; },
