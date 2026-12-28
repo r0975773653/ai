@@ -52,7 +52,7 @@
   // 選一個人。夜裡所有人看到的格子、按鈕都一樣
   function grid(C, ids, onTap) {
     const { h } = C, bs = ids.map(id => h('button', { type: 'button', onclick: () => onTap(id) }, h('span', null, C.name(id))));
-    return { el: h('div.vote', null, bs), mark: sel => bs.forEach((b, i) => { b.classList.toggle('sel', ids[i] === sel); b.setAttribute('aria-pressed', String(ids[i] === sel)); }) };
+    return { el: h('div.vote', { cls: ids.length > 8 ? 'many' : '' }, bs), mark: sel => bs.forEach((b, i) => { b.classList.toggle('sel', ids[i] === sel); b.setAttribute('aria-pressed', String(ids[i] === sel)); }) };
   }
   let seenAt = ''; // 第一晚要先看過身分才能選
 
@@ -88,7 +88,7 @@
           ok.textContent = !known() ? '先看身分' : !o || (m != null && !sel) ? '等其他人' : sel ? (m != null ? '改選 ' : '選 ') + C.name(sel) : '選一個人';
         };
         const gone = h('p.st.mut'); listen(st, up);
-        return { body: [head(C), h('h1', null, '天黑了'), c.el, g && g.el, er, st, gone, C.host && h('div.ct', null, skip)], bar: g ? [pass, ok] : C.host ? [C.stop()] : null, patch: up };
+        return { body: [head(C), h('h1', null, '天黑了'), c.el, st, er, g && g.el, gone, C.host && h('div.ct', null, skip)], bar: g ? [pass, ok] : C.host ? [C.stop()] : null, patch: up };
       } }; },
       shoot: C => { paint(C.V); return { key: '', build() {
         const { h } = C, V = C.V, me = C.me && V.gun === C.me.id; say(C, `${C.name(V.gun)}是獵人，可以帶走一個人`);

@@ -191,7 +191,7 @@
           ok.hidden = !can && !fb; ok.disabled = can && !m && !sel || !!m && !fb; ok.textContent = m || !can ? (fb ? '直接開票' : '已投 ' + (m ? C.name(m) : '')) : sel ? verb + ' ' + C.name(sel) : '選一個人';
           if (!can && fb) ok.onclick = force;
         };
-        return { body: [h('div.vote', null, rows.map(r => r.b)), st], bar: can || fb ? [fb, ok] : null, patch: up };
+        return { body: [st, h('div.vote', { cls: rows.length > 8 ? 'many' : '' }, rows.map(r => r.b))], bar: can || fb ? [fb, ok] : null, patch: up };
       }
     };
     function draw() {
