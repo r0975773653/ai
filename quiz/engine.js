@@ -1,0 +1,113 @@
+// 遊戲規則（只在主持人的裝置上執行，沒有畫面、沒有網路）
+(function (root) {
+  const MAX = 30, ONLINE = 20000, GRACE = 800;
+  const clean = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function cleanQ(q) {
+    if (!q || !Array.isArray(q.o) || q.o.length !== 4) return null;
+    const t = clean(q.t, 80), o = q.o.map(x => clean(x, 40)), a = q.a | 0;
+    if (!t || o.some(x => !x) || new Set(o).size !== 4 || a < 0 || a > 3) return null;
+    return { t, o, a };
+  }
+  class Engine {
+    constructor(saved, cfg) {
+      this.s = saved || { phase: 'lobby', g: 1, cfg, players: [], kicked: [], deck: [], i: -1, end: 0, ans: {}, rv: null, log: [] };
+    }
+    find(id) { return this.s.players.find(p => p.id === id); }
+    on(p, now) { return now - p.seen < ONLINE; }
+    // 玩家每次都送「我目前的完整狀態」，重複收到也不會出錯。回傳是否需要廣播
+    recv(m, now) {
+      const s = this.s;
+      if (!m || typeof m.id !== 'string' || !/^[a-z0-9]{6,20}$/.test(m.id) || s.kicked.includes(m.id)) return false;
+      let p = this.find(m.id), ch = false;
+      if (!p) {
+        let name = clean(m.name, 10); if (!name) return false;
+        const same = s.players.find(x => x.name === name);
+        if (same && !this.on(same, now)) { this.rekey(same, m.id); p = same; } // 換裝置回來，接續原本的分數
+        else {
+          if (s.players.length >= MAX) return false;
+          for (let k = 2, b = name; s.players.some(x => x.name === name); k++) name = b.slice(0, 8) + k;
+          p = { id: m.id, name, score: 0, right: 0, auth: 0, qs: [], qv: '', seen: now };
+          s.players.push(p);
+        }
+        ch = true;
+      }
+      if (!this.on(p, now)) ch = true;
+      p.seen = now;
+      if (s.phase === 'lobby' && m.g === s.g && typeof m.qv === 'string' && m.qv && m.qv !== p.qv && Array.isArray(m.qs)) {
+        p.qs = m.qs.slice(0, s.cfg.per).map(cleanQ).filter(Boolean); p.qv = m.qv.slice(0, 20); ch = true;
+      }
+      const a = m.ans, q = s.deck[s.i];
+      if (s.phase === 'q' && a && a.g === s.g && a.i === s.i && !s.ans[p.id] && q.by !== p.id && a.c >= 0 && a.c <= 3 && now <= s.end + GRACE) {
+        const lim = s.cfg.sec * 1000, host = lim - (s.end - now);
+        // 用玩家手機量的作答時間（網路慢不吃虧），但最多只比主持人量到的快 3 秒
+        const ms = Math.min(lim, Math.max(0, host - 3000, Math.min(host, Number.isFinite(a.ms) ? a.ms : host)));
+        s.ans[p.id] = { c: a.c | 0, ms }; ch = true;
+      }
+      return ch;
+    }
+    rekey(p, id) {
+      const s = this.s, old = p.id; p.id = id;
+      s.deck.forEach(q => { if (q.by === old) q.by = id; });
+      if (s.ans[old]) { s.ans[id] = s.ans[old]; delete s.ans[old]; }
+      if (s.rv) { if (old in s.rv.gain) { s.rv.gain[id] = s.rv.gain[old]; delete s.rv.gain[old]; } if (old in s.rv.pick) { s.rv.pick[id] = s.rv.pick[old]; delete s.rv.pick[old]; } }
+    }
+    kick(id) { const s = this.s; if (s.phase !== 'lobby') return; s.players = s.players.filter(p => p.id !== id); s.kicked.push(id); }
+    count() { return this.s.players.reduce((n, p) => n + p.qs.length, 0); }
+    start(now) {
+      const s = this.s; if (s.phase !== 'lobby' || !this.count() || s.players.length < 2) return false;
+      s.deck = shuffle(s.players.flatMap(p => p.qs.map(q => {
+        const ix = shuffle([0, 1, 2, 3]);
+        return { by: p.id, t: q.t, o: ix.map(k => q.o[k]), a: ix.indexOf(q.a) };
+      })));
+      s.i = -1; s.log = []; return this.next(now);
+    }
+    next(now) {
+      const s = this.s; if (s.phase !== 'lobby' && s.phase !== 'r') return false;
+      if (s.i + 1 >= s.deck.length) { s.phase = 'end'; return true; }
+      s.i++; s.ans = {}; s.rv = null; s.phase = 'q'; s.end = now + s.cfg.sec * 1000; return true;
+    }
+    reveal() {
+      const s = this.s; if (s.phase !== 'q') return false;
+      const q = s.deck[s.i], lim = s.cfg.sec * 1000, gain = {}, pick = {}, cnt = [0, 0, 0, 0];
+      let right = 0, n = 0;
+      for (const p of s.players) {
+        const a = s.ans[p.id]; if (!a || p.id === q.by) continue;
+        n++; cnt[a.c]++; pick[p.id] = a.c; gain[p.id] = 0;
+        if (a.c === q.a) { right++; p.right++; gain[p.id] = 500 + Math.round(500 * (1 - a.ms / lim)); }
+      }
+      // 出題者：一半人答對拿滿 1000，全對或全錯都是 0
+      const r = n ? right / n : 0, by = this.find(q.by);
+      if (by) { gain[q.by] = Math.round(4000 * r * (1 - r)); by.auth += gain[q.by]; }
+      for (const p of s.players) p.score += gain[p.id] || 0;
+      s.rv = { a: q.a, cnt, gain, pick, right, n };
+      s.log.push({ t: q.t, o: q.o, a: q.a, by: by ? by.name : '', right, n });
+      s.phase = 'r'; return true;
+    }
+    tick(now) {
+      const s = this.s; if (s.phase !== 'q') return false;
+      if (now > s.end + GRACE) return this.reveal();
+      const w = s.players.filter(p => p.id !== s.deck[s.i].by && (this.on(p, now) || s.ans[p.id]));
+      return w.length > 0 && w.every(p => s.ans[p.id]) ? this.reveal() : false;
+    }
+    finish() { const s = this.s; if (s.phase === 'q') this.reveal(); if (s.phase === 'r') s.phase = 'end'; return true; }
+    again() {
+      const s = this.s; s.g++; s.phase = 'lobby'; s.deck = []; s.i = -1; s.ans = {}; s.rv = null; s.log = [];
+      s.players.forEach(p => { p.score = 0; p.right = 0; p.auth = 0; p.qs = []; p.qv = ''; }); return true;
+    }
+    view(now) { // 廣播給所有人的內容。公布前不含正解
+      const s = this.s, q = s.deck[s.i];
+      return {
+        phase: s.phase, g: s.g, cfg: s.cfg, kicked: s.kicked,
+        players: s.players.map(p => ({ id: p.id, name: p.name, score: p.score, right: p.right, auth: p.auth, nq: p.qs.length, qv: p.qv, on: this.on(p, now) ? 1 : 0 })),
+        i: s.i, total: s.deck.length,
+        q: q && (s.phase === 'q' || s.phase === 'r') ? { t: q.t, o: q.o, by: q.by } : null,
+        left: s.phase === 'q' ? Math.max(0, s.end - now) : 0,
+        done: s.phase === 'q' ? Object.keys(s.ans) : [],
+        rv: s.phase === 'r' ? s.rv : null
+      };
+    }
+  }
+  const api = { Engine, cleanQ, clean };
+  if (typeof module !== 'undefined') module.exports = api; else root.Quiz = api;
+})(this);
