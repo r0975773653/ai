@@ -142,12 +142,12 @@
       const old = load('sing-host'), can = old && Date.now() - old.at < 864e5 && old.s.phase !== 'end', m = msg; msg = '';
       const c = h('input.in.code', { inputmode: 'numeric', maxlength: 6, placeholder: '輸入 6 位數房號', 'aria-label': '房號', autocomplete: 'off', oninput: () => { c.value = c.value.replace(/\D/g, ''); if (c.value.length === 6) { code = c.value; joinRoom(); } } });
       return [h('div.mid.hero', null, h('h1.logo', null, '百萬', h('br'), h('b', null, '大歌星')), m && h('p.err', { role: 'alert' }, m), c,
-        can && h('button.btn', { onclick: () => hostRoom(old) }, '繼續主持 ' + old.code), h('button.btn', { cls: can ? 'b2' : '', onclick: () => go('create') }, '開新房間'), R.some(x => x.g) && h('button.lnk', { onclick: () => go('board') }, '戰績'))];
+        can && h('button.btn', { onclick: () => { if (old.mode !== 'tv') Ear.open(); hostRoom(old); } }, '繼續主持 ' + old.code), h('button.btn', { cls: can ? 'b2' : '', onclick: () => go('create') }, '開新房間'), R.some(x => x.g) && h('button.lnk', { onclick: () => go('board') }, '戰績'))];
     });
   }
   function create() {
     const cfg = { n: 10, y: [], g: [], a: [] };
-    show('create', () => { const who = ident(), nb = h('div', { hidden: mode === 'tv' }, who.el), go1 = h('button.btn', { onclick: () => { if (mode === 'tv' || who.ok()) hostRoom(null, { ...cfg, n: Math.min(cfg.n, range(Songs, cfg).length) }); } });
+    show('create', () => { const who = ident(), nb = h('div', { hidden: mode === 'tv' }, who.el), go1 = h('button.btn', { onclick: () => { if (mode === 'tv' || who.ok()) { if (mode !== 'tv') Ear.open(); hostRoom(null, { ...cfg, n: Math.min(cfg.n, range(Songs, cfg).length) }); } } });
       const by = {}; Songs.forEach(s => by[s.a] = (by[s.a] || 0) + 1); const stars = Object.keys(by).filter(a => by[a] > 4).sort((a, b) => by[b] - by[a]), sum = h('summary');
       const chips = (label, key, opts) => { const bs = opts.map(([v, t]) => h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => { const l = cfg[key], i = l.indexOf(v); i < 0 ? l.push(v) : l.splice(i, 1); up(); } }, t)); return { bs, key, opts, el: h('div.pick', { role: 'group', 'aria-label': label }, bs) }; };
       const Y = chips('年代', 'y', [[1980, '80 年代以前'], [1990, '90 年代'], [2000, '2000 年代'], [2010, '2010 年代'], [2020, '2020 年代']].filter(([v]) => Songs.some(s => decade(s.y) === v))), G = chips('歌手類型', 'g', [['m', '男歌手'], ['f', '女歌手'], ['b', '團體']]), A = chips('指定歌手', 'a', stars.map(a => [a, a]));
@@ -161,7 +161,7 @@
       const who = ident(), er = h('p.err', { role: 'alert' }, msg), t0 = Date.now(), st = h('p.mut', { role: 'status' }); msg = '';
       const T = setInterval(() => viewKey === 'name' ? patch() : clearInterval(T), 1000);
       patch = () => { who.up(); st.textContent = '房號 ' + code + (V ? '' : Date.now() - t0 > 9000 ? '，還沒找到。請確認房號，並請主持人保持畫面開著' : '，連線中…'); };
-      return [h('form.mid', { onsubmit: e => { e.preventDefault(); if (who.busy()) return er.textContent = '這個角色已經在場上，請選別的'; if (!who.ok()) return; joined = true; save('sing-room', { code, in: 1 }); go('wait'); sync(); } }, st, h('h1', null, '你是誰？'), who.el, er, h('button.btn', null, '加入'), !host() && h('button.lnk', { type: 'button', onclick: leave }, '換一個房號'))];
+      return [h('form.mid', { onsubmit: e => { e.preventDefault(); if (who.busy()) return er.textContent = '這個角色已經在場上，請選別的'; if (!who.ok()) return; Ear.open(); joined = true; save('sing-room', { code, in: 1 }); go('wait'); sync(); } }, st, h('h1', null, '你是誰？'), who.el, er, h('button.btn', null, '加入'), !host() && h('button.lnk', { type: 'button', onclick: leave }, '換一個房號'))];
     });
   }
   function wait() {
@@ -179,14 +179,20 @@
     try { if (navigator.share && matchMedia('(pointer:coarse)').matches) return await navigator.share({ text, url: url() }); await navigator.clipboard.writeText(text + '\n' + url()); b.textContent = '已複製連結'; setTimeout(() => b.textContent = '邀請朋友', 1800); }
     catch (e) { if (e.name !== 'AbortError') prompt('複製這個連結給朋友', url()); }
   }
+  // 麥克風還沒開才出現；允許之後自己消失
+  function micBar() {
+    const b = h('button.btn.mc', { type: 'button', onclick: () => Ear.open() }, '開啟麥克風'), e = h('p.err'), el = h('div.col', null, e, b);
+    return { el, up() { const m = Ear.mic(); el.hidden = !playing() || m === 'ok'; b.hidden = m === 'deny' || m === 'none'; e.hidden = m === 'ask'; e.textContent = m === 'nomic' ? '找不到麥克風' : '麥克風被擋住了。' + Ear.where(); } };
+  }
+  Ear.watch(() => { if (patch) patch(); });
   function lobby() {
     if (playing()) Ear.warm();
     show('lobby' + V.g, () => {
-      const ul = h('ul.ppl'), bt = h('button.btn', { onclick: () => { if (eng.start()) cast(); } }), sb = h('button.btn.b2', { onclick: () => share(sb) }, '邀請朋友'), hd = h('h2'); let sig = '';
-      patch = () => { const ps = V.players, k = ps.map(p => p.id + p.on + p.name + p.role).join(); hd.textContent = ps.length ? ps.length + ' 人' : '等朋友加入…'; bt.disabled = !ps.length; bt.textContent = `開始 ${V.n} 首`;
+      const ul = h('ul.ppl'), bt = h('button.btn', { onclick: () => { if (eng.start()) cast(); } }), sb = h('button.btn.b2', { onclick: () => share(sb) }, '邀請朋友'), hd = h('h2'), mb = micBar(); let sig = '';
+      patch = () => { mb.up(); const ps = V.players, k = ps.map(p => p.id + p.on + p.name + p.role).join(); hd.textContent = ps.length ? ps.length + ' 人' : '等朋友加入…'; bt.disabled = !ps.length; bt.textContent = `開始 ${V.n} 首`;
         if (k !== sig) { sig = k; ul.replaceChildren(...ps.map(p => h('li', { cls: p.on ? '' : 'off' }, p.name + (p.id === id && playing() ? '（你）' : ''), host() && p.id !== id && h('button', { 'aria-label': '移除' + p.name, onclick: () => { eng.kick(p.id); cast(); } }, '×')))); } };
       return [host() ? h('section.join', null, qr(), h('div', null, h('p', null, '房號'), h('div.rc.num', null, code.slice(0, 3) + ' ' + code.slice(3)))) : h('p.mut', null, '房號 ' + code),
-        host() && playing() && sb, hd, ul, !host() && h('p.mut', null, '等主持人開始'), h('div.row', null, R.some(x => x.g) && h('button.lnk', { onclick: () => { over = true; draw(); } }, '戰績'), playing() && h('button.lnk', { onclick: () => { joined = false; go('name'); } }, '換暱稱或角色')), host() && h('div.hb', null, bt)];
+        mb.el, host() && playing() && sb, hd, ul, !host() && h('p.mut', null, '等主持人開始'), h('div.row', null, R.some(x => x.g) && h('button.lnk', { onclick: () => { over = true; draw(); } }, '戰績'), playing() && h('button.lnk', { onclick: () => { joined = false; go('name'); } }, '換暱稱或角色')), host() && h('div.hb', null, bt)];
     }, host() ? 'bar' : '');
   }
 
@@ -220,7 +226,7 @@
 
   /* ---------- 唱歌：先錄音、轉成文字，再改字送出 ---------- */
   let ear = null; function stopEar() { if (ear) { ear.cancel(); ear = null; } }
-  const WHY = { deny: '麥克風沒有開放，請在網址列旁的設定允許麥克風', nomic: '找不到麥克風', silent: '沒有收到聲音', empty: '沒聽清楚', fail: '辨識失敗' };
+  const WHY = { deny: '麥克風被擋住了。' + Ear.where(), nomic: '找不到麥克風', silent: '沒有收到聲音', empty: '沒聽清楚', fail: '辨識失敗' };
   function singMe() {
     show('me' + V.k, () => {
       const len = V.q.len.replace(/\s/g, '').length, c = clock(SING), box = h('div.stage'); let ta = null, lvT = 0, busy = 0, step = '';
