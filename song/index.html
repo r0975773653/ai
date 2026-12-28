@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>百萬大歌星</title><meta name="theme-color" content="#062a2e">
+<meta property="og:title" content="百萬大歌星"><meta property="og:description" content="歌唱到一半，下一句搶著唱。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ff7a66'/><text x='16' y='24' font-size='22' font-weight='900' text-anchor='middle' fill='%23062a2e'>♪</text></svg>">
+<style>
+:root{color-scheme:dark;--bg:#062a2e;--p:#0c3b40;--p2:#13494f;--ink:#f3fbf8;--mut:#a3c7c4;--y:#ffd23f;--dk:#04201f;--red:#ff7a66;--gr:#43dd9b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg)}body{margin:0;min-height:100dvh;color:var(--ink);font:17px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+h1,h2,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}h2{font-size:17px}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:0}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}[hidden]{display:none!important}
+main{position:relative;z-index:1;max-width:520px;margin:auto;min-height:100dvh;padding:max(20px,env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+main.bar{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.mid{margin:auto 0;display:flex;flex-direction:column;gap:18px}.col{display:flex;flex-direction:column;gap:10px}.row{display:flex;justify-content:center}
+.mut{color:var(--mut)}.num{font-variant-numeric:tabular-nums}.err{color:#ffb3a6;font-weight:600}
+.btn{display:block;width:100%;min-height:58px;padding:12px 20px;border-radius:16px;background:var(--y);color:var(--dk);font-weight:800;font-size:19px;box-shadow:0 5px 0 #b98f0d}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b98f0d}.btn:disabled{background:var(--p2);color:var(--mut);box-shadow:none;transform:none}
+.btn.b2{background:var(--p2);color:var(--ink);box-shadow:0 5px 0 #0003}.lnk{background:none;color:var(--mut);min-height:44px;padding:0 10px;text-decoration:underline;text-underline-offset:4px;font-size:15px}
+.in{width:100%;min-height:54px;border:2px solid var(--p2);background:var(--p);border-radius:14px;padding:12px 14px;font-size:18px;outline:0}.in:focus{border-color:var(--y)}.in::placeholder{color:#8db3b0}
+.logo{font-size:clamp(58px,19vw,92px);line-height:1.02;font-weight:900;letter-spacing:-.02em}.logo b{color:var(--y)}
+.code{height:70px;padding:0 14px;font-size:34px;font-weight:800;letter-spacing:.24em;text-align:center;text-indent:.24em}.code::placeholder{letter-spacing:.06em;font-size:20px;font-weight:500;line-height:70px}
+fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:8px;font-weight:700}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.seg button{min-height:52px;border-radius:14px;background:var(--p);font-weight:700;font-size:16px;color:var(--mut);padding:8px 4px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--dk)}
+.pick,.ppl{display:flex;flex-wrap:wrap;gap:8px}.pick button{min-height:46px;padding:0 16px;border-radius:99px;background:var(--p2);font-weight:700}.pick button[aria-pressed=true]{background:var(--gr);color:var(--dk)}.pick button:disabled{background:var(--p);color:var(--mut)}
+.ppl li{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:99px;background:var(--p2);font-weight:600}.ppl li.off{opacity:.5}.ppl button{background:none;color:var(--mut);width:44px;height:44px;margin-right:-14px;font-size:20px}
+.join{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;background:var(--ink);color:var(--dk);border-radius:20px;padding:14px}.join svg{display:block;width:128px;height:128px}.join .rc{font-size:36px;font-weight:900;letter-spacing:.04em;line-height:1.1;white-space:nowrap}
+.hb{position:fixed;z-index:2;inset:auto 0 0;padding:14px 18px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 26%);display:flex;gap:10px;justify-content:center}.hb .btn{max-width:484px}.hb .btn.b2{flex:0 0 96px;font-size:16px;padding:8px}.hb .btn.wide{flex:0 1 180px}
+.net{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--red);color:var(--dk);text-align:center;font-weight:700;font-size:15px;padding:max(8px,env(safe-area-inset-top)) 12px 8px}
+/* 播放器：只在主持人的裝置出現 */
+#tv{position:relative;z-index:1;max-width:520px;margin:auto;height:0;overflow:hidden;visibility:hidden}#tv.on{height:clamp(200px,56vw,292px);visibility:visible}#tv iframe{display:block;border:0}#tv.on~main{min-height:calc(100dvh - clamp(200px,56vw,292px));padding-top:16px}
+#tv.on~main .buzz:disabled{width:120px;font-size:32px}
+/* 一首歌 */
+.top{display:flex;justify-content:space-between;align-items:baseline;color:var(--mut);font-weight:600}.top b{font-size:26px;font-weight:900;color:var(--y);line-height:1}
+.tb{height:10px;border-radius:9px;background:var(--p2);overflow:hidden;flex:none}.tb i{display:block;height:100%;background:var(--y);transform-origin:left;border-radius:9px}.tb i.hot{background:var(--red)}
+.song{font-size:28px;line-height:1.25;font-weight:900}.song small{font-size:17px;font-weight:600;color:var(--mut);margin-left:10px}
+.lead{display:flex;flex-direction:column;gap:4px;min-height:92px;justify-content:flex-end}.lead p{font-size:19px;font-weight:600;color:var(--mut);line-height:1.45}.lead p.now{color:var(--ink);font-size:22px;font-weight:800}
+.blank{display:flex;flex-wrap:wrap;gap:8px 16px}.wd{display:flex;flex-wrap:wrap;gap:5px}.blank i{font-style:normal;width:clamp(26px,8.2vw,40px);height:clamp(34px,10vw,48px);border-radius:8px;border-bottom:4px solid var(--y);background:var(--p);display:grid;place-items:center;font-size:clamp(20px,6vw,28px);font-weight:900}
+.blank.fill i{background:var(--y);color:var(--dk);animation:pop .35s backwards cubic-bezier(.2,1.5,.5,1)}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.buzz{align-self:center;margin:auto;width:min(58vw,236px);aspect-ratio:1;border-radius:50%;font-size:84px;font-weight:900;line-height:1;color:#fff;text-shadow:0 3px 0 #7d1d0f66;background:radial-gradient(circle at 36% 26%,#ffb09f,#ff5b43 42%,#d9341d);box-shadow:0 14px 0 #8f2110,0 24px 34px #0007,inset 0 -8px 18px #8f211066;transition:transform .08s,box-shadow .08s}
+.buzz:active,.buzz.hit{transform:translateY(11px);box-shadow:0 3px 0 #8f2110,0 8px 14px #0007,inset 0 -8px 18px #8f211066}
+.buzz:disabled{background:radial-gradient(circle at 36% 26%,#2a656b,#13494f 60%);box-shadow:0 14px 0 #0a3034,0 24px 34px #0005;color:#7fb0ac;text-shadow:none;font-size:min(9vw,40px)}
+.miss{display:flex;flex-wrap:wrap;gap:4px 8px;background:var(--p);border-radius:14px;padding:10px 14px}.miss span{color:var(--red);font-weight:800;margin-left:auto}
+.mic{margin:auto 0;text-align:center;display:flex;flex-direction:column;gap:12px}.mic h2{font-size:clamp(34px,11vw,56px);line-height:1.15;font-weight:900;color:var(--y);overflow-wrap:anywhere}.live{font-size:26px;font-weight:800;min-height:40px;overflow-wrap:anywhere}
+.sing{align-self:center;display:grid;justify-items:center;gap:8px;background:none;font-weight:800;font-size:18px;min-width:120px;margin-top:4px}
+.sing em{width:104px;height:104px;border-radius:50%;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2304201f' stroke-width='2' stroke-linecap='round'><rect x='9' y='3' width='6' height='11' rx='3' fill='%2304201f'/><path d='M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3'/></svg>") center/52px no-repeat,radial-gradient(circle at 36% 26%,#ffeaa0,#ffd23f 50%,#e0ab14);box-shadow:0 7px 0 #a37d0b}
+.sing.on em{background-color:var(--red);animation:beat 1s infinite}.sing:disabled{opacity:.4}@keyframes beat{0%{box-shadow:0 0 0 0 #ffd23f99}100%{box-shadow:0 0 0 30px #ffd23f00}}
+.word{font-size:24px;font-weight:800;text-align:center;min-height:64px;padding:8px}
+.disc{align-self:center;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,var(--bg) 0 7%,var(--red) 8% 30%,#0000 31%),conic-gradient(#0a1a1c,#29474a,#0a1a1c,#29474a,#0a1a1c);animation:spin 2.4s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}.disc+p{text-align:center}
+/* 公布 */
+.res{border-radius:20px;padding:16px 18px;background:var(--p);display:flex;justify-content:space-between;align-items:center;gap:12px;animation:pop .35s cubic-bezier(.2,1.5,.5,1)}.res b{font-size:25px;line-height:1.2;overflow-wrap:anywhere}.res span{font-size:24px;font-weight:900;white-space:nowrap}.res.good{background:var(--gr);color:var(--dk)}
+.tries li{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--p2);color:var(--mut)}.tries b{color:var(--ink)}.tries button{margin-left:auto;flex:none;min-height:44px;padding:0 14px;background:none;color:var(--y);font-weight:700}
+.rk li{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:baseline;padding:10px 14px;border-radius:14px;font-weight:700;font-size:18px}.rk li.me{background:var(--p2)}.rk .n{color:var(--mut)}.rk li:first-child .n{color:var(--y)}
+.win{text-align:center;padding:14px 0}.win .nm{font-size:clamp(46px,15vw,76px);font-weight:900;color:var(--y);line-height:1.1;overflow-wrap:anywhere}.win .num{font-size:28px;font-weight:900}
+#bg{position:fixed;inset:auto 0 0;height:34vh;z-index:0;background:url(../quiz/bg/show.webp) no-repeat center bottom/cover;pointer-events:none;display:none;-webkit-mask:linear-gradient(transparent,#000 40%);mask:linear-gradient(transparent,#000 40%)}#bg.on{display:block}
+#bg:has(~main .rk),#bg:has(~main .ppl){opacity:.35}
+@media(max-height:700px){main{gap:12px}.buzz{width:min(46vw,170px);font-size:64px}.sing em{width:84px;height:84px}}
+/* 大螢幕 */
+@media(min-width:860px){main.tv{max-width:1100px;padding:28px 48px 120px;gap:22px}#tv.on:has(~main.tv){max-width:480px;height:270px;margin-top:20px}#tv.on~main.tv{min-height:0}
+.tv .top{font-size:22px}.tv .top b{font-size:44px}.tv .song{font-size:44px}.tv .song small{font-size:26px}.tv .lead p{font-size:30px}.tv .lead p.now{font-size:38px}.tv .blank i{width:64px;height:74px;font-size:44px}.tv .live{font-size:46px}.tv .miss,.tv .rk li{font-size:24px}
+.tv .join{gap:36px;padding:22px}.tv .join svg{width:240px;height:240px}.tv .join .rc{font-size:104px}.tv .join p{font-size:24px}.tv .ppl li{font-size:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div id="net" class="net" role="status" hidden></div><div id="bg" aria-hidden="true"></div><div id="tv"><div id="yt"></div></div><main id="app"></main>
+<noscript>請開啟 JavaScript。</noscript>
+<script src="../quiz/lib/mqtt.min.js"></script><script src="../quiz/lib/qrcode.js"></script><script src="../quiz/net.js?v=2"></script><script src="engine.js?v=1"></script><script src="songs.js?v=1"></script><script src="media.js?v=1"></script><script src="app.js?v=1"></script></body></html>
