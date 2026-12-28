@@ -37,7 +37,7 @@
   try {
     var d = JSON.parse(e.postData.contents), ok = ContentService.createTextOutput('{"ok":true}').setMimeType(ContentService.MimeType.JSON);
     var qs = tab('題庫', ['場次', '日期', '題目', '甲', '乙', '丙', '丁', '正解', '出題者', '作答人數', '答對人數', '答對率']);
-    var rs = tab('戰績', ['場次', '日期', '名次', '名字', '總分', '答對題數', '出題得分']);
+    var rs = tab('戰績', ['場次', '日期', '名次', '名字', '總分', '答對題數', '出題得分', '角色', '作答題數']);
     var js = tab('回顧用（勿改）', ['場次', '內容']);
     if (d.ping) return ok;
     if (d.list) return ContentService.createTextOutput(JSON.stringify({ ok: true, games: js.getDataRange().getValues().slice(1).map(function (r) { return JSON.parse(r[1]); }) })).setMimeType(ContentService.MimeType.JSON);
@@ -49,7 +49,7 @@
     if (last > 1 && rs.getRange(2, 1, last - 1, 1).getValues().some(function (r) { return r[0] === d.id; })) return ok;
     var day = new Date(d.at);
     put(qs, d.qs.map(function (q) { return [d.id, day, q.t].concat(q.o, ['甲乙丙丁'[q.a], q.by, q.n, q.right, q.n ? q.right / q.n : '']); }));
-    put(rs, d.ps.map(function (p) { return [d.id, day, p.rk, p.name, p.score, p.right, p.auth]; }));
+    put(rs, d.ps.map(function (p) { return [d.id, day, p.rk, p.name, p.score, p.right, p.auth, p.role || p.name, p.n]; }));
     var t = JSON.stringify(d); if (t.length > 49000) { d.qs.forEach(function (q) { delete q.w; }); t = JSON.stringify(d); }
     put(js, [[d.id, t]]);
     return ok;
@@ -58,6 +58,7 @@
 function tab(name, head) {
   var ss = SpreadsheetApp.getActive(), s = ss.getSheetByName(name);
   if (!s) { s = ss.insertSheet(name); s.appendRow(head); s.setFrozenRows(1); }
+  else s.getRange(1, 1, 1, head.length).setValues([head]);
   return s;
 }
 function put(s, rows) {

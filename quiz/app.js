@@ -1,6 +1,6 @@
 (function () {
   const $ = document.getElementById('app'), bar = document.getElementById('net');
-  const L = ['甲', '乙', '丙', '丁'], { Engine, cleanQ, clean } = Quiz;
+  const L = ['甲', '乙', '丙', '丁'], { Engine, cleanQ, clean, stats } = Quiz;
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('hnct-' + k)) ?? d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem('hnct-' + k, JSON.stringify(v)); } catch (e) {} };
   const rid = () => [...crypto.getRandomValues(new Uint8Array(10))].map(b => (b % 36).toString(36)).join('');
@@ -10,7 +10,7 @@
     e.append(...kids.flat().filter(x => x != null && x !== false)); return e;
   };
   let id = load('id'); if (!id) save('id', id = rid());
-  let name = load('name', ''), code = '', net = null, eng = null, mode = 'play', V = null, vn = 0, lastAt = 0, links = 0, joinedAt = 0;
+  let role = load('role', ''), name = load('name', ''), joined = false, R = load('roster', []), gotR = false, over = '', code = '', net = null, eng = null, mode = 'play', V = null, vn = 0, lastAt = 0, links = 0, joinedAt = 0;
   let sub = null, editing = false, ans = null, deadline = 0, qKey = '', viewKey = '', patch = null, msg = '';
   const host = () => !!eng, playing = () => !eng || mode === 'play', me = () => V && V.players.find(p => p.id === id);
 
@@ -23,6 +23,15 @@
     }
     draw();
   }
+  /* 角色績效：由主持人的歷史紀錄算出，傳給房間裡的人，各自留一份 */
+  function setR(r) { R = r; gotR = true; save('roster', r); if (patch) patch(); }
+  async function refresh() {
+    setR(stats(Sheet.local()));
+    if (Sheet.url()) try { setR(stats(await Sheet.all())); } catch (e) {}
+    sendR();
+  }
+  let rT = 0;
+  function sendR() { if (!rT) rT = setTimeout(() => { rT = 0; if (net && eng) net.send({ roster: R }); }, 400); }
   let castT = 0;
   function cast() { // 主持人：存檔、更新自己的畫面、廣播
     save('host', { code, mode, s: eng.s, at: Date.now() });
@@ -30,8 +39,10 @@
     if (!castT) castT = setTimeout(() => { castT = 0; if (net && eng) net.send({ n: vn = Math.max(vn + 1, Date.now()), v: eng.view(Date.now()) }); }, 120);
   }
   function sync() { // 玩家：送出目前的完整狀態
-    if (!playing() || !name || !code) return;
-    const p = me(), m = { id, name };
+    if (!playing() || !code) return;
+    if (!eng && net && !gotR) net.send({ id, ask: 1 });
+    if (!joined) return;
+    const p = me(), m = { id, role, name };
     if (V && sub && sub.g === V.g) { m.g = V.g; m.qv = sub.qv; if (!p || p.qv !== sub.qv) m.qs = sub.qs; }
     if (ans && V && V.phase === 'q' && !V.done.includes(id)) m.ans = ans;
     if (eng) { if (eng.recv(m, Date.now())) cast(); } else if (net) net.send(m);
@@ -39,15 +50,15 @@
   async function connect() {
     joinedAt = Date.now();
     net = await Net(code, host() ? 'host' : 'player',
-      m => { if (host()) { if (eng.recv(m, Date.now())) cast(); } else if (m && m.v && m.n > vn) { const first = !V; vn = m.n; apply(m.v); if (first) sync(); } },
-      n => { const up = !links && n; links = n; if (up) host() ? cast() : sync(); });
+      m => { if (host()) { if (m && m.ask) sendR(); else if (eng.recv(m, Date.now())) cast(); } else if (m && Array.isArray(m.roster)) setR(m.roster); else if (m && m.v && m.n > vn) { const first = !V; vn = m.n; apply(m.v); if (first) sync(); } },
+      n => { const up = !links && n; links = n; if (up) host() ? (cast(), sendR()) : sync(); });
     awake();
   }
   setInterval(() => { if (eng && eng.tick(Date.now())) cast(); }, 300);
   setInterval(() => { if (eng) cast(); }, 3000);
   let beat = 0;
   setInterval(() => {
-    const p = me(), pend = V && ((sub && sub.g === V.g && p && p.qv !== sub.qv) || (ans && V.phase === 'q' && !V.done.includes(id)) || !p);
+    const p = me(), pend = V && ((sub && sub.g === V.g && p && p.qv !== sub.qv) || (ans && V.phase === 'q' && !V.done.includes(id)) || !p || (!eng && !gotR));
     if (code && (pend || ++beat % 5 === 0)) sync();
     status();
   }, 1000);
@@ -68,12 +79,16 @@
     if (!await hold()) { msg = '這個瀏覽器的另一個分頁正在主持，請先關掉它。'; return go('home'); }
     code = saved ? saved.code : String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000);
     if (saved) mode = saved.mode;
-    eng = new Engine(saved && saved.s, cfg); history.replaceState(null, '', '#' + code); restore();
-    sync(); cast(); connect();
+    eng = new Engine(saved && saved.s, cfg); history.replaceState(null, '', '#' + code); restore(); joined = playing() && !!role;
+    if (playing() && !role) page = 'name';
+    refresh(); sync(); cast(); connect();
   }
-  function joinRoom() { history.replaceState(null, '', '#' + code); restore(); go('wait'); connect(); }
+  function joinRoom() { // 先連線拿到角色名單，再選角色；重新整理時直接接續
+    history.replaceState(null, '', '#' + code); const r = load('room'); joined = !!(role && r && r.code === code && r.in); restore();
+    go(joined ? 'wait' : 'name'); connect();
+  }
   function restore() { const r = load('room'); if (r && r.code === code) { sub = r.sub; ans = r.ans; } else save('room', { code }); }
-  const keep = () => save('room', { code, sub, ans });
+  const keep = () => save('room', { code, sub, ans, in: joined });
   function leave() { if (net) net.close(); localStorage.removeItem('hnct-host'); location.hash = ''; location.reload(); }
 
   /* ---------- 畫面 ---------- */
@@ -87,30 +102,47 @@
     const bs = opts.map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(get() === v), onclick: () => { set(v); bs.forEach((b, i) => b.setAttribute('aria-pressed', String(opts[i][0] === v))); } }, t));
     return h('fieldset', null, h('legend', null, label), h('div.seg', null, bs));
   }
-  const nameIn = () => h('input.in', { id: 'nm', maxlength: 10, placeholder: '你的名字', 'aria-label': '你的名字', autocomplete: 'nickname', value: name });
-  const setName = () => { const v = clean(document.getElementById('nm').value, 10); if (!v) { document.getElementById('nm').focus(); return false; } name = v; save('name', v); return true; };
+  // 選角色＋這場的暱稱。角色固定、用來累積績效；暱稱每場可換
+  function ident() {
+    const box = h('ul.pick'), rl = h('input.in', { id: 'rl', maxlength: 10, placeholder: '例如：小明', 'aria-label': '角色', autocomplete: 'off', value: role, oninput: () => mark() });
+    const nm = h('input.in', { id: 'nm', maxlength: 10, placeholder: '沒填就用角色名', 'aria-label': '這場的暱稱', autocomplete: 'off', value: name === role ? '' : name });
+    const lab = h('p', { style: 'font-weight:700' }), busy = r => !!V && V.players.some(p => p.role === r && p.on && p.id !== id);
+    let sig = '';
+    const mark = () => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.r === clean(rl.value, 10))));
+    const up = () => {
+      const k = R.map(x => x.r + busy(x.r)).join('|'); if (k === sig) return; sig = k;
+      lab.textContent = R.length ? '選你的角色，或輸入新的' : '建立你的角色';
+      box.replaceChildren(...[...R].sort((a, b) => a.r.localeCompare(b.r, 'zh-TW')).map(x => h('li', null, h('button', { type: 'button', 'data-r': x.r, disabled: busy(x.r), onclick: () => { rl.value = x.r; mark(); } }, x.r + (busy(x.r) ? '（已在場上）' : ''))))); mark();
+    };
+    up();
+    return { up, el: h('div.qf', null, lab, box, rl, h('p.mut.sm', null, '用大家認得的名字，績效會一直累積在這個角色。'), h('p', { style: 'font-weight:700;margin-top:8px' }, '這場的暱稱'), nm),
+      ok() { const r = clean(rl.value, 10); if (!r) { rl.focus(); return false; } role = r; name = clean(nm.value, 10) || r; save('role', role); save('name', name); return true; }, busy: () => busy(clean(rl.value, 10)) };
+  }
   function draw() {
-    if (!V) return ({ home, create, name: askName, wait, sheet, games, game: gameView }[page])();
+    if (joined && !host() && V && !me() && V.players.some(p => p.role === role && p.on)) { joined = false; keep(); msg = '「' + role + '」正在場上。如果是你自己換手機，等 20 秒再試。'; page = 'name'; viewKey = ''; }
+    if (!V || (playing() && !joined)) return ({ home, create, name: askName, wait, sheet, games, game: gameView, roles, role: roleView }[page])();
     if (!host() && V.kicked.includes(id)) return show('kick', '', () => [h('div.home', null, h('h1', null, '你已被移出房間'), h('button.btn', { onclick: leave }, '回首頁'))]);
+    if (V.phase === 'q' || V.phase === 'r') over = '';
+    if (over) return ({ roles, role: roleView })[over]();
     ({ lobby, q: ask, r: reveal, end })[V.phase]();
   }
   function home() {
     show('home', '', () => {
       const old = load('host'), can = old && Date.now() - old.at < 864e5 && old.s.phase !== 'end';
-      const c = h('input.in.code', { inputmode: 'numeric', maxlength: 6, placeholder: '輸入 6 位數房號', 'aria-label': '房號', autocomplete: 'off', oninput: () => { c.value = c.value.replace(/\D/g, ''); if (c.value.length === 6) { code = c.value; go('name'); } } });
+      const c = h('input.in.code', { inputmode: 'numeric', maxlength: 6, placeholder: '輸入 6 位數房號', 'aria-label': '房號', autocomplete: 'off', oninput: () => { c.value = c.value.replace(/\D/g, ''); if (c.value.length === 6) { code = c.value; joinRoom(); } } });
       const m = msg; msg = '';
       return [h('div.home', null, h('h1.logo', null, '換你', h('br'), h('b', null, '出題')), h('p.mut', null, '每個人出一題，大家一起搶答。'), m && h('p.err', { role: 'alert' }, m), c,
-        can && h('button.btn', { onclick: () => hostRoom(old) }, '繼續主持 ' + old.code), h('button.btn', { cls: can ? 'b2' : '', onclick: () => go('create') }, '開新房間'), Sheet.local().length || Sheet.url() ? h('button.lnk', { onclick: () => go('games') }, '回顧玩過的場次') : null)];
+        can && h('button.btn', { onclick: () => hostRoom(old) }, '繼續主持 ' + old.code), h('button.btn', { cls: can ? 'b2' : '', onclick: () => go('create') }, '開新房間'), Sheet.local().length || Sheet.url() ? h('button.lnk', { onclick: () => go('games') }, '回顧玩過的場次') : null, R.length || Sheet.local().length || Sheet.url() ? h('button.lnk', { style: 'margin-top:-14px', onclick: () => go('roles') }, '角色戰績') : null)];
     });
   }
   function create() {
-    const cfg = { per: 1, sec: 20 };
+    const cfg = { per: 1, sec: 20 }, who = ident();
     show('create', '', () => [h('h1', null, '開新房間'),
       seg('這台裝置', [['play', '我也要玩'], ['tv', '只當大螢幕']], () => mode, v => { mode = v; nb.hidden = v === 'tv'; }),
-      nb = h('div', { hidden: mode === 'tv' }, nameIn()),
+      nb = h('div', { hidden: mode === 'tv' }, who.el),
       seg('每人出幾題', [[1, '1 題'], [2, '2 題'], [3, '3 題']], () => cfg.per, v => cfg.per = v),
       seg('每題幾秒', [[15, '15 秒'], [20, '20 秒'], [30, '30 秒']], () => cfg.sec, v => cfg.sec = v),
-      h('button.btn', { onclick: () => { if (mode === 'tv' || setName()) hostRoom(null, cfg); } }, '開房間'),
+      h('button.btn', { onclick: () => { if (mode === 'tv' || who.ok()) hostRoom(null, cfg); } }, '開房間'),
       h('button.lnk', { onclick: () => go('sheet') }, Sheet.url() ? '✓ 會記錄到你的 Google Sheets' : '把題目和戰績記到 Google Sheets'), h('button.lnk', { onclick: () => go('home') }, '返回')]);
   }
   let nb;
@@ -134,8 +166,13 @@
     });
   }
   function askName() {
-    show('name', '', () => [h('form.home', { onsubmit: e => { e.preventDefault(); if (setName()) joinRoom(); } }, h('p.mut', null, '房號 ' + code), h('h1', null, '你叫什麼名字？'), nameIn(), h('button.btn', null, '加入'),
-      h('button.lnk', { type: 'button', onclick: () => { code = ''; history.replaceState(null, '', location.pathname); go('home'); } }, '換一個房號'))]);
+    show('name', '', () => {
+      const who = ident(), er = h('p.err', { role: 'alert' }, msg), t0 = Date.now(), st = h('p.mut', { role: 'status' }); msg = '';
+      const T = setInterval(() => viewKey === 'name' ? patch() : clearInterval(T), 1000);
+      patch = () => { who.up(); st.textContent = '房號 ' + code + (V ? '' : Date.now() - t0 > 9000 ? '，還沒找到。請確認房號，並請主持人保持畫面開著' : '，連線中…'); };
+      return [h('form.home', { onsubmit: e => { e.preventDefault(); if (who.busy()) return er.textContent = '這個角色已經在場上，請選別的'; if (!who.ok()) return; joined = true; keep(); go('wait'); sync(); } }, st, h('h1', null, '你是誰？'), who.el, er, h('button.btn', null, V && me() ? '確定' : '加入'),
+        !host() && h('button.lnk', { type: 'button', onclick: leave }, '換一個房號'))];
+    });
   }
   function wait() {
     show('wait', '', () => {
@@ -170,6 +207,29 @@
       sub = { g: V.g, qv: rid(), qs: use.map(cleanQ) }; editing = false; keep(); draw(); sync();
     } }, '交題目')];
   }
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '－';
+  const nav = p => { if (V) { over = p; viewKey = ''; draw(); } else go(p); };
+  const roleBtn = () => h('button.lnk', { onclick: () => nav('roles') }, '看角色戰績');
+  let curR = '';
+  function roles() {
+    show('roles', '', () => {
+      const ul = h('ul.gl'), st = h('p.mut'); let was = null;
+      patch = () => { if (was === R) return; was = R; st.textContent = R.length ? '' : '玩完第一場就會有戰績。';
+        ul.replaceChildren(...R.map(x => h('li', null, h('button', { onclick: () => { curR = x.r; nav('role'); } }, h('b', null, x.r), h('span.mut', null, `${x.g} 場・冠軍 ${x.win} 次・答對率 ${pct(x.right, x.n)}`))))); };
+      if (!V && (Sheet.local().length || Sheet.url())) refresh();
+      return [h('h1', null, '角色戰績'), st, ul, h('button.lnk', { onclick: () => nav(V ? '' : 'home') }, '返回')];
+    });
+  }
+  function roleView() {
+    show('role', '', () => {
+      const x = R.find(r => r.r === curR); if (!x) return [h('button.lnk', { onclick: () => nav('roles') }, '返回')];
+      const box = (n, t) => h('div', null, h('b.num', null, n), h('span', null, t));
+      return [h('button.lnk', { style: 'align-self:start;padding:0', onclick: () => nav('roles') }, '← 所有角色'), h('h1.logo', { style: 'font-size:clamp(40px,13vw,60px)' }, x.r),
+        h('div.stat', null, box(pct(x.right, x.n), `答對率（${x.right}/${x.n} 題）`), box(x.win, `冠軍（共 ${x.g} 場）`), box(x.aq ? Math.round(x.auth / x.aq) : '－', '出題平均得分（滿分 1000）'), box(x.aq, '出過的題數')),
+        h('h2', null, '最近幾場'), h('ul.rec', null, x.rec.map(([at, nick, rk, of, right, n, sc]) => h('li', null, h('div', null, h('b', null, `第 ${rk} 名`), h('span.mut', null, ` / ${of} 人`)), h('div.num', null, `答對 ${right}/${n}`), h('span.mut.sm', null, day(at) + (nick !== x.r ? '・暱稱 ' + nick : '')), h('span.mut.sm.num', null, sc + ' 分'))))];
+    });
+  }
+  const tag = p => p.role && p.role !== p.name ? h('small.mut', null, '（' + p.role + '）') : null;
   const day = t => new Date(t).toLocaleString('zh-TW', { year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
   let list = null, cur = null;
   function games() {
@@ -188,7 +248,7 @@
         if (!armed) { armed = 1; del.textContent = '確定刪除？刪了無法復原'; setTimeout(() => { armed = 0; del.textContent = '刪除這一場'; }, 3000); return; }
         del.disabled = true; try { await Sheet.del(g.id); go('games'); } catch (e) { del.disabled = false; er.textContent = '刪除失敗，請稍後再試'; } } }, '刪除這一場');
       return [h('button.lnk', { style: 'align-self:start;padding:0', onclick: () => go('games') }, '← 所有場次'), h('h1', null, day(g.at)),
-        h('ol.rk', null, g.ps.map(p => h('li', null, h('span.n.num', null, p.rk), h('span', null, p.name), h('span.g.num', null, `答對 ${p.right} 題`), h('span.num', null, p.score)))),
+        h('ol.rk', null, g.ps.map(p => h('li', null, h('span.n.num', null, p.rk), h('span', null, p.name, tag(p)), h('span.g.num', null, `答對 ${p.right} 題`), h('span.num', null, p.score)))),
         ...g.qs.map((q, i) => h('section.rq', null, h('p.mut.sm', null, `第 ${i + 1} 題・${q.by} 出題・${q.n} 人作答，${q.right} 人答對`), h('h2', null, q.t),
           h('ul', null, q.o.map((o, k) => h('li', { cls: k === q.a ? 'ok' : '' }, h('b', null, k === q.a ? '✓' : L[k]), h('div', null, o, q.w && q.w[k].length > 0 && h('small', null, q.w[k].join('、')))))))),
         er, del];
@@ -204,14 +264,14 @@
       patch = () => {
         const ps = V.players, rd = ps.filter(p => p.nq).length, n = ps.reduce((a, p) => a + p.nq, 0), m = me();
         hd.textContent = ps.length ? `${ps.length} 人加入，${rd} 人交題` : '等朋友加入…';
-        const k = ps.map(p => p.id + p.nq + p.on).join(); if (k !== sig) { sig = k; ul.replaceChildren(...ps.map(p => h('li', { cls: (p.nq ? 'rd' : '') + (p.on ? '' : ' off') }, p.name + (p.id === id && playing() ? '（你）' : ''), host() && p.id !== id && h('button', { 'aria-label': '移除' + p.name, onclick: () => { eng.kick(p.id); cast(); } }, '×')))); }
+        const k = ps.map(p => p.id + p.nq + p.on + p.name + p.role).join(); if (k !== sig) { sig = k; ul.replaceChildren(...ps.map(p => h('li', { cls: (p.nq ? 'rd' : '') + (p.on ? '' : ' off') }, p.name + (p.id === id && playing() ? '（你）' : ''), tag(p), host() && p.id !== id && h('button', { 'aria-label': '移除' + p.name, onclick: () => { eng.kick(p.id); cast(); } }, '×')))); }
         if (st.isConnected || !need) st.textContent = m && sub && m.qv === sub.qv ? (host() ? '等大家交題就能開始。' : '等主持人開始。') : '正在送出…';
         bt.disabled = !n || ps.length < 2; bt.textContent = ps.length < 2 ? '至少要 2 人' : !n ? '等大家交題' : rd < ps.length ? `開始 ${n} 題（${ps.length - rd} 人未交）` : `開始 ${n} 題`;
       };
       return [host() && h('section.join', null, qr(), h('div', null, h('p', null, '掃描，或輸入房號'), h('div.rc.num', null, code.slice(0, 3) + ' ' + code.slice(3)), !playing() && h('p', null, location.host + location.pathname))),
         playing() && host() && sb, !host() && h('p.mut', null, '房號 ' + code),
         playing() && (need ? h('section.qf', null, form()) : h('section.okc', null, h('h2', null, '題目交出去了'), st, h('button.lnk', { style: 'padding:0', onclick: () => { editing = true; draw(); } }, '修改題目'))),
-        h('section.qf', null, hd, ul), host() && h('div.hb', null, bt)];
+        h('section.qf', null, hd, ul), h('div', { style: 'text-align:center' }, roleBtn(), playing() && h('button.lnk', { onclick: () => { joined = false; go('name'); } }, '換暱稱或角色')), host() && h('div.hb', null, bt)];
     });
   }
   const opEl = (tag, k, a, ...x) => h(tag + '.op', { style: `--c:var(--o${k})`, ...a }, h('i', null, L[k]), h('span', null, V.q.o[k]), h('span.num', null, ...x));
@@ -236,7 +296,7 @@
   const ranked = () => { const a = [...V.players].sort((x, y) => y.score - x.score); a.forEach((p, i) => p.rk = i && a[i - 1].score === p.score ? a[i - 1].rk : i + 1); return a; };
   function board(max) {
     const a = ranked(), show = max ? a.filter((p, i) => i < max || (playing() && p.id === id)) : a, g = V.rv ? V.rv.gain : {};
-    return h('ol.rk', null, show.map(p => h('li', { cls: playing() && p.id === id ? 'me' : '' }, h('span.n.num', null, p.rk), h('span', null, p.name), h('span.g.num', null, g[p.id] ? '+' + g[p.id] : ''), h('span.num', null, p.score))));
+    return h('ol.rk', null, show.map(p => h('li', { cls: playing() && p.id === id ? 'me' : '' }, h('span.n.num', null, p.rk), h('span', null, p.name, !max && tag(p)), h('span.g.num', null, g[p.id] ? '+' + g[p.id] : ''), h('span.num', null, p.score))));
   }
   function reveal() {
     show(['r', V.g, V.i].join(), (host() ? 'bar ' : '') + (playing() ? '' : 'tv'), () => {
@@ -255,8 +315,8 @@
       const a = ranked(), w = a.filter(p => p.rk === 1 && p.score > 0), au = [...V.players].sort((x, y) => y.auth - x.auth)[0];
       const rec = host() && eng.s.log.length ? h('p.mut.sm', { role: 'status', style: 'text-align:center' }, Sheet.url() ? '正在存到 Google Sheets…' : '✓ 已存到這台裝置，可在首頁回顧') : null;
       if (rec) { if (!eng.s.endAt) { eng.s.endAt = Date.now(); save('host', { code, mode, s: eng.s, at: Date.now() }); }
-        Sheet.add({ id: code + '-' + V.g + '-' + eng.s.endAt.toString(36), at: eng.s.endAt, qs: eng.s.log, ps: a.map(p => ({ rk: p.rk, name: p.name, score: p.score, right: p.right, auth: p.auth })) }); if (Sheet.url()) Sheet.flush().then(ok => rec.textContent = ok ? '✓ 已存到 Google Sheets' : '還沒存成功，下次打開會自動補存'); }
-      return [h('div.win', null, h('p.mut', null, '冠軍'), h('div.nm', null, w.length ? w.map(p => p.name).join('、') : '從缺'), au && au.auth > 0 && h('p', null, `最會出題：${au.name}（出題得 ${au.auth} 分）`)), board(0), rec,
+        Sheet.add({ id: code + '-' + V.g + '-' + eng.s.endAt.toString(36), at: eng.s.endAt, qs: eng.s.log, ps: a.map(p => ({ rk: p.rk, name: p.name, role: p.role, n: p.n, score: p.score, right: p.right, auth: p.auth })) }); if (!Sheet.url()) refresh(); else Sheet.flush().then(ok => (refresh(), ok)).then(ok => rec.textContent = ok ? '✓ 已存到 Google Sheets' : '還沒存成功，下次打開會自動補存'); }
+      return [h('div.win', null, h('p.mut', null, '冠軍'), h('div.nm', null, w.length ? w.map(p => p.name).join('、') : '從缺'), au && au.auth > 0 && h('p', null, `最會出題：${au.name}（出題得 ${au.auth} 分）`)), board(0), rec, roleBtn(),
         host() ? h('div.hb', null, h('button.btn.b2', { onclick: leave }, '離開'), h('button.btn', { onclick: () => { eng.again(); cast(); } }, '再玩一場')) : h('button.lnk', { onclick: leave }, '離開房間')];
     });
   }
@@ -266,8 +326,7 @@
     const m = location.hash.match(/^#(\d{6})$/), old = load('host');
     if (!m) return home();
     if (old && old.code === m[1]) { const st = navigator.locks ? await navigator.locks.query() : { held: [] }; if (!st.held.some(l => l.name === 'hnct-host')) return hostRoom(old); }
-    code = m[1]; const r = load('room');
-    if (name && r && r.code === code) joinRoom(); else go('name');
+    code = m[1]; joinRoom();
   }
   addEventListener('hashchange', () => { if (/^#\d{6}$/.test(location.hash) && location.hash.slice(1) !== code) location.reload(); });
   boot(); Sheet.flush();

@@ -21,13 +21,13 @@
       if (!m || typeof m.id !== 'string' || !/^[a-z0-9]{6,20}$/.test(m.id) || s.kicked.includes(m.id)) return false;
       let p = this.find(m.id), ch = false;
       if (!p) {
-        let name = clean(m.name, 10); if (!name) return false;
-        const same = s.players.find(x => x.name === name);
-        if (same && !this.on(same, now)) { this.rekey(same, m.id); p = same; } // 換裝置回來，接續原本的分數
+        const role = clean(m.role, 10), want = clean(m.name, 10) || role; if (!role) return false;
+        const same = s.players.find(x => x.role === role);
+        if (same && this.on(same, now)) return false; // 這個角色已經在場上
+        if (same) { this.rekey(same, m.id); p = same; } // 換裝置回來，接續原本的分數
         else {
           if (s.players.length >= MAX) return false;
-          for (let k = 2, b = name; s.players.some(x => x.name === name); k++) name = b.slice(0, 8) + k;
-          p = { id: m.id, name, score: 0, right: 0, auth: 0, qs: [], qv: '', seen: now };
+          p = { id: m.id, role, want, name: this.nick(want), score: 0, right: 0, n: 0, auth: 0, qs: [], qv: '', seen: now };
           s.players.push(p);
         }
         ch = true;
@@ -37,6 +37,11 @@
       if (s.phase === 'lobby' && m.g === s.g && typeof m.qv === 'string' && m.qv && m.qv !== p.qv && Array.isArray(m.qs)) {
         p.qs = m.qs.slice(0, s.cfg.per).map(cleanQ).filter(Boolean); p.qv = m.qv.slice(0, 20); ch = true;
       }
+      if (s.phase === 'lobby') { // 開始前可以換暱稱或角色
+        const role = clean(m.role, 10), want = clean(m.name, 10) || role;
+        if (role && role !== p.role && !s.players.some(x => x.role === role)) { p.role = role; ch = true; }
+        if (want && want !== p.want) { p.want = want; p.name = this.nick(want, p); ch = true; }
+      }
       const a = m.ans, q = s.deck[s.i];
       if (s.phase === 'q' && a && a.g === s.g && a.i === s.i && !s.ans[p.id] && q.by !== p.id && a.c >= 0 && a.c <= 3 && now <= s.end + GRACE) {
         const lim = s.cfg.sec * 1000, host = lim - (s.end - now);
@@ -45,6 +50,9 @@
         s.ans[p.id] = { c: a.c | 0, ms }; ch = true;
       }
       return ch;
+    }
+    nick(want, me) { // 暱稱撞名就加數字
+      let n = want; for (let k = 2; this.s.players.some(x => x !== me && x.name === n); k++) n = want.slice(0, 8) + k; return n;
     }
     rekey(p, id) {
       const s = this.s, old = p.id; p.id = id;
@@ -73,7 +81,7 @@
       let right = 0, n = 0;
       for (const p of s.players) {
         const a = s.ans[p.id]; if (!a || p.id === q.by) continue;
-        n++; cnt[a.c]++; pick[p.id] = a.c; gain[p.id] = 0;
+        n++; p.n++; cnt[a.c]++; pick[p.id] = a.c; gain[p.id] = 0;
         if (a.c === q.a) { right++; p.right++; gain[p.id] = 500 + Math.round(500 * (1 - a.ms / lim)); }
       }
       // 出題者：一半人答對拿滿 1000，全對或全錯都是 0
@@ -93,13 +101,13 @@
     finish() { const s = this.s; if (s.phase === 'q') this.reveal(); if (s.phase === 'r') s.phase = 'end'; return true; }
     again() {
       const s = this.s; s.g++; s.phase = 'lobby'; s.deck = []; s.i = -1; s.ans = {}; s.rv = null; s.log = []; s.endAt = 0;
-      s.players.forEach(p => { p.score = 0; p.right = 0; p.auth = 0; p.qs = []; p.qv = ''; }); return true;
+      s.players.forEach(p => { p.score = 0; p.right = 0; p.n = 0; p.auth = 0; p.qs = []; p.qv = ''; }); return true;
     }
     view(now) { // 廣播給所有人的內容。公布前不含正解
       const s = this.s, q = s.deck[s.i];
       return {
         phase: s.phase, g: s.g, cfg: s.cfg, kicked: s.kicked,
-        players: s.players.map(p => ({ id: p.id, name: p.name, score: p.score, right: p.right, auth: p.auth, nq: p.qs.length, qv: p.qv, on: this.on(p, now) ? 1 : 0 })),
+        players: s.players.map(p => ({ id: p.id, name: p.name, role: p.role, score: p.score, right: p.right, n: p.n, auth: p.auth, nq: p.qs.length, qv: p.qv, on: this.on(p, now) ? 1 : 0 })),
         i: s.i, total: s.deck.length,
         q: q && (s.phase === 'q' || s.phase === 'r') ? { t: q.t, o: q.o, by: q.by } : null,
         left: s.phase === 'q' ? Math.max(0, s.end - now) : 0,
@@ -108,6 +116,18 @@
       };
     }
   }
-  const api = { Engine, cleanQ, clean };
+  // 把歷次場次整理成每個角色的績效。舊紀錄沒有角色，就用當時的名字
+  function stats(games) {
+    const m = new Map();
+    for (const g of [...games].sort((a, b) => b.at - a.at)) for (const p of g.ps) {
+      const r = p.role || p.name; if (!m.has(r)) m.set(r, { r, nick: p.name, g: 0, win: 0, n: 0, right: 0, auth: 0, aq: 0, rec: [] });
+      const x = m.get(r), aq = g.qs.filter(q => q.by === p.name).length;
+      const n = p.n != null ? p.n : g.qs.every(q => q.w) ? g.qs.filter(q => q.w.some(l => l.includes(p.name))).length : g.qs.length - aq;
+      x.g++; if (p.rk === 1 && p.score > 0) x.win++; x.n += n; x.right += p.right; x.auth += p.auth; x.aq += aq;
+      if (x.rec.length < 8) x.rec.push([g.at, p.name, p.rk, g.ps.length, p.right, n, p.score]);
+    }
+    return [...m.values()].sort((a, b) => b.win - a.win || b.right / (b.n || 1) - a.right / (a.n || 1) || b.g - a.g).slice(0, 60);
+  }
+  const api = { Engine, cleanQ, clean, stats };
   if (typeof module !== 'undefined') module.exports = api; else root.Quiz = api;
 })(this);
