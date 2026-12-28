@@ -1,5 +1,8 @@
 // 曲庫：歌名、歌手、年份、YouTube 影片編號（前面的優先）、歌手別名。歌詞不放在這裡，開唱時才向 LRCLIB 查
-window.Songs = `
+(function () {
+  // 女歌手、團體；其餘是男歌手
+  const F = 'A-Lin,丁噹,劉若英,孫燕姿,張惠妹,張韶涵,梁靜茹,王心凌,王菲,田馥甄,范瑋琪,萬芳,葉倩文,蔡依林,蔡琴,辛曉琪,鄧紫棋,鄧麗君,陳淑樺'.split(','), B = '5566,F.I.R.,F4,S.H.E,五月天,信樂團,告五人,蘇打綠'.split(',');
+  window.Songs = `
 晴天|周杰倫|2003|SJKoWAd5ySo|Jay Chou
 告白氣球|周杰倫|2016|cSqlwNjq77c,bu7nU9Mhpyo|Jay Chou
 稻香|周杰倫|2008|l6a5D6yxqEU,cCIshRlD0UE|Jay Chou
@@ -106,4 +109,5 @@ Lydia|F.I.R.|2004|BEbqgOAlC7s|飛兒
 魔鬼中的天使|田馥甄|2011|mjdxmJKwueU|Hebe
 Super Star|S.H.E|2003|gr5fNKK2FaA,aoELeBryKqg,7mNM3oOid2k|
 戀人未滿|S.H.E|2001|wY1lwi3x8gU,vHiiwBakj3A|
-中國話|S.H.E|2007|elVXAT9MegQ,axlnM-Yi52M|`.trim().split('\n').map(l => { const [t, a, y, v, k] = l.split('|'); return { t, a, y: +y, v: v.split(','), k: [a, ...k.split(',').filter(Boolean)] }; });
+中國話|S.H.E|2007|elVXAT9MegQ,axlnM-Yi52M|`.trim().split('\n').map(l => { const [t, a, y, v, k] = l.split('|'); return { t, a, y: +y, g: F.includes(a) ? 'f' : B.includes(a) ? 'b' : 'm', v: v.split(','), k: [a, ...k.split(',').filter(Boolean)] }; });
+})();

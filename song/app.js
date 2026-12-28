@@ -1,6 +1,6 @@
 (function () {
   const $ = document.getElementById('app'), bar = document.getElementById('net'), bgEl = document.getElementById('bg');
-  const { Engine, clean, stats, norm, BUZZ, SING } = Sing;
+  const { Engine, clean, stats, norm, range, decade, BUZZ, SING } = Sing;
   // hnct-role／name 和「算你厲害」共用，同一個人在每個遊戲都是同一個角色
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('hnct-' + k)) ?? d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem('hnct-' + k, JSON.stringify(v)); } catch (e) {} };
@@ -21,7 +21,7 @@
   function apply(v) {
     V = v; lastAt = Date.now(); const k = [v.g, v.i, v.k, v.phase].join(), d = performance.now() + v.left;
     if (k !== tKey) { tKey = k; deadline = d; act = {}; } else deadline = d > deadline + 1500 ? d : Math.min(deadline, d);
-    draw();
+    draw(); skill();
   }
   const setR = r => { R = r; gotR = true; save('sing-roster', r); if (patch) patch(); };
   function roster() { // 戰績用這個遊戲的，角色名單則把「算你厲害」的也帶進來
@@ -70,17 +70,17 @@
   function stage(p) {
     clearTimeout(slow); trouble = '';
     if (p === 'load') { Media.show(true); nextSong(); }
-    else if (p === 'r') { if (ready && ready === eng.s.q) { Media.show(true); Media.run(ready.stop - .3, ready.end, null, () => Media.show(false)); } else Media.show(false); }
+    else if (p === 'r') { if (ready && ready === eng.s.q) { Media.show(true); const say = n => { if (eng && eng.s.k === k && eng.sound(n)) cast(); }, k = eng.s.k; Media.run(ready.stop - .3, ready.end, () => say(1), () => { say(2); Media.show(false); }); } else Media.show(false); }
     else if (p !== 'play') { Media.cancel(); Media.show(false); }
     else if (ready !== eng.s.q) { eng.s.phase = 'load'; eng.s.k++; cast(); } // 重新整理過，這首重來
   }
   async function nextSong() {
-    const era = eng.s.cfg.era, all = Songs.filter(s => !era || (era === 'old' ? s.y <= 2000 : s.y > 2000)), k = eng.s.k, t0 = Date.now(); let bad = load('sing-bad', {}), miss = 0;
+    const all = range(Songs, eng.s.cfg), k = eng.s.k, t0 = Date.now(); let bad = load('sing-bad', {}), miss = 0;
     const note = t => { trouble = t; if (patch) patch(); };
     slow = setTimeout(() => note('如果影片沒有自己播，點一下影片'), 8000);
     for (;;) {
       const ok = all.filter(s => !(Date.now() - bad[s.v[0]] < 2592e5)); if (!ok.length) { clearTimeout(slow); save('sing-bad', {}); return note('現在沒有能播的歌，請稍後再試'); }
-      let used = load('sing-used', []), pool = ok.filter(s => !used.includes(s.v[0])); if (!pool.length) { save('sing-used', used = []); pool = ok; }
+      let used = load('sing-used', []), pool = ok.filter(s => !used.includes(s.v[0])); if (!pool.length) { save('sing-used', used = used.filter(v => !ok.some(s => s.v[0] === v))); pool = ok; }
       const song = pool[Math.floor(Math.random() * pool.length)]; let q;
       try { q = await Media.prepare(song, eng.s.used); } catch (e) { if (eng.s.k !== k) return; if (++miss > 2) { clearTimeout(slow); return note('連不上歌曲服務，請檢查網路後換一首'); } await Media.wait(1500); continue; }
       if (q === undefined || !eng || eng.s.k !== k || eng.s.phase !== 'load') return;
@@ -146,11 +146,15 @@
     });
   }
   function create() {
-    const cfg = { n: 10, era: '' };
-    show('create', () => { const who = ident(), nb = h('div', { hidden: mode === 'tv' }, who.el);
+    const cfg = { n: 10, y: [], g: [], a: [] };
+    show('create', () => { const who = ident(), nb = h('div', { hidden: mode === 'tv' }, who.el), go1 = h('button.btn', { onclick: () => { if (mode === 'tv' || who.ok()) hostRoom(null, { ...cfg, n: Math.min(cfg.n, range(Songs, cfg).length) }); } });
+      const by = {}; Songs.forEach(s => by[s.a] = (by[s.a] || 0) + 1); const stars = Object.keys(by).filter(a => by[a] > 4).sort((a, b) => by[b] - by[a]), sum = h('summary');
+      const chips = (label, key, opts) => { const bs = opts.map(([v, t]) => h('button', { type: 'button', 'aria-pressed': 'false', onclick: () => { const l = cfg[key], i = l.indexOf(v); i < 0 ? l.push(v) : l.splice(i, 1); up(); } }, t)); return { bs, key, opts, el: h('div.pick', { role: 'group', 'aria-label': label }, bs) }; };
+      const Y = chips('年代', 'y', [[1980, '80 年代以前'], [1990, '90 年代'], [2000, '2000 年代'], [2010, '2010 年代'], [2020, '2020 年代']].filter(([v]) => Songs.some(s => decade(s.y) === v))), G = chips('歌手類型', 'g', [['m', '男歌手'], ['f', '女歌手'], ['b', '團體']]), A = chips('指定歌手', 'a', stars.map(a => [a, a]));
+      const up = () => { const n = range(Songs, cfg).length; for (const c of [Y, G, A]) c.bs.forEach((b, i) => b.setAttribute('aria-pressed', String(cfg[c.key].includes(c.opts[i][0])))); G.el.hidden = cfg.a.length > 0; sum.textContent = cfg.a.length ? '指定歌手：' + cfg.a.join('、') : '指定歌手'; go1.disabled = !n; go1.textContent = n ? `開房間（${n} 首可抽）` : '這個範圍沒有歌'; }; up();
       return [h('h1', null, '開新房間'), seg('這台裝置（音樂從這裡播）', [['play', '我也要玩'], ['tv', '只當大螢幕']], () => mode, v => { mode = v; nb.hidden = v === 'tv'; }), nb,
-        seg('幾首歌', [[5, '5 首'], [10, '10 首'], [20, '20 首']], () => cfg.n, v => cfg.n = v), seg('年代', [['', '全部'], ['old', '2000 年以前'], ['new', '2001 年以後']], () => cfg.era, v => cfg.era = v),
-        h('button.btn', { onclick: () => { if (mode === 'tv' || who.ok()) hostRoom(null, cfg); } }, '開房間'), h('button.lnk', { onclick: () => go('home') }, '返回')]; });
+        seg('幾首歌', [[5, '5 首'], [10, '10 首'], [20, '20 首']], () => cfg.n, v => cfg.n = v), h('div.col', null, h('h2', null, '範圍'), Y.el, G.el, h('details', null, sum, A.el)),
+        go1, h('button.lnk', { onclick: () => go('home') }, '返回')]; });
   }
   function askName() {
     show('name', () => {
@@ -230,7 +234,7 @@
         const e = ear = Ear.sing({ len, on() { bt.disabled = false; sp.textContent = '唱完了'; }, level(v) { em.style.setProperty('--v', v.toFixed(2)); }, text(x) { t.textContent = x; live(x); },
           busy() { busy = 1; clearTimeout(lvT); const st = h('p.live', { role: 'status' }), up = () => { const n = Ear.loading(); st.textContent = n >= 0 ? `下載辨識模型 ${n}%` : '辨識中…'; }; up(); put('busy', h('div.disc', { 'aria-hidden': 'true' }), st);
             const T = setInterval(() => { if (step !== 'busy' || ear !== e) return clearInterval(T); up(); tell(''); }, 1000); tell(''); } });
-        e.result.then(r => { if (ear !== e) return; ear = null; if (r.why) console.warn('ear', r.why); r.text ? edit(r.text) : ask(r.err); });
+        e.result.then(r => { if (ear !== e) return; ear = null; if (r.pcm) take = { g: V.g, i: V.i, pcm: r.pcm }; if (r.why) console.warn('ear', r.why); r.text ? edit(r.text) : ask(r.err); });
       }
       function edit(x) {
         const ok = h('button.btn', { onclick: send }, '送出'), i = h('input.in.word', { maxlength: 40, 'aria-label': '歌詞', autocomplete: 'off', enterkeyhint: 'send', value: x, oninput: () => { ok.disabled = !clean(i.value, 40); live(i.value); }, onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) send(); } });
@@ -241,14 +245,30 @@
     });
   }
 
+  /* ---------- 唱功：公布時原唱從喇叭播出，用同一支麥克風錄下來，和自己剛才唱的比 ---------- */
+  let take = null, orig = null;
+  async function skill() {
+    const mine = take && V.g === take.g && V.i === take.i; if (take && !mine && V.phase !== 'load') take = null;
+    if (V.phase !== 'r' || !mine) { if (orig) { orig.dead = 1; orig.tp && orig.tp.off(); orig = null; } return; }
+    if (!orig) { const o = orig = { a: 0, b: 0 }; if (V.orig < 2) try { const tp = await Ear.listen(); if (o.dead) return tp.off(); o.tp = tp; } catch (e) {} o.set = 1; if (V) skill(); return; }
+    const o = orig, now = performance.now(); if (V.orig === 1 && !o.a) o.a = now; if (V.orig === 2 && !o.b) o.b = now;
+    if (o.b && o.set && !o.p) o.p = o.tp && o.a ? o.tp.cut(o.a, o.b).catch(() => null) : Promise.resolve(null);
+    if (V.win !== id || o.said) return; o.said = 1; const at = my(), tell = x => { act.sk = { ...at, ...x }; sync(); };
+    if (!o.p) tell({ st: 'wait' }); while (!o.p && !o.dead) await Media.wait(100);
+    const r = o.dead ? null : Voice.compare(take && take.pcm, await o.p); if (!o.dead) tell(r ? { st: 'ok', ...r } : { st: 'miss' });
+  }
+
   /* ---------- 公布與結果 ---------- */
   function ranked(ps) { const a = ps.map(p => ({ ...p })).sort((x, y) => y.score - x.score); a.forEach((p, i) => p.rk = i && a[i - 1].score === p.score ? a[i - 1].rk : i + 1); return a; }
   const board = max => { const a = ranked(V.players); return h('ol.rk', null, a.filter((p, i) => !max || i < max || (playing() && p.id === id)).map(p => h('li', { cls: playing() && p.id === id ? 'me' : '' }, h('span.n.num', null, p.rk), h('span', null, p.name), h('span.num', null, p.score + ' 萬')))); };
   function reveal() {
     show(['r', V.k, V.win].join(), () => {
-      const w = V.win, bad = V.tries.map((t, i) => [t, i]).filter(([t]) => !t.ok);
-      return [head(), h('div.res', { cls: w ? 'good' : '' }, h('b', null, w ? nameOf(w) + ' 唱對了' : '沒有人唱對'), w && h('span.num', null, '+' + V.worth + ' 萬')), title(), boxes(V.q.ans, true),
-        bad.length > 0 && h('ul.tries', null, bad.map(([t, i]) => h('li', null, h('b', null, t.name), h('span', null, t.x || '沒唱出來'), host() && !w && t.x && h('button', { onclick: () => { if (eng.award(i)) cast(); } }, '算對')))), board(5),
+      const w = V.win, bad = V.tries.map((t, i) => [t, i]).filter(([t]) => !t.ok), sk = h('div.sk', { hidden: true, role: 'status' });
+      const gauge = (t, v) => h('span', null, t, h('i', null, h('u', { style: `width:${v}%` })), h('b.num', null, v)); let was = '';
+      patch = () => { const s = V.sk, k = s ? s.st : ''; if (k === was) return; was = k; sk.hidden = !s; if (s) sk.replaceChildren(...(k === 'ok' ? [h('h2', null, '唱功 ' + s.score), h('strong.num', null, '+' + s.add + ' 萬'), gauge('音準', s.pitch), gauge('節奏', s.beat)] : [h('h2', null, '唱功'), h('span.mut', null, k === 'wait' ? '和原唱比對中…' : '這次沒收清楚，不加分')])); if (k === 'ok') bd.replaceWith(bd = board(5)); };
+      let bd = board(5);
+      return [head(), h('div.res', { cls: w ? 'good' : '' }, h('b', null, w ? nameOf(w) + ' 唱對了' : '沒有人唱對'), w && h('span.num', null, '+' + V.worth + ' 萬')), sk, title(), boxes(V.q.ans, true),
+        bad.length > 0 && h('ul.tries', null, bad.map(([t, i]) => h('li', null, h('b', null, t.name), h('span', null, t.x || '沒唱出來'), host() && !w && t.x && h('button', { onclick: () => { if (eng.award(i)) cast(); } }, '算對')))), bd,
         hostBar(V.i + 1 >= V.n ? '看結果' : '下一首', () => eng.next())];
     }, host() ? 'bar' : '');
   }

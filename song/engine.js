@@ -1,6 +1,6 @@
 // 遊戲規則：選句、判定、搶答、計分（只在主持人的裝置上執行，沒有畫面、沒有網路）
 (function (root) {
-  const MAX = 30, ONLINE = 20000, BUZZ = 25000, SING = 45000, WIN = 600, GRACE = 2000;
+  const MAX = 30, ONLINE = 20000, BUZZ = 25000, SING = 45000, WIN = 600, GRACE = 2000, BONUS = .5; // 唱功滿分多得這首歌的一半
   const clean = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
 
   /* ---------- 歌詞 ---------- */
@@ -15,7 +15,12 @@
     return out.sort((a, b) => a.t - b.t);
   }
   const traditional = r => { const s = r.syncedLyrics; return (s.match(SIMP) || []).filter(c => !'云种为与别泪恋岁'.includes(c)).length < 8; };
-  const usable = (rows, song) => (Array.isArray(rows) ? rows : []).filter(r => r && r.syncedLyrics && !LIVE.test(r.trackName + ' ' + (r.albumName || '')) && song.k.some(k => String(r.artistName).toLowerCase().includes(k.toLowerCase())) && traditional(r));
+  // trad 是簡轉繁的函式；有它就把簡體歌詞轉成繁體來用，沒有就不採用
+  const usable = (rows, song, trad) => (Array.isArray(rows) ? rows : []).filter(r => r && r.syncedLyrics && !LIVE.test(r.trackName + ' ' + (r.albumName || '')) && song.k.some(k => (r.artistName + (trad ? trad(String(r.artistName)) : '')).toLowerCase().includes(k.toLowerCase())))
+    .map(r => traditional(r) ? r : trad ? { ...r, syncedLyrics: trad(r.syncedLyrics) } : null).filter(Boolean);
+  // 比賽範圍：年代、歌手類型、指定歌手都可複選，空的代表不限；指定了歌手就只看歌手
+  const decade = y => y < 1990 ? 1980 : Math.floor(y / 10) * 10;
+  const range = (songs, { y = [], g = [], a = [] } = {}) => songs.filter(s => (!y.length || y.includes(decade(s.y))) && (a.length ? a.includes(s.a) : !g.length || g.includes(s.g)));
   // 從長度和影片相同的歌詞裡挑一句。多份歌詞都有、時間也一致的句子才可信；重複出現的多半是副歌，比較好猜
   function pick(rows, dur, used, rnd = Math.random) {
     const all = rows.map(r => ({ d: r.duration, l: parse(r.syncedLyrics) })), near = all.filter(r => Math.abs(r.d - dur) <= 2).sort((a, b) => Math.abs(a.d - dur) - Math.abs(b.d - dur));
@@ -42,7 +47,7 @@
 
   /* ---------- 比賽 ---------- */
   class Engine {
-    constructor(saved, cfg) { this.s = saved || { phase: 'lobby', g: 1, cfg, players: [], kicked: [], i: -1, k: 0, q: null, line: 0, tried: [], tries: [], bz: {}, bzAt: 0, end: 0, turn: null, win: null, log: [], used: [] }; }
+    constructor(saved, cfg) { this.s = saved || { phase: 'lobby', g: 1, cfg, players: [], kicked: [], i: -1, k: 0, q: null, line: 0, tried: [], tries: [], bz: {}, bzAt: 0, end: 0, turn: null, win: null, orig: 0, sk: null, log: [], used: [] }; }
     find(id) { return this.s.players.find(p => p.id === id); }
     on(p, now) { return now - p.seen < ONLINE; }
     worth() { return Math.round(100 * (this.s.i + 1) / this.s.cfg.n); } // 單位：萬。最後一首 100 萬
@@ -77,8 +82,13 @@
           if (b && s.end < now + 28000) { s.end = Math.min(s.turn.at + 180000, now + 30000); ch = true; } // 辨識中不扣時間，留 30 秒改字
         }
       }
+      if (s.phase === 'r' && s.win === p.id && ok(m.sk) && !(s.sk && s.sk.st !== 'wait')) { // 唱功：贏的人自己的裝置比對原唱後回報
+        const n = v => Math.max(0, Math.min(100, Math.round(+v) || 0)), st = ['wait', 'miss', 'ok'].includes(m.sk.st) ? m.sk.st : 'miss';
+        if (!s.sk || s.sk.st !== st) { s.sk = { st }; if (st === 'ok') { Object.assign(s.sk, { score: n(m.sk.score), pitch: n(m.sk.pitch), beat: n(m.sk.beat) }); p.score += s.sk.add = Math.round(this.worth() * BONUS * s.sk.score / 100); } ch = true; }
+      }
       return ch;
     }
+    sound(n) { const s = this.s; if (s.phase !== 'r' || s.orig === n) return false; s.orig = n; return true; } // 公布時原唱：1 播放中、2 播完
     rekey(p, id) {
       const s = this.s, o = p.id; p.id = id; s.tried = s.tried.map(x => x === o ? id : x); s.tries.forEach(t => { if (t.id === o) t.id = id; });
       if (s.turn && s.turn.id === o) s.turn.id = id; if (s.win === o) s.win = id; if (o in s.bz) { s.bz[id] = s.bz[o]; delete s.bz[o]; }
@@ -90,7 +100,7 @@
       if (s.i + 1 >= s.cfg.n) { s.phase = 'end'; return true; }
       s.i++; return this.reload();
     }
-    reload() { const s = this.s; Object.assign(s, { phase: 'load', q: null, line: 0, tried: [], tries: [], bz: {}, bzAt: 0, turn: null, win: null }); s.k++; return true; }
+    reload() { const s = this.s; Object.assign(s, { phase: 'load', q: null, line: 0, tried: [], tries: [], bz: {}, bzAt: 0, turn: null, win: null, orig: 0, sk: null }); s.k++; return true; }
     play(q) { const s = this.s; if (s.phase !== 'load') return false; s.q = q; s.line = 0; s.phase = 'play'; s.used.push(q.key); return true; }
     step(n) { const s = this.s; if (s.phase !== 'play' || s.line === n) return false; s.line = n; return true; }
     open(now) { const s = this.s; if (s.phase !== 'play' && s.phase !== 'sing') return false; s.line = s.q.lead.length - 1; s.phase = 'buzz'; s.k++; s.bz = {}; s.bzAt = 0; s.turn = null; s.end = now + BUZZ; return true; }
@@ -122,7 +132,7 @@
       return { phase: s.phase, g: s.g, i: s.i, k: s.k, n: s.cfg.n, worth: this.worth(), kicked: s.kicked,
         players: s.players.map(p => ({ id: p.id, name: p.name, role: p.role, score: p.score, right: p.right, n: p.n, on: this.on(p, now) ? 1 : 0 })),
         q: q && s.phase !== 'end' ? { t: q.t, a: q.a, lead: q.lead.slice(0, s.line + 1).map(l => l.x), len: q.ans.replace(/[^\s]/g, '□'), ans: r ? q.ans : '' } : null,
-        left: s.phase === 'buzz' || s.phase === 'sing' ? Math.max(0, s.end - now) : 0, tried: s.tried, tries: s.tries, turn: s.turn, win: s.win };
+        left: s.phase === 'buzz' || s.phase === 'sing' ? Math.max(0, s.end - now) : 0, tried: s.tried, tries: s.tries, turn: s.turn, win: s.win, orig: s.orig, sk: s.sk };
     }
   }
   function stats(games) {
@@ -130,6 +140,6 @@
     for (const g of games) for (const p of g.ps) { if (!m.has(p.role)) m.set(p.role, { r: p.role, g: 0, win: 0, right: 0, n: 0 }); const x = m.get(p.role); x.g++; if (p.rk === 1 && p.score) x.win++; x.right += p.right; x.n += p.n; }
     return [...m.values()].sort((a, b) => b.win - a.win || b.right - a.right).slice(0, 60);
   }
-  const api = { Engine, norm, parse, usable, pick, clean, stats, BUZZ, SING };
+  const api = { Engine, norm, parse, usable, range, decade, pick, clean, stats, BUZZ, SING };
   if (typeof module !== 'undefined') module.exports = api; else root.Sing = api;
 })(this);

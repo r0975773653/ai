@@ -3,14 +3,18 @@ window.Ear = (function () {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
   const inapp = /Line\/|FBA[NV]|Instagram|MicroMessenger|; wv\)/i.test(ua) || (ios && !/Version\/.*Safari/.test(ua)); // iPhone 上的 Chrome 和 App 內建瀏覽器，內建辨識收不到聲音
+  let up = false;
   const flag = v => { try { return v === undefined ? localStorage.getItem('hnct-sing-ear') === 'rec' : localStorage.setItem('hnct-sing-ear', v); } catch (e) {} };
-  const native = () => !!SR && !inapp && !flag(), record = () => !native() || !(ios || android); // 手機不能同時辨識又錄音，電腦可以
-  let worker = null, pct = -1, up = false, seq = 0, miss = 0; const jobs = {};
+  const mobile = ios || android, mark = v => { try { return v === undefined ? localStorage.getItem('hnct-sing-boot') : v ? localStorage.setItem('hnct-sing-boot', v) : localStorage.removeItem('hnct-sing-boot'); } catch (e) {} };
+  // 手機不能同時用內建辨識又錄音。模型準備好就錄音（才有唱功可比），還沒好先用內建辨識；電腦兩個一起
+  const native = () => !!SR && !inapp && !flag() && !(mobile && up), record = () => !native() || !mobile;
+  const roomy = () => { const c = navigator.connection || {}; return !c.saveData && c.type !== 'cellular' && mark() !== 'x'; }; // 行動網路不自動下載模型；上次載入到一半就當掉的裝置也不再試
+  let worker = null, pct = -1, seq = 0, miss = 0; const jobs = {};
   function engine() {
     if (worker) return worker;
-    worker = new Worker('ear-worker.js?v=1', { type: 'module' });
-    worker.onmessage = ({ data: d }) => { if (d.load != null) pct = d.load; if (d.ready || d.text != null) up = true; if (d.n && jobs[d.n]) { jobs[d.n](d); delete jobs[d.n]; } };
-    worker.onerror = () => { for (const n in jobs) { jobs[n]({ err: 'load' }); delete jobs[n]; } worker = null; };
+    if (mobile && SR && !inapp) mark('x'); worker = new Worker('ear-worker.js?v=2', { type: 'module' });
+    worker.onmessage = ({ data: d }) => { if (d.load != null) pct = d.load; if (d.ready || d.text != null) up = true; if (d.ready || d.err) mark(''); if (d.n && jobs[d.n]) { jobs[d.n](d); delete jobs[d.n]; } };
+    worker.onerror = () => { mark(''); for (const n in jobs) { jobs[n]({ err: 'load' }); delete jobs[n]; } worker = null; };
     worker.postMessage({}); return worker;
   }
   const whisper = pcm => new Promise(ok => { const w = engine(), n = ++seq; jobs[n] = ok; w.postMessage({ n, pcm }); });
@@ -48,14 +52,16 @@ window.Ear = (function () {
       if (useSR) sr = hear(hook); o.on(); await over; if (dead) return { err: 'dead' }; o.busy();
       let r = { text: '', err: '' }; if (sr) { sr.stop(); r = await sr.end; }
       const pcm = tp && await tp.pcm(); if (dead) return { err: 'dead' };
-      if (r.text) return { text: r.text };
+      if (r.text) return { text: r.text, pcm };
       if (sr && r.err === 'not-allowed') { if (!tp) return { err: 'deny' }; }
       if (sr && (pcm || (!tp && ((r.err && r.err !== 'no-speech') || ++miss > 1)))) flag('rec'); // 內建辨識沒聽到：這台裝置以後改用錄音
       if (!tp) { if (!native()) engine(); return { err: r.err === 'audio-capture' ? 'nomic' : 'empty' }; }
       if (!pcm) return { err: 'silent' };
-      const w = await whisper(pcm); return w.err ? { err: 'fail', why: w.err } : tidy(w.text) ? { text: tidy(w.text) } : { err: 'empty' };
+      const w = await whisper(pcm); return w.err ? { err: 'fail', why: w.err } : tidy(w.text) ? { text: tidy(w.text), pcm } : { err: 'empty' };
     })().catch(e => ({ err: 'fail', why: String(e) })).finally(() => { clearTimeout(cap); if (tp) tp.off(); });
     return { result, stop, cancel() { dead = true; if (sr) sr.abort(); if (tp) tp.off(); go(); } };
   }
-  return { sing, warm() { if (!native()) engine(); }, loading: () => worker && !up ? Math.max(0, pct) : -1 };
+  // 公布答案時，用同一支麥克風錄下喇叭播的原唱，給唱功比對
+  async function listen() { const t0 = performance.now(), tp = await tape({ level() {} }, () => false), t1 = performance.now(); return { off: tp.off, async cut(a, b) { const p = await tp.pcm(); return p && p.slice(Math.max(0, (a - t1) * 16 - 4000), Math.max(0, (b - t1) * 16 + 4000)); }, wait: t1 - t0 }; }
+  return { sing, listen, warm() { if (!native() || (mobile && roomy())) engine(); }, loading: () => worker && !up ? Math.max(0, pct) : -1 };
 })();

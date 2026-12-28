@@ -6,7 +6,7 @@ const trad = Converter({ from: 'cn', to: 'tw' }), MODEL = 'onnx-community/whispe
 function boot() {
   return ready = ready || (async () => {
     const size = {}, progress_callback = p => { if (p.status !== 'progress' || !p.total) return; size[p.file] = [p.loaded, p.total]; const v = Object.values(size), all = v.reduce((a, x) => a + x[1], 0); if (all > 2e7) postMessage({ load: Math.round(v.reduce((a, x) => a + x[0], 0) / all * 100) }); };
-    let gpu = false; try { gpu = !!(self.navigator.gpu && await navigator.gpu.requestAdapter()); } catch (e) {}
+    const ios = /iPhone|iPad|iPod|Mac.*Mobile/.test(navigator.userAgent); let gpu = false; if (!ios) try { gpu = !!(self.navigator.gpu && await navigator.gpu.requestAdapter()); } catch (e) {}
     const make = async (device, dtype) => { const p = await pipeline('automatic-speech-recognition', MODEL, { device, dtype, progress_callback }); await p(new Float32Array(16000), { language: 'chinese', task: 'transcribe', max_new_tokens: 4 }); return p; }; // 先空跑一次，確定真的能用
     if (gpu) try { return await make('webgpu', { encoder_model: 'fp32', decoder_model_merged: 'q4' }); } catch (e) {}
     return make('wasm', 'q8');
