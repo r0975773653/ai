@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><title>換你出題</title><meta name="theme-color" content="#062a2e">
-<meta property="og:title" content="換你出題"><meta property="og:description" content="每個人出一題，大家一起搶答。點進來輸入名字就能玩。">
+<meta name="robots" content="noindex,nofollow"><title>算你厲害</title><meta name="theme-color" content="#062a2e">
+<meta property="og:title" content="算你厲害"><meta property="og:description" content="每個人出一題，大家一起搶答。點進來輸入名字就能玩。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ffd23f'/><text x='16' y='24' font-size='22' font-weight='900' text-anchor='middle' fill='%23062a2e'>?</text></svg>">
 <style>
 :root{color-scheme:dark;--bg:#062a2e;--p:#0c3b40;--p2:#13494f;--ink:#f3fbf8;--mut:#a3c7c4;--y:#ffd23f;--dk:#04201f;--o0:#ff7a66;--o1:#ffd23f;--o2:#43dd9b;--o3:#6cc3ff}
@@ -10,7 +10,7 @@ html{background:var(--bg)}body{margin:0;min-height:100dvh;color:var(--ink);font:
 h1,h2,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;border:0}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}[hidden]{display:none!important}
 main{max-width:520px;margin:auto;min-height:100dvh;padding:max(20px,env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:18px}
-main.bar{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+main.bar{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .mut{color:var(--mut)}.sm{font-size:15px}.num{font-variant-numeric:tabular-nums}
 .btn{display:block;width:100%;min-height:58px;padding:12px 20px;border-radius:16px;background:var(--y);color:var(--dk);font-weight:800;font-size:19px;box-shadow:0 5px 0 #b98f0d}
 .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b98f0d}.btn:disabled{background:var(--p2);color:var(--mut);box-shadow:none;transform:none}
@@ -65,14 +65,27 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:8px;font-wei
 /* 回顧 */
 .gl{display:grid;gap:10px}.gl button{display:grid;gap:2px;width:100%;text-align:left;background:var(--p);border-radius:16px;padding:14px 16px}.gl b{font-size:18px}
 .rq{background:var(--p);border-radius:18px;padding:16px}.rq h2{font-size:20px;line-height:1.4;margin:2px 0 10px;overflow-wrap:anywhere}.rq li{display:grid;grid-template-columns:28px 1fr;padding:7px 0}.rq li b{color:var(--mut)}.rq li.ok,.rq li.ok b{color:var(--o2);font-weight:700}.rq small{display:block;font-size:15px;font-weight:400;color:var(--mut)}
+/* 主題背景 */
+main{position:relative;z-index:1}#bg{position:fixed;inset:0;z-index:0;background:no-repeat center bottom/cover;pointer-events:none;display:none}
+#bg.low{display:block;top:auto;height:34vh;-webkit-mask:linear-gradient(transparent,#000 40%);mask:linear-gradient(transparent,#000 40%)}
+#bg.q{display:block;position:absolute;top:calc(max(20px,env(safe-area-inset-top)) + 64px);bottom:auto;height:var(--bh);-webkit-mask:linear-gradient(transparent,#000 14% 86%,transparent);mask:linear-gradient(transparent,#000 14% 86%,transparent)}
+:root{--bh:clamp(118px,18vh,160px)}
+#bg.q~main .tb{margin-bottom:calc(var(--bh) - 8px)}
+@media(min-width:860px){#bg.q~main.tv .tb{margin-bottom:0}#bg.q:not(:has(~main.tv)){left:50%;right:auto;width:520px;margin-left:-260px;}}
+@media(max-height:800px){main:not(.tv){gap:12px}main:not(.tv) .ops{gap:9px}main:not(.tv) .op{min-height:60px;padding:8px 14px;font-size:19px}main:not(.tv) .qt{font-size:24px;margin:0}}
+@media(max-height:700px){main:not(.tv) .op{min-height:54px}main:not(.tv) .st{font-size:16px;min-height:0}}
+.ths{display:flex;gap:8px;overflow-x:auto;margin:0 -18px;padding:4px 18px 8px;scrollbar-width:none}
+.ths button{flex:0 0 96px;height:74px;border-radius:14px;padding:0;overflow:hidden;background:url(bg/thumbs.webp) var(--x) 0/900% auto no-repeat var(--p);display:flex;align-items:flex-end;opacity:.72}
+.ths button span{width:100%;background:#04201fd9;font-size:15px;font-weight:700;line-height:24px}.ths button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--y)}
 /* 大螢幕 */
 main.tv{max-width:1280px;padding:36px 48px 130px}
 @media(min-width:860px){.tv .ops{grid-template-columns:1fr 1fr;gap:18px}.tv .op{min-height:120px;font-size:30px;padding:18px 26px;grid-template-columns:64px 1fr auto}.tv .op i{font-size:46px}.tv .op span:last-child{font-size:26px}
 .tv .qt{font-size:clamp(38px,4.4vw,60px);margin:22px 0;text-align:center}.tv .top{font-size:22px}.tv .clk{font-size:72px}.tv .st{font-size:26px}.tv .rk li{font-size:24px}
 .tv .join{grid-template-columns:auto 1fr;gap:36px;padding:22px;border-radius:26px}.tv .join svg{width:240px;height:240px}.tv .join .rc{font-size:104px}.tv .join p{font-size:24px}
-.tv .ppl li{font-size:20px;min-height:48px;padding:0 16px}.tv .two{display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:start}.tv .two .ops{grid-template-columns:1fr}.tv .two .op{min-height:88px}}
+#bg.q:has(~main.tv),#bg.r:has(~main.tv){display:block;position:fixed;inset:0;height:auto;-webkit-mask:none;mask:none}#bg.r:has(~main.tv){opacity:.28}.tv .st{width:fit-content;margin:auto;background:#062a2ee6;border-radius:99px;padding:8px 26px}.tv .op{box-shadow:0 0 0 5px #062a2e}
+.tv .rk{background:#062a2ed9;border-radius:22px;padding:10px}.tv .ppl li{font-size:20px;min-height:48px;padding:0 16px}.tv .two{display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:start}.tv .two .ops{grid-template-columns:1fr}.tv .two .op{min-height:88px}}
 .two{display:flex;flex-direction:column;gap:18px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body><div id="net" class="net" role="status" hidden></div><main id="app"></main>
+</style></head><body><div id="net" class="net" role="status" hidden></div><div id="bg" aria-hidden="true"></div><main id="app"></main>
 <noscript>請開啟 JavaScript。</noscript>
-<script src="lib/mqtt.min.js"></script><script src="lib/qrcode.js"></script><script src="engine.js?v=4"></script><script src="net.js?v=2"></script><script src="sheet.js?v=3"></script><script src="app.js?v=4"></script></body></html>
+<script src="lib/mqtt.min.js"></script><script src="lib/qrcode.js"></script><script src="engine.js?v=5"></script><script src="net.js?v=2"></script><script src="theme.js?v=1"></script><script src="sheet.js?v=3"></script><script src="app.js?v=5"></script></body></html>

@@ -7,7 +7,7 @@
     if (!q || !Array.isArray(q.o) || q.o.length !== 4) return null;
     const t = clean(q.t, 80), o = q.o.map(x => clean(x, 40)), a = q.a | 0;
     if (!t || o.some(x => !x) || new Set(o).size !== 4 || a < 0 || a > 3) return null;
-    return { t, o, a };
+    return { t, o, a, th: /^[a-z]{2,10}$/.test(q.th) ? q.th : '' };
   }
   class Engine {
     constructor(saved, cfg) {
@@ -66,7 +66,7 @@
       const s = this.s; if (s.phase !== 'lobby' || !this.count() || s.players.length < 2) return false;
       s.deck = shuffle(s.players.flatMap(p => p.qs.map(q => {
         const ix = shuffle([0, 1, 2, 3]);
-        return { by: p.id, t: q.t, o: ix.map(k => q.o[k]), a: ix.indexOf(q.a) };
+        return { by: p.id, t: q.t, o: ix.map(k => q.o[k]), a: ix.indexOf(q.a), th: q.th };
       })));
       s.i = -1; s.log = []; return this.next(now);
     }
@@ -89,7 +89,7 @@
       if (by) { gain[q.by] = Math.round(4000 * r * (1 - r)); by.auth += gain[q.by]; }
       for (const p of s.players) p.score += gain[p.id] || 0;
       s.rv = { a: q.a, cnt, gain, pick, right, n };
-      s.log.push({ t: q.t, o: q.o, a: q.a, by: by ? by.name : '', right, n, w: [0, 1, 2, 3].map(k => s.players.filter(p => pick[p.id] === k).map(p => p.name)) });
+      s.log.push({ t: q.t, o: q.o, a: q.a, th: q.th, by: by ? by.name : '', right, n, w: [0, 1, 2, 3].map(k => s.players.filter(p => pick[p.id] === k).map(p => p.name)) });
       s.phase = 'r'; return true;
     }
     tick(now) {
@@ -109,7 +109,7 @@
         phase: s.phase, g: s.g, cfg: s.cfg, kicked: s.kicked,
         players: s.players.map(p => ({ id: p.id, name: p.name, role: p.role, score: p.score, right: p.right, n: p.n, auth: p.auth, nq: p.qs.length, qv: p.qv, on: this.on(p, now) ? 1 : 0 })),
         i: s.i, total: s.deck.length,
-        q: q && (s.phase === 'q' || s.phase === 'r') ? { t: q.t, o: q.o, by: q.by } : null,
+        q: q && (s.phase === 'q' || s.phase === 'r') ? { t: q.t, o: q.o, by: q.by, th: q.th } : null,
         left: s.phase === 'q' ? Math.max(0, s.end - now) : 0,
         done: s.phase === 'q' ? Object.keys(s.ans) : [],
         rv: s.phase === 'r' ? s.rv : null

@@ -95,7 +95,7 @@
   let page = 'home';
   function go(p) { page = p; viewKey = ''; draw(); }
   function show(key, cls, build) { // key 相同只更新數字，不重建（避免打字中斷）
-    if (key !== viewKey) { viewKey = key; patch = null; $.className = cls; const r = build(); $.replaceChildren(...r.filter(Boolean)); scrollTo(0, 0); }
+    if (key !== viewKey) { viewKey = key; patch = null; $.className = cls; bg(key === 'home' ? 'party' : V && V.q && /^[qr],/.test(key) ? theme(V.q) : '', key === 'home' ? 'low' : key[0]); const r = build(); $.replaceChildren(...r.filter(Boolean)); scrollTo(0, 0); }
     if (patch) patch();
   }
   function seg(label, opts, get, set) {
@@ -131,7 +131,7 @@
       const old = load('host'), can = old && Date.now() - old.at < 864e5 && old.s.phase !== 'end';
       const c = h('input.in.code', { inputmode: 'numeric', maxlength: 6, placeholder: '輸入 6 位數房號', 'aria-label': '房號', autocomplete: 'off', oninput: () => { c.value = c.value.replace(/\D/g, ''); if (c.value.length === 6) { code = c.value; joinRoom(); } } });
       const m = msg; msg = '';
-      return [h('div.home', null, h('h1.logo', null, '換你', h('br'), h('b', null, '出題')), h('p.mut', null, '每個人出一題，大家一起搶答。'), m && h('p.err', { role: 'alert' }, m), c,
+      return [h('div.home', null, h('h1.logo', null, '算你', h('br'), h('b', null, '厲害')), h('p.mut', null, '每個人出一題，大家一起搶答。'), m && h('p.err', { role: 'alert' }, m), c,
         can && h('button.btn', { onclick: () => hostRoom(old) }, '繼續主持 ' + old.code), h('button.btn', { cls: can ? 'b2' : '', onclick: () => go('create') }, '開新房間'), Sheet.local().length || Sheet.url() ? h('button.lnk', { onclick: () => go('games') }, '回顧玩過的場次') : null, R.length || Sheet.local().length || Sheet.url() ? h('button.lnk', { style: 'margin-top:-14px', onclick: () => go('roles') }, '角色戰績') : null)];
     });
   }
@@ -185,28 +185,36 @@
   function qr() { const q = qrcode(0, 'M'); q.addData(url()); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', `-1 -1 ${n + 2} ${n + 2}`); s.setAttribute('role', 'img'); s.setAttribute('aria-label', '加入房間的 QR Code'); s.setAttribute('shape-rendering', 'crispEdges'); s.innerHTML = `<path d="${d}" fill="#04201f"/>`; return s; }
   async function share(b) {
-    const text = '來玩「換你出題」，房號 ' + code;
+    const text = '來玩「算你厲害」，房號 ' + code;
     try { if (navigator.share && matchMedia('(pointer:coarse)').matches) return await navigator.share({ text, url: url() }); await navigator.clipboard.writeText(text + '\n' + url()); b.textContent = '已複製連結'; setTimeout(() => b.textContent = '分享邀請連結', 1800); }
     catch (e) { if (e.name !== 'AbortError') prompt('複製這個連結給朋友', url()); }
   }
   function form() { // 出題表單，草稿即時存在自己的裝置
     const per = V.cfg.per, dr = load('draft', []), er = h('p.err', { role: 'alert' });
-    for (let i = 0; i < per; i++) dr[i] = dr[i] || { t: '', o: ['', '', '', ''], a: -1 };
+    for (let i = 0; i < per; i++) dr[i] = dr[i] || { t: '', o: ['', '', '', ''], a: -1, th: '' };
     const put = () => save('draft', dr);
     const fs = dr.slice(0, per).map((q, i) => {
       const bs = [], ins = [], mark = () => bs.forEach((b, k) => { b.setAttribute('aria-pressed', String(q.a === k)); b.textContent = q.a === k ? '✓' : L[k]; ins[k].classList.toggle('ok', q.a === k); });
-      const rows = L.map((c, k) => { bs[k] = h('button', { type: 'button', 'aria-label': `把${c}設為正解`, onclick: () => { q.a = k; mark(); put(); } }); ins[k] = h('input.in', { maxlength: 40, placeholder: '選項' + c, 'aria-label': '選項' + c, value: q.o[k], oninput: e => { q.o[k] = e.target.value; put(); } }); return h('div.or', null, bs[k], ins[k]); });
+      const rows = L.map((c, k) => { bs[k] = h('button', { type: 'button', 'aria-label': `把${c}設為正解`, onclick: () => { q.a = k; mark(); put(); } }); ins[k] = h('input.in', { maxlength: 40, placeholder: '選項' + c, 'aria-label': '選項' + c, value: q.o[k], oninput: e => { q.o[k] = e.target.value; put(); tint(); } }); return h('div.or', null, bs[k], ins[k]); });
       mark();
-      return h('div.qf', null, h('h2', null, per > 1 ? `第 ${i + 1} 題` : '出一題考大家'), h('textarea.in', { maxlength: 80, rows: 2, placeholder: '例如：我大學最常翹哪一堂課？', 'aria-label': '題目', oninput: e => { q.t = e.target.value; put(); } }, q.t), h('p.mut.sm', null, '點左邊的甲乙丙丁，標出正確答案'), rows);
+      const ths = Theme.list.map(([k, n], j) => h('button', { type: 'button', style: `--x:${j / (Theme.list.length - 1) * 100}%`, onclick: () => { q.th = q.th === k ? '' : k; put(); tint(); } }, h('span', null, n)));
+      const how = h('span.mut.sm'), tint = () => { const cur = theme(q); how.textContent = q.th ? '自己選的，再點一次改回自動' : '依題目自動選'; ths.forEach((b, j) => b.setAttribute('aria-pressed', String(Theme.list[j][0] === cur))); };
+      tint();
+      return h('div.qf', null, h('h2', null, per > 1 ? `第 ${i + 1} 題` : '出一題考大家'), h('textarea.in', { maxlength: 80, rows: 2, placeholder: '例如：我大學最常翹哪一堂課？', 'aria-label': '題目', oninput: e => { q.t = e.target.value; put(); tint(); } }, q.t), h('p.mut.sm', null, '點左邊的甲乙丙丁，標出正確答案'), rows, h('p', { style: 'font-weight:700;margin-top:6px' }, '背景　', how), h('div.ths', null, ths));
     });
     return [h('p.mut.sm', null, '出題訣竅：越接近一半人答對，你拿越多分，最多 1000。太簡單或太難都是 0 分。'), ...fs, er, h('button.btn', { type: 'button', onclick: () => {
       const use = dr.slice(0, per);
       for (let i = 0; i < per; i++) { const q = use[i], w = per > 1 ? `第 ${i + 1} 題：` : '';
         if (!clean(q.t, 80)) return er.textContent = w + '還沒寫題目'; if (q.o.some(x => !clean(x, 40))) return er.textContent = w + '四個選項都要填';
         if (q.a < 0) return er.textContent = w + '還沒標出正確答案'; if (!cleanQ(q)) return er.textContent = w + '選項不能重複'; }
-      sub = { g: V.g, qv: rid(), qs: use.map(cleanQ) }; editing = false; keep(); draw(); sync();
+      sub = { g: V.g, qv: rid(), qs: use.map(q => ({ ...cleanQ(q), th: theme(q) })) }; editing = false; keep(); draw(); sync();
     } }, '交題目')];
   }
+  // 背景：q.th 是題目主題，沒有就依文字判斷（舊題目也適用）
+  const theme = q => Theme.ids.includes(q.th) ? q.th : Theme.pick(q.t, q.o);
+  const bgEl = document.getElementById('bg'); let pre = 0;
+  function bg(t, how) { bgEl.className = t ? how : ''; bgEl.style.backgroundImage = t ? `url(bg/${t}.webp)` : ''; }
+  const preload = () => { if (!pre) { pre = 1; Theme.ids.forEach(t => { new Image().src = `bg/${t}.webp`; }); } };
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '－';
   const nav = p => { if (V) { over = p; viewKey = ''; draw(); } else go(p); };
   const roleBtn = () => h('button.lnk', { onclick: () => nav('roles') }, '看角色戰績');
@@ -255,6 +263,7 @@
     });
   }
   function lobby() {
+    preload();
     if (sub && sub.g !== V.g) { sub = null; ans = null; save('draft', []); keep(); }
     const need = playing() && (!sub || editing);
     show(['lobby', V.g, need, host()].join(), (host() ? 'bar ' : '') + (playing() ? '' : 'tv'), () => {
