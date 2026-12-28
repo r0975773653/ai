@@ -7,6 +7,8 @@
 - `app.js`：`Party.run({ id, title, logo, Engine, cfg, options, ready, start, lobby, screens })`。
   - `screens[階段](C)` 回傳 `{ key, build }`，`build()` 回傳 `{ body, bar, patch }`；key 不變時只呼叫 `patch`。
   - `C`：`V` 公開內容、`X` 我的祕密、`me`、`host`、`playing`、`act(動作, 不限階段)`、`cmd`、`pend(type)`、`name(id)`、`peek`（按住才看得到）、`ballot`（投票）、`stop`、`endBar`、`endLinks`。
+- `pics.js`（要傳圖片才載入）：`C.pics.add(檔案)` 縮小、加密、上傳，回傳 `{ id, k }`；`C.pics.img({ id, k }, 替代文字)` 顯示。`k` 是金鑰，只放 `secret()`；規則要有 `pics()`，回傳還在用的代號。範例：`../bluff/`。
+- 規則可加 `screen()`：主持裝置只當大螢幕時看得到的內容。
 - `style.css`：配色與元件。
 
 規則

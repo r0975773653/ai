@@ -6,9 +6,13 @@
 <link rel="stylesheet" href="../party/style.css?v=1">
 <style>
 .logo{font-size:clamp(54px,18vw,88px)}.logo b{color:var(--o3)}
+/* 圖片 */
+.pic{display:grid;gap:10px}.pic>button,.pic div button{min-height:52px;border-radius:14px;background:none;border:2px dashed #2b6d74;font-weight:700;color:var(--mut);width:100%}.pic div{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pic div button{border:0;background:var(--p2);color:var(--ink);min-height:44px}.pic img{display:block;width:100%;max-height:200px;object-fit:contain;border-radius:14px;background:var(--p)}
+.ph{display:block;width:100%;padding:0;margin:0 0 8px;background:none}.ph img{display:block;width:100%;height:27vh;object-fit:contain;border-radius:8px;background:#e9dfc4}.ph.big{position:fixed;inset:0;z-index:9;margin:0;background:#04201f}.ph.big img{height:100dvh;border-radius:0;background:none}img.wait{animation:wt 1s infinite alternate}@keyframes wt{to{opacity:.4}}
+.mine .th{display:flex;align-items:center;gap:12px;color:inherit;min-width:0}.mine .th img{flex:none;width:52px;height:52px;object-fit:cover;border-radius:10px;margin:6px 0}.words img{display:block;width:96px;height:96px;object-fit:cover;border-radius:12px;margin-bottom:4px}
 /* 辭典條目 */
 .dic{position:relative;background:#f7f0dc;color:#231c10;border-radius:6px 18px 18px 6px;padding:16px 18px 14px 28px;box-shadow:0 6px 0 #04201f,inset 10px 0 0 #b5402f}
-.dic>b{display:block;font:900 clamp(34px,11vw,54px)/1.2 "Noto Serif TC","Songti TC",serif;overflow-wrap:anywhere}.dic p{font-size:19px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}.dic small{display:block;margin-top:8px;font-size:14px;color:#6b5d42}
+.dic>b{display:block;font:900 clamp(34px,11vw,54px)/1.2 "Noto Serif TC","Songti TC",serif;overflow-wrap:anywhere}.dic p{font-size:19px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}.dic .way{font-size:16px;font-weight:700;color:#8f2f21}.dic.open .way{animation:none}.dic small{display:block;margin-top:8px;font-size:14px;color:#6b5d42}
 .ink{display:grid;gap:7px;padding:5px 0 3px}.ink i{height:15px;border-radius:3px;background:#231c10}.ink i+i{width:58%}.dic.open p{animation:wipe .7s ease-out}@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 .peek .mean{font-size:20px;line-height:1.45;text-wrap:balance}.peek.min.on{min-height:120px}
 .now{text-align:center;padding:14px;border-radius:24px;background:var(--p)}.now p{color:var(--mut);font-weight:700}.now b{display:block;font-size:clamp(34px,11vw,56px);line-height:1.15;font-weight:900;overflow-wrap:anywhere}.now.me{background:var(--y);color:var(--dk)}.now.me p{color:var(--dk)}
@@ -19,7 +23,7 @@
 .gain{text-align:center;font-weight:700}.gain .num{font-size:40px;line-height:1.1;font-weight:900;color:var(--y)}
 .rank li{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:center;min-height:48px;padding:0 12px;border-bottom:1px solid var(--p2)}.rank span{color:var(--mut)}.rank .me{background:var(--p2);border-radius:12px}.win .nm{font-size:clamp(40px,13vw,72px)}
 .words{margin:0}.words dt{font-weight:800;font-size:18px}.words dd{margin:0 0 12px;color:var(--mut);overflow-wrap:anywhere}
-@media(min-width:860px){.tv .dic{padding:26px 32px 22px 46px}.tv .dic>b{font-size:104px}.tv .dic p{font-size:32px}.tv .dic small,.tv .who span{font-size:20px}.tv .ink i{height:24px}.tv .who b{font-size:28px}.tv .who .real b{font-size:38px}.tv .ord li{font-size:24px;min-height:52px}}
+@media(min-width:860px){.tv .dic{padding:26px 32px 22px 46px}.tv .dic>b{font-size:104px}.tv .dic p{font-size:32px}.tv .dic .way{font-size:26px}.tv .ph img{height:38vh}.tv .dic small,.tv .who span{font-size:20px}.tv .ink i{height:24px}.tv .who b{font-size:28px}.tv .who .real b{font-size:38px}.tv .ord li{font-size:24px;min-height:52px}}
 </style></head><body><div id="net" class="net" role="status" hidden></div><main id="app"></main>
 <noscript>請開啟 JavaScript。</noscript>
-<script src="../quiz/lib/mqtt.min.js"></script><script src="../quiz/lib/qrcode.js"></script><script src="../party/core.js?v=1"></script><script src="../party/net.js?v=1"></script><script src="../party/app.js?v=4"></script><script src="game.js?v=1"></script><script src="ui.js?v=1"></script></body></html>
+<script src="../quiz/lib/mqtt.min.js"></script><script src="../quiz/lib/qrcode.js"></script><script src="../party/core.js?v=1"></script><script src="../party/net.js?v=1"></script><script src="../party/pics.js?v=1"></script><script src="../party/app.js?v=5"></script><script src="game.js?v=2"></script><script src="ui.js?v=2"></script></body></html>
