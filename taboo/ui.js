@@ -30,7 +30,7 @@
   const line = (C, e) => [C.h('b', null, C.name(e.b)), DID[e.d] + '「' + e.w + '」', C.h('span.mut', null, C.name(e.a) + ' 抓到')];
 
   Party.run({
-    id: 'taboo', title: '你剛剛說了', logo: ['你剛剛', '說了'], Engine, cfg: { min: 10 },
+    id: 'taboo', title: '你剛剛說了', logo: ['你剛剛', '說了'], sub: '害你在心口難開玩法', Engine, cfg: { min: 10 },
     options: (C, cfg) => C.seg('一場多久', [5, 10, 15].map(n => [n, n + ' 分鐘']), () => cfg.min, v => { cfg.min = v; }),
     start: V => V.players.length < MIN ? [false, `至少要 ${MIN} 人`] : [true, '開始'],
     lobby: C => ({ key: '', build: () => desk(C) }),

@@ -4,7 +4,7 @@
 
 - `core.js`：`Room`（規則基底，繼承後覆寫 `act`、`cmd`、`auto`、`pub`、`each`、`secret`、`reset`）、`Vote`（開票與平手）、`cleanPlay`／`tally`（戰績）。純邏輯，可用 node 測。
 - `net.js`：連線。`secret(p)` 的內容與玩家的動作只有主持人和該玩家解得開；`pub()`、`each()` 所有人都看得到。
-- `app.js`：`Party.run({ id, title, logo, Engine, cfg, options, ready, start, lobby, screens })`。
+- `app.js`：`Party.run({ id, title, logo, sub, Engine, cfg, options, ready, start, lobby, screens })`。
   - `screens[階段](C)` 回傳 `{ key, build }`，`build()` 回傳 `{ body, bar, patch }`；key 不變時只呼叫 `patch`。
   - `C`：`V` 公開內容、`X` 我的祕密、`me`、`host`、`playing`、`act(動作, 不限階段)`、`cmd`、`pend(type)`、`name(id)`、`peek`（按住才看得到）、`ballot`（投票）、`stop`、`endBar`、`endLinks`。
 - `pics.js`（要傳圖片才載入）：`C.pics.add(檔案)` 縮小、加密、上傳，回傳 `{ id, k }`；`C.pics.img({ id, k }, 替代文字)` 顯示。`k` 是金鑰，只放 `secret()`；規則要有 `pics()`，回傳還在用的代號。範例：`../bluff/`。
