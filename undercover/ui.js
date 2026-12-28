@@ -45,7 +45,7 @@
       } }),
       vote: C => ({ key: [C.V.r, C.V.pk], build() {
         const { h } = C, b = C.ballot({ vote: () => C.V.vote, mine: () => (C.pend('vote') || {}).to || (C.X && C.X.vote) || '', onVote: to => C.act({ type: 'vote', to }), force: () => C.cmd('open') });
-        return { ...b, body: [head(C), h('h1', null, C.V.vote.n > 1 ? `誰是臥底？票數前 ${C.V.vote.n} 名出局` : '誰是臥底？'), ...b.body, role(C) ? h('p.st', null, role(C)) : word(C)] };
+        return { ...b, body: [head(C), h('h1', null, '誰是臥底？'), C.V.vote.n > 1 && h('p.hd', null, `票數前 ${C.V.vote.n} 名出局`), ...b.body, role(C) ? h('p.st', null, role(C)) : word(C)] };
       } }),
       res: C => ({ key: C.V.t, build() {
         const { h } = C, V = C.V, r = V.res;

@@ -65,7 +65,7 @@
       bs.forEach((b, i) => { const y = on.includes(k().c[i]); b.classList.toggle('sel', y); if (mine) { b.setAttribute('aria-pressed', String(y)); b.classList.toggle('dim', !y && n > 1 && on.length === n); } });
       if (ok) { ok.disabled = on.length < n || !!C.pend('pick'); ok.textContent = on.length < n ? `還要選 ${n - on.length} 人` : okText; }
     };
-    return { el: h('div.vote', null, bs), bar: ok ? [ok] : null, mine, up };
+    return { el: h('div.vote', { cls: bs.length > 8 ? 'many' : '' }, bs), bar: ok ? [ok] : null, mine, up };
   }
 
   Party.run({

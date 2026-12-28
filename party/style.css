@@ -37,11 +37,15 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:8px;font-wei
 /* 投票 */
 .vote{display:grid;grid-template-columns:1fr 1fr;gap:10px}.vote>*{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:68px;padding:20px 10px;border-radius:18px;background:var(--p2);font-weight:800;font-size:19px;line-height:1.25;text-align:center;overflow-wrap:anywhere}
 .vote small{position:absolute;bottom:2px;font-size:14px;font-weight:600;color:var(--o2)}.vote>:disabled{color:var(--mut)}.vote>.dim{opacity:.4}.vote>.sel{background:var(--y);color:var(--dk);opacity:1}.vote>.sel small{color:var(--dk)}
+/* 超過 8 人改三欄，手機不用一直捲 */
+.vote.many{grid-template-columns:repeat(3,1fr);gap:8px}.vote.many>*{min-height:58px;padding:8px 4px;border-radius:14px;font-size:16px}.vote.many>:has(small:not(:empty)){padding-bottom:20px}
 .st{text-align:center;font-weight:700;min-height:28px}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--mut);font-weight:600}
 .tb{height:10px;border-radius:9px;background:var(--p2);overflow:hidden}.tb i{display:block;height:100%;background:var(--y);transform-origin:left;border-radius:9px}
 .res{border-radius:22px;padding:18px 20px;background:var(--p);display:flex;justify-content:space-between;align-items:center;gap:12px;animation:pop .35s cubic-bezier(.2,1.5,.5,1)}
 .res b{font-size:30px;line-height:1.15}.res .num{font-size:34px;font-weight:900;white-space:nowrap}.res.good{background:var(--o2);color:var(--dk)}.res.good .mut{color:var(--dk)}
+/* 換行盡量斷在名字之間 */
+h1,.win .nm,.res b,.who dd,.ppls,.tal span,.who span{word-break:keep-all;overflow-wrap:anywhere}h1{text-wrap:balance}
 @keyframes pop{from{transform:scale(.9);opacity:0}}
 .win{text-align:center;padding:14px 0}.win .nm{font-size:clamp(46px,15vw,76px);font-weight:900;color:var(--y);line-height:1.1;overflow-wrap:anywhere}
 .hb{position:fixed;inset:auto 0 0;padding:14px 18px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 26%);display:flex;gap:10px;justify-content:center}
@@ -56,5 +60,5 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:8px;font-wei
 main{position:relative;z-index:1}
 /* 大螢幕 */
 main.tv{max-width:1100px;padding:36px 48px 130px}
-@media(min-width:860px){main.tv{font-size:22px}.tv .join{grid-template-columns:auto 1fr;gap:36px;padding:22px;border-radius:26px}.tv .join svg{width:240px;height:240px}.tv .join .rc{font-size:104px}.tv .join p{font-size:24px}.tv .ppl li{font-size:22px;min-height:52px;padding:0 18px}.tv .vote{grid-template-columns:repeat(4,1fr)}.tv .vote>*{min-height:96px;font-size:26px}}
+@media(min-width:860px){main.tv{font-size:22px}.tv .join{grid-template-columns:auto 1fr;gap:36px;padding:22px;border-radius:26px}.tv .join svg{width:240px;height:240px}.tv .join .rc{font-size:104px}.tv .join p{font-size:24px}.tv .ppl li{font-size:22px;min-height:52px;padding:0 18px}.tv .vote{grid-template-columns:repeat(4,1fr)}.tv .vote>*{min-height:96px;font-size:26px}.tv .vote.many{grid-template-columns:repeat(5,1fr);gap:12px}.tv .vote.many>*{min-height:84px;font-size:24px}.tv .btn.b2{font-size:18px}.tv .rank{columns:2;column-gap:48px}.tv .rank li{break-inside:avoid}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

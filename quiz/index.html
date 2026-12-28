@@ -79,6 +79,7 @@ main{position:relative;z-index:1}#bg{position:fixed;inset:0;z-index:0;background
 .ths button{flex:0 0 96px;height:74px;border-radius:14px;padding:0;overflow:hidden;background:url(bg/thumbs.webp) var(--x) 0/900% auto no-repeat var(--p);display:flex;align-items:flex-end;opacity:.72}
 .ths button span{width:100%;background:#04201fd9;font-size:15px;font-weight:700;line-height:24px}.ths button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px var(--y)}
 /* 大螢幕 */
+@media(min-width:860px){main.tv>.rk{columns:2;column-gap:48px}main.tv>.rk li{break-inside:avoid}}
 main.tv{max-width:1280px;padding:36px 48px 130px}
 @media(min-width:860px){.tv .ops{grid-template-columns:1fr 1fr;gap:18px}.tv .op{min-height:120px;font-size:30px;padding:18px 26px;grid-template-columns:64px 1fr auto}.tv .op i{font-size:46px}.tv .op span:last-child{font-size:26px}
 .tv .qt{font-size:clamp(38px,4.4vw,60px);margin:22px 0;text-align:center}.tv .top{font-size:22px}.tv .clk{font-size:72px}.tv .st{font-size:26px}.tv .rk li{font-size:24px}

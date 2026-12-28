@@ -62,7 +62,7 @@
         function patch() {
           tick(); const V = C.V;
           if (C.playing) { cards(); caught(); pts.textContent = C.me ? C.me.n + ' 分' : ''; go.disabled = !pick; go.textContent = pick ? '抓到 ' + C.name(pick.id) : '抓人'; }
-          const L = C.playing ? V.log.slice(0, 1) : V.log, k = JSON.stringify([L, C.playing || V.players.map(p => p.n)]); if (k === lsig) return; lsig = k;
+          grid.classList.toggle('many', V.players.length > 8); const L = V.log.slice(0, C.playing ? 1 : V.players.length > 8 ? 3 : 6), k = JSON.stringify([L, C.playing || V.players.map(p => p.n)]); if (k === lsig) return; lsig = k;
           last.replaceChildren(...L.map((e, i) => h('li', null, h('div', null, line(C, e)), C.host && !i && sure(C, 'lnk', '不算', '確定不算？', () => C.cmd('undo', e.k)))));
           if (!C.playing) grid.replaceChildren(...[...V.players].sort((a, b) => b.n - a.n).map(p => h('div', null, h('span', null, p.name), h('b.num', null, p.n + ' 分'))));
         }

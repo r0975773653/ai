@@ -3,7 +3,7 @@
 <meta name="robots" content="noindex,nofollow"><title>狼人殺</title><meta name="theme-color" content="#062a2e">
 <meta property="og:title" content="狼人殺"><meta property="og:description" content="手機當主持人，每個人都能下場。點進來輸入名字就能玩。">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231b2250'/><path d='M22 21A10 10 0 1 1 15 5a8 8 0 0 0 7 16z' fill='%23ffd23f'/></svg>">
-<link rel="stylesheet" href="../party/style.css?v=2">
+<link rel="stylesheet" href="../party/style.css?v=3">
 <link rel="stylesheet" href="../party/hero.css?v=1">
 <style>
 .hero::before{background-image:url(hero.webp)}
@@ -11,7 +11,7 @@
 /* 夜晚換成深藍 */
 body{transition:background .8s}body[data-ph=night]{--bg:#0d1233;--p:#1a2150;--p2:#262f68;--mut:#aeb7e6;background:var(--bg)}
 body[data-ph=night] h1{display:flex;justify-content:space-between;align-items:center}body[data-ph=night] h1::after{content:"";width:46px;height:46px;margin-right:6px;border-radius:50%;box-shadow:inset -13px -7px 0 0 var(--y);transform:rotate(-20deg)}
-body[data-ph=night] .peek{background:repeating-linear-gradient(135deg,#262f68 0 14px,#20285b 14px 28px);box-shadow:0 6px 0 #070a20,inset 0 0 0 3px #3a4588}body[data-ph=night] .peek.on{background:var(--ink)}
+body[data-ph=night] .peek{background:repeating-linear-gradient(135deg,#262f68 0 14px,#20285b 14px 28px);box-shadow:0 6px 0 #070a20,inset 0 0 0 3px #3a4588}body[data-ph=night] .peek.on{background:var(--ink)}body[data-ph=night] .peek:has(~.many){min-height:112px;padding:12px}
 .face{display:block}.face small+small{margin-top:4px}.all{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;text-align:left;font-size:15px;line-height:1.35}.all i{font-style:normal;font-weight:900}.all .w{color:#b3261e}.all .gone{opacity:.5;text-decoration:line-through}
 .team{display:flex;flex-wrap:wrap;gap:8px}.team li{min-height:40px;display:flex;align-items:center;padding:0 14px;border-radius:99px;background:var(--p2);font-weight:700}.team .w{background:var(--o0);color:var(--dk)}
 .now{text-align:center;padding:18px;border-radius:24px;background:var(--p)}.now p{color:var(--mut);font-weight:700}.now b{display:block;font-size:clamp(38px,12vw,60px);line-height:1.15;font-weight:900;overflow-wrap:anywhere}.now b.sml{font-size:28px}.now.me{background:var(--y);color:var(--dk)}.now.me p{color:var(--dk)}
@@ -21,4 +21,4 @@ body[data-ph=night] .peek{background:repeating-linear-gradient(135deg,#262f68 0 
 .win .nm{font-size:clamp(46px,14vw,76px)}
 </style></head><body><div id="net" class="net" role="status" hidden></div><main id="app"></main>
 <noscript>請開啟 JavaScript。</noscript>
-<script src="../quiz/lib/mqtt.min.js"></script><script src="../quiz/lib/qrcode.js"></script><script src="../party/core.js?v=1"></script><script src="../party/net.js?v=1"></script><script src="../party/app.js?v=6"></script><script src="game.js?v=1"></script><script src="ui.js?v=1"></script></body></html>
+<script src="../quiz/lib/mqtt.min.js"></script><script src="../quiz/lib/qrcode.js"></script><script src="../party/core.js?v=1"></script><script src="../party/net.js?v=1"></script><script src="../party/app.js?v=7"></script><script src="game.js?v=1"></script><script src="ui.js?v=2"></script></body></html>
