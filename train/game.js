@@ -23,15 +23,16 @@ const union=(a,b)=>{const o={v:1};for(const k of LISTS){const m=new Map([...a[k]
 const save=()=>{D=union(D,load());ls(DK,JSON.stringify(D))};
 const add=(m,o)=>{D[LIST[m]].push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),t:Date.now(),...o});save()};
 /* ── 同步：儀表板設好金鑰後自動啟用 ── */
-const API='https://api.github.com/repos/r0975773653/ai-data/contents/train.bin';let sync=ls('ai-dash-key')&&ls('ai-dash-pw')?'wait':'off',chain=Promise.resolve(),memo;
+const REPO='https://api.github.com/repos/r0975773653/ai-data',API=REPO+'/contents/train.bin';let sync=ls('ai-dash-key')&&ls('ai-dash-pw')?'wait':'off',chain=Promise.resolve(),memo;
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)},unb=s=>Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0));
 const keyFor=async salt=>{const id=b64(salt)+ls('ai-dash-pw');if(memo?.id!==id){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(ls('ai-dash-pw')),'PBKDF2',false,['deriveKey']);memo={id,salt,k:await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}}return memo.k};
-const call=(o={})=>fetch(API,{cache:'no-store',...o,headers:{Authorization:'Bearer '+ls('ai-dash-key'),Accept:'application/vnd.github+json'}});
+const bytes=t=>{const u=unb(t||''),x=u.every(b=>b<128)?new TextDecoder().decode(u):'';return /^[A-Za-z0-9+/=\s]+$/.test(x)?unb(x):u};
+const call=(o={},url=API)=>fetch(url,{cache:'no-store',...o,headers:{Authorization:'Bearer '+ls('ai-dash-key'),Accept:'application/vnd.github+json'}});
 const push=()=>{if(sync==='off')return;chain=chain.then(async()=>{for(let n=0;n<4;n++){
-  const r=await call();let sha,far=norm();if(r.ok){const j=await r.json(),u=unb(j.content);sha=j.sha;far=norm(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},await keyFor(u.slice(0,16)),u.slice(28)))))}else if(r.status!==404)throw r.status;
+  const r=await call();let sha,far=norm();if(r.ok){const j=await r.json();let c=j.content;if(unb(c).length!==j.size){const b=await call({},REPO+'/git/blobs/'+j.sha);if(!b.ok)throw b.status;c=(await b.json()).content}const u=bytes(c);sha=j.sha;far=norm(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},await keyFor(u.slice(0,16)),u.slice(28)))))}else if(r.status!==404)throw r.status;
   save();const all=union(D,far),cnt=o=>LISTS.reduce((s,k)=>s+o[k].length,0);D=all;ls(DK,JSON.stringify(D));if(cnt(all)===cnt(far))break;
   const salt=memo?.salt||crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFor(salt),new TextEncoder().encode(JSON.stringify(all)))),u=new Uint8Array(28+c.length);u.set(salt);u.set(iv,16);u.set(c,28);
-  const w=await call({method:'PUT',body:JSON.stringify({message:'更新訓練紀錄',content:b64(u),...(sha?{sha}:{})})});if(w.ok)break;if(![409,422].includes(w.status)||n===3)throw w.status}
+  const w=await call({method:'PUT',body:JSON.stringify({message:'更新訓練紀錄',content:btoa(b64(u)),...(sha?{sha}:{})})});if(w.ok)break;if(![409,422].includes(w.status)||n===3)throw w.status}
  sync='ok'}).catch(()=>{sync='err'}).then(()=>{if($('.loop'))home(1)})};
 /* ── 聲音與波 ── */
 let snd=ls('ai-train-snd')==='1',AC;
