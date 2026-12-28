@@ -34,6 +34,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:8px;font-wei
 /* 大廳 */
 .join{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;background:var(--ink);color:var(--dk);border-radius:20px;padding:14px}
 .join svg{display:block;width:118px;height:118px}.join .rc{font-size:36px;font-weight:900;letter-spacing:.04em;line-height:1.1}.join p{font-size:15px}
+.join.big{grid-template-columns:1fr;justify-items:center;text-align:center}.join.big svg{width:260px;height:260px}
 .ppl{display:flex;flex-wrap:wrap;gap:8px}.ppl li{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:99px;background:var(--p);color:var(--mut);font-weight:600}
 .ppl li.rd{background:var(--p2);color:var(--ink)}.ppl li.rd::before{content:"✓";color:var(--o2);font-weight:900}.ppl li.off{opacity:.5}
 .ppl button{background:none;color:var(--mut);width:44px;height:44px;margin-right:-14px;font-size:20px}
@@ -57,6 +58,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:8px;font-wei
 .win{text-align:center;padding:14px 0}.win .nm{font-size:clamp(46px,15vw,76px);font-weight:900;color:var(--y);line-height:1.1;overflow-wrap:anywhere}
 .hb{position:fixed;inset:auto 0 0;padding:14px 18px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 26%);display:flex;gap:10px;justify-content:center}
 .hb .btn{max-width:484px}.hb .btn.b2{flex:0 0 96px;font-size:16px;padding:8px}
+.hb .btn.mus{flex:0 0 58px;font-size:26px;padding:0}.mus[aria-pressed=false]{color:var(--mut);background:linear-gradient(to top right,transparent 47%,var(--mut) 48% 52%,transparent 53%) center/30px 30px no-repeat var(--p2)}
 .net{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--o0);color:var(--dk);text-align:center;font-weight:700;font-size:15px;padding:max(8px,env(safe-area-inset-top)) 12px 8px}
 /* 角色 */
 .pick{display:flex;flex-wrap:wrap;gap:8px}.pick button{min-height:46px;padding:0 16px;border-radius:99px;background:var(--p2);font-weight:700}.pick button[aria-pressed=true]{background:var(--o2);color:var(--dk)}.pick button:disabled{background:var(--p);color:var(--mut)}
@@ -88,4 +90,4 @@ main.tv{max-width:1280px;padding:36px 48px 130px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><div id="net" class="net" role="status" hidden></div><div id="bg" aria-hidden="true"></div><main id="app"></main>
 <noscript>請開啟 JavaScript。</noscript>
-<script src="lib/mqtt.min.js"></script><script src="lib/qrcode.js"></script><script src="engine.js?v=5"></script><script src="net.js?v=2"></script><script src="theme.js?v=1"></script><script src="sheet.js?v=3"></script><script src="app.js?v=6"></script></body></html>
+<script src="lib/mqtt.min.js"></script><script src="lib/qrcode.js"></script><script src="engine.js?v=7"></script><script src="net.js?v=3"></script><script src="theme.js?v=1"></script><script src="music.js?v=1"></script><script src="sheet.js?v=5"></script><script src="app.js?v=9"></script></body></html>
