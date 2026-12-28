@@ -1,9 +1,11 @@
-// 誰是臥底：規則。出詞的人那一場不下場，其他人拿到詞、輪流描述、投票
+// 誰是臥底：規則。詞由系統出，所有人下場；有人自己出詞就先用他的，出詞的人那一場不下場
 (function (root) {
   const { Room, Vote, clean, shuffle } = root.Core || require('../party/core.js');
+  const WORDS = root.UndercoverWords || require('./words.js');
   const spies = n => n <= 6 ? 1 : n <= 10 ? 2 : n <= 15 ? 3 : 4, MIN = 4; // MIN 含出詞的人
+  const played = () => { try { return JSON.parse(localStorage.getItem('hnct-plays') || '[]').filter(g => g.game === 'undercover' && g.x && g.x.w).map(g => [...g.x.w].sort().join()); } catch (e) { return []; } };
   class Engine extends Room {
-    constructor(saved, cfg) { super(saved, cfg); const s = this.s; s.pairs = s.pairs || []; s.sat = s.sat || []; if (!saved) this.reset(); }
+    constructor(saved, cfg) { super(saved, cfg); const s = this.s; s.pairs = s.pairs || []; s.sat = s.sat || []; s.used = s.used || []; if (!saved) this.reset(); }
     reset() { Object.assign(this.s, { by: '', w: [], pl: [], spy: [], out: [], seen: [], order: [], i: 0, r: 0, vote: null, res: null, left: 0, win: '' }); }
     alive() { return this.s.pl.filter(x => !this.s.out.includes(x)); }
     kick(id) { const ok = super.kick(id); if (ok) this.s.pairs = this.s.pairs.filter(x => x.by !== id); return ok; }
@@ -34,12 +36,22 @@
       return s.phase === 'vote' && Vote.done(s.vote) ? this.count(now) : false;
     }
     start(now) {
-      const s = this.s; if (s.phase !== 'lobby' || s.players.length < MIN || !s.pairs.length) return false;
-      const fresh = s.pairs.filter(q => !s.sat.includes(q.by)), q = shuffle(fresh.length ? fresh : [...s.pairs])[0]; // 優先用還沒休息過的人出的詞
-      s.pairs = s.pairs.filter(x => x !== q); s.sat = fresh.length ? [...s.sat, q.by] : [q.by];
-      s.by = q.by; s.w = shuffle([q.a, q.b]); s.pl = shuffle(s.players.map(p => p.id).filter(x => x !== q.by));
+      const s = this.s; if (s.phase !== 'lobby' || s.players.length < MIN) return false;
+      const q = s.pairs.length ? this.own() : this.pick();
+      s.by = q.by || ''; s.w = shuffle([q.a, q.b]); s.pl = shuffle(s.players.map(p => p.id).filter(x => x !== s.by));
       s.spy = shuffle([...s.pl]).slice(0, spies(s.pl.length));
       return this.to('see', now);
+    }
+    pick() { // 內建的詞：避開這個房間用過的，以及戰績裡玩過的
+      const s = this.s, key = x => [...x].sort().join(); let left = WORDS.filter(x => !s.used.includes(key(x)));
+      if (!left.length) { s.used = []; left = WORDS; }
+      const old = played(), fresh = left.filter(x => !old.includes(key(x))), x = shuffle(fresh.length ? fresh : [...left])[0];
+      s.used.push(key(x)); return { a: x[0], b: x[1] };
+    }
+    own() {
+      const s = this.s;
+      const fresh = s.pairs.filter(q => !s.sat.includes(q.by)), q = shuffle(fresh.length ? fresh : [...s.pairs])[0]; // 優先用還沒休息過的人出的詞
+      s.pairs = s.pairs.filter(x => x !== q); s.sat = fresh.length ? [...s.sat, q.by] : [q.by]; return q;
     }
     round(now) { // 新的一輪：每輪換人先講
       const s = this.s; if (s.r) s.pl.push(s.pl.shift());
@@ -60,7 +72,7 @@
     }
     next(now) {
       const s = this.s;
-      if (s.win) return this.finish('undercover', [...s.pl.map(id => { const spy = s.spy.includes(id); return { id, w: spy === (s.win === 'spy') ? 1 : 0, k: spy ? '臥底' : '平民' }; }), { id: s.by, w: null, k: '出詞' }], { w: s.w, win: s.win }, now);
+      if (s.win) return this.finish('undercover', [...s.pl.map(id => { const spy = s.spy.includes(id); return { id, w: spy === (s.win === 'spy') ? 1 : 0, k: spy ? '臥底' : '平民' }; }), ...(s.by ? [{ id: s.by, w: null, k: '出詞' }] : [])], { w: s.w, win: s.win }, now);
       if (s.res.tie.length) { s.pk = 1; s.order = [...s.res.tie]; s.i = 0; return this.to('talk', now); }
       return this.round(now);
     }

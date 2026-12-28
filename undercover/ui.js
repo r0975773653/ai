@@ -1,6 +1,6 @@
 (function () {
   const { Engine, MIN } = Undercover, { clean } = Core;
-  let editing = false;
+  let editing = false; // 正在自己出詞
   const word = C => { // 只有自己看得到的那張牌
     const { h } = C, X = C.X; if (!X || !C.me) return null;
     const first = () => { if (C.V.phase === 'see' && C.V.pl.includes(C.me.id) && !C.V.seen.includes(C.me.id) && !C.pend('seen')) C.act({ type: 'seen' }); };
@@ -15,17 +15,17 @@
 
   Party.run({
     id: 'undercover', title: '誰是臥底', logo: ['誰是', '臥底'], Engine, cfg: {},
-    ready: p => p.ok,
-    start: V => V.players.length < MIN ? [false, `至少要 ${MIN} 人`] : !V.np ? [false, '等一個人出詞'] : [true, '開始'],
+    start: V => V.players.length < MIN ? [false, `至少要 ${MIN} 人`] : [true, '開始'],
     lobby(C) {
-      const { h } = C, sent = C.pend('pair') || (C.X && C.X.pair), need = C.playing && (!sent || editing);
-      return { key: need, build() {
+      const { h } = C, sent = C.pend('pair') || (C.X && C.X.pair), need = C.playing && editing;
+      return { key: [need, !!sent], build() {
+        if (!need && !sent) return { body: [h('button.btn.b2', { onclick: () => { editing = true; C.redraw(); } }, '自己出詞')] };
         if (!need) { const t = C.peek('按住看你出的詞', () => { const p = C.pend('pair'), x = p ? [p.a, p.b] : C.X.pair; return h('span', null, x.join(' ／ ')); }); t.classList.add('min');
           return { body: [h('section.okc.qf', null, h('h2', null, '詞交出去了'), t, h('button.lnk.back', { onclick: () => { editing = true; C.save('uc-draft', C.X.pair || []); C.redraw(); } }, '修改'))] }; }
         const d = C.load('uc-draft', []), er = h('p.err', { role: 'alert' }), put = () => C.save('uc-draft', ins.map(i => i.value));
         const ins = ['牛奶', '豆漿'].map((x, i) => h('input.in', { maxlength: 12, placeholder: '例如：' + x, 'aria-label': `第 ${i + 1} 個詞`, autocomplete: 'off', value: d[i] || '', oninput: put }));
         return { body: [h('form.qf', { onsubmit: e => { e.preventDefault(); const [a, b] = ins.map(i => clean(i.value, 12)); if (!a || !b) return er.textContent = '兩個詞都要填'; if (a === b) return er.textContent = '兩個詞不能一樣'; editing = false; C.save('uc-draft', []); C.act({ type: 'pair', a, b }, true); } },
-          h('h2', null, '出兩個相近的詞'), h('div.duo', null, ins), er, h('button.btn', { cls: C.host ? 'b2' : '' }, '交出去'))] };
+          h('h2', null, '出兩個相近的詞'), h('div.duo', null, ins), er, h('button.btn', { cls: C.host ? 'b2' : '' }, '交出去'), h('button.lnk', { type: 'button', onclick: () => { editing = false; C.redraw(); } }, '取消'))] };
       } };
     },
     screens: {
@@ -58,7 +58,7 @@
         const { h } = C, V = C.V, m = C.me, spy = m && V.shown.includes(m.id), inn = m && V.pl.includes(m.id);
         return { body: [h('div.win', null, inn && h('p', null, spy === (V.win === 'spy') ? '你贏了' : '你輸了'), h('div.nm', null, V.win === 'spy' ? '臥底獲勝' : '平民獲勝')),
           h('div.stat', null, h('div', null, h('span', null, '平民的詞'), h('b.wd', null, V.w[0])), h('div.spy', null, h('span', null, '臥底的詞'), h('b.wd', null, V.w[1]))),
-          h('section.qf', null, h('p.hd', null, '臥底'), h('ul.ppl', null, V.shown.map(x => h('li.rd', null, C.name(x))))), h('p.mut', null, C.name(V.by) + ' 出詞'), C.endLinks()], bar: C.endBar() };
+          h('section.qf', null, h('p.hd', null, '臥底'), h('ul.ppl', null, V.shown.map(x => h('li.rd', null, C.name(x))))), V.by && h('p.mut', null, C.name(V.by) + ' 出詞'), C.endLinks()], bar: C.endBar() };
       } })
     }
   });
