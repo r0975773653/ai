@@ -110,7 +110,7 @@
   /* ---------- 畫面 ---------- */
   function go(p) { page = p; viewKey = ''; draw(); }
   function show(key, build, cls) { // key 相同只更新內容，不重建（避免打字中斷）
-    if (key !== viewKey) { viewKey = key; patch = null; stopEar(); $.className = (cls || '') + (host() && !playing() ? ' tv' : ''); bgEl.className = /^(home|end|lobby)/.test(key) ? 'on' : ''; $.replaceChildren(...build().filter(Boolean)); scrollTo(0, 0); }
+    if (key !== viewKey) { viewKey = key; patch = null; stopEar(); $.className = (cls || '') + (host() && !playing() ? ' tv' : ''); bgEl.className = /^(end|lobby)/.test(key) ? 'on' : ''; $.replaceChildren(...build().filter(Boolean)); scrollTo(0, 0); }
     if (patch) patch();
   }
   function seg(label, opts, get, set) {
@@ -141,7 +141,7 @@
     show('home', () => {
       const old = load('sing-host'), can = old && Date.now() - old.at < 864e5 && old.s.phase !== 'end', m = msg; msg = '';
       const c = h('input.in.code', { inputmode: 'numeric', maxlength: 6, placeholder: '輸入 6 位數房號', 'aria-label': '房號', autocomplete: 'off', oninput: () => { c.value = c.value.replace(/\D/g, ''); if (c.value.length === 6) { code = c.value; joinRoom(); } } });
-      return [h('div.mid', null, h('h1.logo', null, '百萬', h('br'), h('b', null, '大歌星')), m && h('p.err', { role: 'alert' }, m), c,
+      return [h('div.mid.hero', null, h('h1.logo', null, '百萬', h('br'), h('b', null, '大歌星')), m && h('p.err', { role: 'alert' }, m), c,
         can && h('button.btn', { onclick: () => hostRoom(old) }, '繼續主持 ' + old.code), h('button.btn', { cls: can ? 'b2' : '', onclick: () => go('create') }, '開新房間'), R.some(x => x.g) && h('button.lnk', { onclick: () => go('board') }, '戰績'))];
     });
   }

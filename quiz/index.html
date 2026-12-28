@@ -69,7 +69,6 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:8px;font-wei
 .rq{background:var(--p);border-radius:18px;padding:16px}.rq h2{font-size:20px;line-height:1.4;margin:2px 0 10px;overflow-wrap:anywhere}.rq li{display:grid;grid-template-columns:28px 1fr;padding:7px 0}.rq li b{color:var(--mut)}.rq li.ok,.rq li.ok b{color:var(--o2);font-weight:700}.rq small{display:block;font-size:15px;font-weight:400;color:var(--mut)}
 /* 主題背景 */
 main{position:relative;z-index:1}#bg{position:fixed;inset:0;z-index:0;background:no-repeat center bottom/cover;pointer-events:none;display:none}
-#bg.low{display:block;top:auto;height:34vh;-webkit-mask:linear-gradient(transparent,#000 40%);mask:linear-gradient(transparent,#000 40%)}
 #bg.q{display:block;position:absolute;top:calc(max(20px,env(safe-area-inset-top)) + 64px);bottom:auto;height:var(--bh);-webkit-mask:linear-gradient(transparent,#000 14% 86%,transparent);mask:linear-gradient(transparent,#000 14% 86%,transparent)}
 :root{--bh:clamp(118px,18vh,160px)}
 #bg.q~main .tb{margin-bottom:calc(var(--bh) - 8px)}
@@ -88,6 +87,8 @@ main.tv{max-width:1280px;padding:36px 48px 130px}
 .tv .rk{background:#062a2ed9;border-radius:22px;padding:10px}.tv .ppl li{font-size:20px;min-height:48px;padding:0 16px}.tv .two{display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:start}.tv .two .ops{grid-template-columns:1fr}.tv .two .op{min-height:88px}}
 .two{display:flex;flex-direction:column;gap:18px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body><div id="net" class="net" role="status" hidden></div><div id="bg" aria-hidden="true"></div><main id="app"></main>
+.hero::before{background-image:url(hero.webp)}
+</style>
+<link rel="stylesheet" href="../party/hero.css?v=1"></head><body><div id="net" class="net" role="status" hidden></div><div id="bg" aria-hidden="true"></div><main id="app"></main>
 <noscript>請開啟 JavaScript。</noscript>
-<script src="lib/mqtt.min.js"></script><script src="lib/qrcode.js"></script><script src="engine.js?v=7"></script><script src="net.js?v=3"></script><script src="theme.js?v=1"></script><script src="music.js?v=1"></script><script src="sheet.js?v=5"></script><script src="app.js?v=9"></script></body></html>
+<script src="lib/mqtt.min.js"></script><script src="lib/qrcode.js"></script><script src="engine.js?v=7"></script><script src="net.js?v=3"></script><script src="theme.js?v=1"></script><script src="music.js?v=1"></script><script src="sheet.js?v=5"></script><script src="app.js?v=10"></script></body></html>
