@@ -63,5 +63,12 @@ window.Ear = (function () {
   }
   // 公布答案時，用同一支麥克風錄下喇叭播的原唱，給唱功比對
   async function listen() { const t0 = performance.now(), tp = await tape({ level() {} }, () => false), t1 = performance.now(); return { off: tp.off, async cut(a, b) { const p = await tp.pcm(); return p && p.slice(Math.max(0, (a - t1) * 16 - 4000), Math.max(0, (b - t1) * 16 + 4000)); }, wait: t1 - t0 }; }
-  return { sing, listen, warm() { if (!native() || (mobile && roomy())) engine(); }, loading: () => worker && !up ? Math.max(0, pct) : -1 };
+  // 麥克風權限：進房那一下就先問，之後唱歌不再跳出來。ask 還沒決定、ok 已允許、deny 被擋、nomic 沒有麥克風、none 這個瀏覽器不支援
+  let mic = navigator.mediaDevices && window.MediaRecorder ? 'ask' : 'none', asking = null, told = () => {};
+  const setMic = v => { if (mic !== v) { mic = v; told(); } };
+  if (mic === 'ask' && navigator.permissions) navigator.permissions.query({ name: 'microphone' }).then(p => { const f = () => setMic({ granted: 'ok', denied: 'deny' }[p.state] || (mic === 'ok' ? 'ok' : 'ask')); f(); p.onchange = f; }).catch(() => {});
+  const open = () => mic === 'none' || mic === 'ok' ? Promise.resolve() : asking = asking || navigator.mediaDevices.getUserMedia({ audio: true }).then(st => { st.getTracks().forEach(t => t.stop()); setMic('ok'); }, e => { const w = why(e.name); setMic(w === 'fail' ? 'ask' : w); }).finally(() => { asking = null; });
+  // 被擋掉之後網頁不能再問，只能帶他去對的地方
+  const where = () => ios ? (/CriOS/.test(ua) ? '到 iPhone 設定 → Chrome，打開麥克風' : /Version\/.*Safari/.test(ua) ? '點網址列的頁面選單 → 網站設定 → 麥克風 → 允許' : '用 Safari 開這個網頁') : inapp ? '用 Chrome 開這個網頁' : android ? '點網址列左邊的圖示 → 權限 → 打開麥克風' : '點網址列左邊的圖示，打開麥克風';
+  return { sing, listen, open, where, mic: () => mic, watch(f) { told = f; }, warm() { if (!native() || (mobile && roomy())) engine(); }, loading: () => worker && !up ? Math.max(0, pct) : -1 };
 })();
