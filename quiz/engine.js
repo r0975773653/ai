@@ -43,7 +43,7 @@
         if (want && want !== p.want) { p.want = want; p.name = this.nick(want, p); ch = true; }
       }
       const a = m.ans, q = s.deck[s.i];
-      if (s.phase === 'q' && a && a.g === s.g && a.i === s.i && !s.ans[p.id] && q.by !== p.id && a.c >= 0 && a.c <= 3 && now <= s.end + GRACE) {
+      if (s.phase === 'q' && a && a.g === s.g && a.i === s.i && !s.ans[p.id] && a.c >= 0 && a.c <= 3 && now <= s.end + GRACE) {
         const lim = s.cfg.sec * 1000, host = lim - (s.end - now);
         // 用玩家手機量的作答時間（網路慢不吃虧），但最多只比主持人量到的快 3 秒
         const ms = Math.min(lim, Math.max(0, host - 3000, Math.min(host, Number.isFinite(a.ms) ? a.ms : host)));
@@ -78,24 +78,24 @@
     reveal() {
       const s = this.s; if (s.phase !== 'q') return false;
       const q = s.deck[s.i], lim = s.cfg.sec * 1000, gain = {}, pick = {}, cnt = [0, 0, 0, 0];
-      let right = 0, n = 0;
+      let right = 0, n = 0, or = 0, on = 0; // or、on：不含出題者
       for (const p of s.players) {
-        const a = s.ans[p.id]; if (!a || p.id === q.by) continue;
-        n++; p.n++; cnt[a.c]++; pick[p.id] = a.c; gain[p.id] = 0;
-        if (a.c === q.a) { right++; p.right++; gain[p.id] = 500 + Math.round(500 * (1 - a.ms / lim)); }
+        const a = s.ans[p.id]; if (!a) continue; const own = p.id === q.by;
+        n++; if (!own) { on++; p.n++; } cnt[a.c]++; pick[p.id] = a.c; gain[p.id] = 0;
+        if (a.c === q.a) { right++; if (!own) { or++; p.right++; } gain[p.id] = 500 + Math.round(500 * (1 - a.ms / lim)); }
       }
-      // 出題者：一半人答對拿滿 1000，全對或全錯都是 0
-      const r = n ? right / n : 0, by = this.find(q.by);
-      if (by) { gain[q.by] = Math.round(4000 * r * (1 - r)); by.auth += gain[q.by]; }
+      // 出題者自己答照樣得分；出題得分只看其他人：一半人答對拿滿 1000，全對或全錯都是 0
+      const r = on ? or / on : 0, by = this.find(q.by), auth = by ? Math.round(4000 * r * (1 - r)) : 0;
+      if (by) { gain[q.by] = (gain[q.by] || 0) + auth; by.auth += auth; }
       for (const p of s.players) p.score += gain[p.id] || 0;
-      s.rv = { a: q.a, cnt, gain, pick, right, n };
+      s.rv = { a: q.a, cnt, gain, pick, right, n, auth };
       s.log.push({ t: q.t, o: q.o, a: q.a, th: q.th, by: by ? by.name : '', right, n, w: [0, 1, 2, 3].map(k => s.players.filter(p => pick[p.id] === k).map(p => p.name)) });
       s.phase = 'r'; return true;
     }
     tick(now) {
       const s = this.s; if (s.phase !== 'q') return false;
       if (now > s.end + GRACE) return this.reveal();
-      const w = s.players.filter(p => p.id !== s.deck[s.i].by && (this.on(p, now) || s.ans[p.id]));
+      const w = s.players.filter(p => this.on(p, now) || s.ans[p.id]);
       return w.length > 0 && w.every(p => s.ans[p.id]) ? this.reveal() : false;
     }
     finish() { const s = this.s; if (s.phase === 'q') this.reveal(); if (s.phase === 'r') s.phase = 'end'; return true; }

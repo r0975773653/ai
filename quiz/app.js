@@ -117,8 +117,15 @@
   let page = 'home';
   function go(p) { page = p; viewKey = ''; draw(); }
   function show(key, cls, build) { // key 相同只更新數字，不重建（避免打字中斷）
-    if (key !== viewKey) { viewKey = key; patch = null; $.className = cls; bg(key === 'home' ? 'party' : V && V.q && /^[qr],/.test(key) ? theme(V.q) : '', key === 'home' ? 'low' : key[0]); const r = build(); $.replaceChildren(...r.filter(Boolean)); scrollTo(0, 0); }
+    if (key !== viewKey) { viewKey = key; patch = null; $.className = cls; bg(key === 'home' ? 'party' : V && V.q && /^[qr],/.test(key) ? theme(V.q) : '', key === 'home' ? 'low' : key[0]); const r = build(); $.replaceChildren(...r.filter(Boolean)); scrollTo(0, 0); music(); }
     if (patch) patch();
+  }
+  // 音樂只在主持的裝置播，開關放在下方按鈕列
+  let mk = '';
+  function music() {
+    if (!host() || !V) return; const k = [V.phase, V.g, V.i].join(); if (k !== mk) { mk = k; Music.set(V.phase, V.phase === 'q' ? deadline : 0); }
+    const row = $.querySelector('.hb'); if (!row) return;
+    const b = h('button.btn.b2.mus', { 'aria-label': '背景音樂', 'aria-pressed': String(Music.on()), onclick: () => b.setAttribute('aria-pressed', String(Music.toggle())) }, '♪'); row.prepend(b);
   }
   function seg(label, opts, get, set) {
     const bs = opts.map(([v, t]) => h('button', { type: 'button', 'aria-pressed': String(get() === v), onclick: () => { set(v); bs.forEach((b, i) => b.setAttribute('aria-pressed', String(opts[i][0] === v))); } }, t));
@@ -314,18 +321,18 @@
   function endBtn() { let armed = 0; const b = h('button.btn.b2', { onclick: () => { if (!armed) { armed = 1; b.textContent = '確定結束？'; setTimeout(() => { armed = 0; b.textContent = '結束'; }, 2500); } else { eng.finish(); cast(); } } }, '結束'); return b; }
   function ask() {
     show(['q', V.g, V.i].join(), (host() ? 'bar ' : '') + (playing() ? '' : 'tv'), () => {
-      const mine = playing() && V.q.by === id, can = playing() && !mine, clk = h('span.clk.num'), fill = h('i'), st = h('p.st', { role: 'status' });
+      const mine = playing() && V.q.by === id, can = playing(), clk = h('span.clk.num'), fill = h('i'), st = h('p.st', { role: 'status' });
       const os = L.map((_, k) => opEl(can ? 'button' : 'div', k, can ? { onclick: () => { if (ans || performance.now() > deadline) return; ans = { g: V.g, i: V.i, c: k, ms: Math.max(0, Math.round(V.cfg.sec * 1000 - (deadline - performance.now()))) }; if (navigator.vibrate) navigator.vibrate(20); keep(); patch(); sync(); } } : null));
       const key = viewKey, T = setInterval(() => { if (viewKey !== key) return clearInterval(T); clock(); }, 100);
       const clock = () => { const l = Math.max(0, deadline - performance.now()), s = Math.ceil(l / 1000); clk.textContent = s; clk.classList.toggle('hot', s <= 5); fill.style.transform = `scaleX(${l / V.cfg.sec / 1000})`; if (!l && can) { if (!ans) os.forEach(o => o.classList.add('dim')); os.forEach(o => o.disabled = true); } };
       patch = () => {
         clock(); if (V.phase !== 'q') return;
-        const n = V.done.length, all = V.players.filter(p => p.on && p.id !== V.q.by || V.done.includes(p.id)).length;
+        const n = V.done.length, all = V.players.filter(p => p.on || V.done.includes(p.id)).length;
         if (ans) os.forEach((o, k) => { o.classList.toggle('me', k === ans.c); o.classList.toggle('dim', k !== ans.c); });
-        st.textContent = mine ? `這是你出的題，看大家怎麼答（${n}/${all}）` : ans ? `已作答，等其他人（${n}/${all}）` : `${n}/${all} 人已作答`;
+        st.textContent = mine && !ans ? `這是你出的題（${n}/${all}）` : ans ? `已作答，等其他人（${n}/${all}）` : `${n}/${all} 人已作答`;
       };
       return [h('div.top', null, h('span', null, `第 ${V.i + 1} / ${V.total} 題`), clk), h('div.tb', null, fill), h('h1.qt', null, V.q.t), h('div.ops', null, os), st,
-        host() && h('div.hb', null, endBtn(), h('button.btn', { onclick: () => { if (eng.reveal()) cast(); } }, '直接公布答案'))];
+        host() && h('div.hb', null, endBtn(), h('button.btn', { onclick: () => { if (eng.reveal()) cast(); } }, '公布答案'))];
     });
   }
   const ranked = () => { const a = [...V.players].sort((x, y) => y.score - x.score); a.forEach((p, i) => p.rk = i && a[i - 1].score === p.score ? a[i - 1].rk : i + 1); return a; };
@@ -335,11 +342,11 @@
   }
   function reveal() {
     show(['r', V.g, V.i].join(), (host() ? 'bar ' : '') + (playing() ? '' : 'tv'), () => {
-      const r = V.rv, mine = V.q.by === id, my = r.pick[id], g = r.gain[id] || 0, last = V.i + 1 >= V.total;
+      const r = V.rv, mine = V.q.by === id, my = r.pick[id], g = r.gain[id] || 0, au = r.auth ?? r.gain[V.q.by] ?? 0, last = V.i + 1 >= V.total;
       const good = mine ? g > 0 : my === r.a;
       const t = mine ? '你出的題' : my == null ? '沒作答' : good ? '答對了' : '答錯了';
-      return [playing() ? h('div.res', { cls: good ? 'good' : '' }, h('div', null, h('b', null, t), h('p.mut.sm', null, mine ? `${r.n} 人作答，${r.right} 人答對` : `${nameOf(V.q.by)} 出的題`)), h('span.num', null, '+' + g))
-        : h('div.top', null, h('span', null, `第 ${V.i + 1} / ${V.total} 題`), h('span', null, `${nameOf(V.q.by)} 出題，得 ${r.gain[V.q.by] || 0} 分`)),
+      return [playing() ? h('div.res', { cls: good ? 'good' : '' }, h('div', null, h('b', null, t), h('p.mut.sm', null, mine ? `出題 +${au}，作答 +${g - au}` : `${nameOf(V.q.by)} 出的題`)), h('span.num', null, '+' + g))
+        : h('div.top', null, h('span', null, `第 ${V.i + 1} / ${V.total} 題`), h('span', null, `${nameOf(V.q.by)} 出題，得 ${au} 分`)),
         h('h1.qt', null, V.q.t),
         h('div.two', null, h('div.ops', null, L.map((_, k) => opEl('div', k, { cls: (k === r.a ? '' : 'no') + (playing() && my === k ? ' me' : '') }, (k === r.a ? '✓ ' : '') + r.cnt[k] + ' 人'))), board(playing() ? 5 : 8)),
         host() && h('div.hb', null, !last && endBtn(), h('button.btn', { onclick: () => { if (eng.next(Date.now())) cast(); } }, last ? '看最後名次' : '下一題'))];
