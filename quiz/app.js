@@ -115,7 +115,7 @@
       box.replaceChildren(...[...R].sort((a, b) => a.r.localeCompare(b.r, 'zh-TW')).map(x => h('li', null, h('button', { type: 'button', 'data-r': x.r, disabled: busy(x.r), onclick: () => { rl.value = x.r; mark(); } }, x.r + (busy(x.r) ? '（已在場上）' : ''))))); mark();
     };
     up();
-    return { up, el: h('div.qf', null, lab, box, rl, h('p.mut.sm', null, '用大家認得的名字，績效會一直累積在這個角色。'), h('p', { style: 'font-weight:700;margin-top:8px' }, '這場的暱稱'), nm),
+    return { up, el: h('div.qf', null, lab, box, rl, h('p', { style: 'font-weight:700;margin-top:8px' }, '這場的暱稱'), nm),
       ok() { const r = clean(rl.value, 10); if (!r) { rl.focus(); return false; } role = r; name = clean(nm.value, 10) || r; save('role', role); save('name', name); return true; }, busy: () => busy(clean(rl.value, 10)) };
   }
   function draw() {
@@ -131,7 +131,7 @@
       const old = load('host'), can = old && Date.now() - old.at < 864e5 && old.s.phase !== 'end';
       const c = h('input.in.code', { inputmode: 'numeric', maxlength: 6, placeholder: '輸入 6 位數房號', 'aria-label': '房號', autocomplete: 'off', oninput: () => { c.value = c.value.replace(/\D/g, ''); if (c.value.length === 6) { code = c.value; joinRoom(); } } });
       const m = msg; msg = '';
-      return [h('div.home', null, h('h1.logo', null, '算你', h('br'), h('b', null, '厲害')), h('p.mut', null, '每個人出一題，大家一起搶答。'), m && h('p.err', { role: 'alert' }, m), c,
+      return [h('div.home', null, h('h1.logo', null, '算你', h('br'), h('b', null, '厲害')), m && h('p.err', { role: 'alert' }, m), c,
         can && h('button.btn', { onclick: () => hostRoom(old) }, '繼續主持 ' + old.code), h('button.btn', { cls: can ? 'b2' : '', onclick: () => go('create') }, '開新房間'), Sheet.local().length || Sheet.url() ? h('button.lnk', { onclick: () => go('games') }, '回顧玩過的場次') : null, R.length || Sheet.local().length || Sheet.url() ? h('button.lnk', { style: 'margin-top:-14px', onclick: () => go('roles') }, '角色戰績') : null)];
     });
   }
@@ -194,15 +194,15 @@
     for (let i = 0; i < per; i++) dr[i] = dr[i] || { t: '', o: ['', '', '', ''], a: -1, th: '' };
     const put = () => save('draft', dr);
     const fs = dr.slice(0, per).map((q, i) => {
-      const bs = [], ins = [], mark = () => bs.forEach((b, k) => { b.setAttribute('aria-pressed', String(q.a === k)); b.textContent = q.a === k ? '✓' : L[k]; ins[k].classList.toggle('ok', q.a === k); });
+      const bs = [], ins = [], mark = () => bs.forEach((b, k) => { b.setAttribute('aria-pressed', String(q.a === k)); b.textContent = '✓'; ins[k].classList.toggle('ok', q.a === k); });
       const rows = L.map((c, k) => { bs[k] = h('button', { type: 'button', 'aria-label': `把${c}設為正解`, onclick: () => { q.a = k; mark(); put(); } }); ins[k] = h('input.in', { maxlength: 40, placeholder: '選項' + c, 'aria-label': '選項' + c, value: q.o[k], oninput: e => { q.o[k] = e.target.value; put(); tint(); } }); return h('div.or', null, bs[k], ins[k]); });
       mark();
       const ths = Theme.list.map(([k, n], j) => h('button', { type: 'button', style: `--x:${j / (Theme.list.length - 1) * 100}%`, onclick: () => { q.th = q.th === k ? '' : k; put(); tint(); } }, h('span', null, n)));
-      const how = h('span.mut.sm'), tint = () => { const cur = theme(q); how.textContent = q.th ? '自己選的，再點一次改回自動' : '依題目自動選'; ths.forEach((b, j) => b.setAttribute('aria-pressed', String(Theme.list[j][0] === cur))); };
+      const how = h('span.mut.sm'), tint = () => { const cur = theme(q); how.textContent = q.th ? '自選' : '自動'; ths.forEach((b, j) => b.setAttribute('aria-pressed', String(Theme.list[j][0] === cur))); };
       tint();
-      return h('div.qf', null, h('h2', null, per > 1 ? `第 ${i + 1} 題` : '出一題考大家'), h('textarea.in', { maxlength: 80, rows: 2, placeholder: '例如：我大學最常翹哪一堂課？', 'aria-label': '題目', oninput: e => { q.t = e.target.value; put(); tint(); } }, q.t), h('p.mut.sm', null, '點左邊的甲乙丙丁，標出正確答案'), rows, h('p', { style: 'font-weight:700;margin-top:6px' }, '背景　', how), h('div.ths', null, ths));
+      return h('div.qf', null, h('h2', null, per > 1 ? `第 ${i + 1} 題` : '出一題考大家'), h('textarea.in', { maxlength: 80, rows: 2, placeholder: '例如：我大學最常翹哪一堂課？', 'aria-label': '題目', oninput: e => { q.t = e.target.value; put(); tint(); } }, q.t), rows, h('p', { style: 'font-weight:700;margin-top:6px' }, '背景　', how), h('div.ths', null, ths));
     });
-    return [h('p.mut.sm', null, '出題訣竅：越接近一半人答對，你拿越多分，最多 1000。太簡單或太難都是 0 分。'), ...fs, er, h('button.btn', { type: 'button', onclick: () => {
+    return [h('p.mut.sm', null, '越接近一半人答對，出題得分越高（最多 1000）'), ...fs, er, h('button.btn', { type: 'button', onclick: () => {
       const use = dr.slice(0, per);
       for (let i = 0; i < per; i++) { const q = use[i], w = per > 1 ? `第 ${i + 1} 題：` : '';
         if (!clean(q.t, 80)) return er.textContent = w + '還沒寫題目'; if (q.o.some(x => !clean(x, 40))) return er.textContent = w + '四個選項都要填';
@@ -277,7 +277,7 @@
         if (st.isConnected || !need) st.textContent = m && sub && m.qv === sub.qv ? (host() ? '等大家交題就能開始。' : '等主持人開始。') : '正在送出…';
         bt.disabled = !n || ps.length < 2; bt.textContent = ps.length < 2 ? '至少要 2 人' : !n ? '等大家交題' : rd < ps.length ? `開始 ${n} 題（${ps.length - rd} 人未交）` : `開始 ${n} 題`;
       };
-      return [host() && h('section.join', null, qr(), h('div', null, h('p', null, '掃描，或輸入房號'), h('div.rc.num', null, code.slice(0, 3) + ' ' + code.slice(3)), !playing() && h('p', null, location.host + location.pathname))),
+      return [host() && h('section.join', null, qr(), h('div', null, h('p', null, '房號'), h('div.rc.num', null, code.slice(0, 3) + ' ' + code.slice(3)), !playing() && h('p', null, location.host + location.pathname))),
         playing() && host() && sb, !host() && h('p.mut', null, '房號 ' + code),
         playing() && (need ? h('section.qf', null, form()) : h('section.okc', null, h('h2', null, '題目交出去了'), st, h('button.lnk', { style: 'padding:0', onclick: () => { editing = true; draw(); } }, '修改題目'))),
         h('section.qf', null, hd, ul), h('div', { style: 'text-align:center' }, roleBtn(), playing() && h('button.lnk', { onclick: () => { joined = false; go('name'); } }, '換暱稱或角色')), host() && h('div.hb', null, bt)];

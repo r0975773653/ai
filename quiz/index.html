@@ -28,7 +28,7 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:8px;font-wei
 /* 出題 */
 .qf{display:flex;flex-direction:column;gap:10px}.qf h2{font-size:20px}
 .or{display:grid;grid-template-columns:54px 1fr;gap:8px}.or button{border-radius:14px;background:var(--p);color:var(--mut);font-weight:800;font-size:19px;border:2px solid var(--p2)}
-.or button[aria-pressed=true]{background:var(--o2);border-color:var(--o2);color:var(--dk)}
+.or button:not([aria-pressed=true]){color:#a3c7c44d}.or button[aria-pressed=true]{background:var(--o2);border-color:var(--o2);color:var(--dk)}
 .or input:not(:focus).ok{border-color:var(--o2)}
 .err{color:#ffb3a6;font-weight:600}
 /* 大廳 */
@@ -88,4 +88,4 @@ main.tv{max-width:1280px;padding:36px 48px 130px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><div id="net" class="net" role="status" hidden></div><div id="bg" aria-hidden="true"></div><main id="app"></main>
 <noscript>請開啟 JavaScript。</noscript>
-<script src="lib/mqtt.min.js"></script><script src="lib/qrcode.js"></script><script src="engine.js?v=5"></script><script src="net.js?v=2"></script><script src="theme.js?v=1"></script><script src="sheet.js?v=3"></script><script src="app.js?v=5"></script></body></html>
+<script src="lib/mqtt.min.js"></script><script src="lib/qrcode.js"></script><script src="engine.js?v=5"></script><script src="net.js?v=2"></script><script src="theme.js?v=1"></script><script src="sheet.js?v=3"></script><script src="app.js?v=6"></script></body></html>
