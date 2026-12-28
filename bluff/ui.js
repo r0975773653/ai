@@ -12,33 +12,55 @@
 
   /* ---------- 出題：大廳和公布答案時都能用 ---------- */
   let edit = null; // null 沒在寫、'' 新的一題、其他是正在改的那題
+  let job = null; // 正在上傳的圖片
   function desk(C, small) {
-    const { h } = C, box = h('div'); let sig = null;
+    const { h } = C, box = h('div'), draft = d => { job = null; C.save('bf-draft', d); }; let sig = null;
     const mine = () => { // 已按下、還沒被收到的也先顯示
       let a = [...((C.X && C.X.mine) || [])]; const p = C.pend('q'), d = C.pend('del');
       if (p) a = a.some(x => x.i === p.i) ? a.map(x => x.i === p.i ? p : x) : [...a, p]; return d ? a.filter(x => x.i !== d.i) : a;
     };
-    const set = (v, q) => { edit = v; C.save('bf-draft', q ? [q.w, q.m] : []); up(); };
+    const set = (v, q) => { edit = v; if (q || v === null) draft(q ? [q.w, q.m, q.t, q.pic] : []); up(); };
     function form(a) {
-      const d = C.load('bf-draft', []), er = h('p.err', { role: 'alert' }), put = () => C.save('bf-draft', [w.value, m.value]);
-      const w = h('input.in', { maxlength: 12, placeholder: '行話、方言、古字', 'aria-label': '詞', autocomplete: 'off', value: d[0] || '', oninput: put });
+      const d = C.load('bf-draft', []), er = h('p.err', { role: 'alert' }), put = () => C.save('bf-draft', [w.value, m.value, t.value, pic]);
+      let pic = d[3] || null;
+      const w = h('input.in', { maxlength: 12, placeholder: '沒人懂的詞', 'aria-label': '詞', autocomplete: 'off', value: d[0] || '', oninput: put });
       const m = h('textarea.in', { maxlength: 60, rows: 2, placeholder: '真正的意思', 'aria-label': '真正的意思', value: d[1] || '', oninput: put });
-      return h('form.qf', { onsubmit: e => { e.preventDefault(); const x = clean(w.value, 12), y = clean(m.value, 60); if (!x || !y) return er.textContent = x ? '真正的意思還沒填' : '詞還沒填'; const i = edit || newId(); edit = null; C.save('bf-draft', []); C.act({ type: 'q', i, w: x, m: y }, true); up(); } },
-        h('h2', null, edit ? '修改這題' : '出一個沒人懂的詞'), w, m, er, h('button.btn', { cls: C.host ? 'b2' : '' }, edit ? '改好了' : '交出去'),
-        (a.length > 0 || small) && h('div.ct', null, edit && h('button.lnk', { type: 'button', onclick: () => { const i = edit; edit = null; C.save('bf-draft', []); C.act({ type: 'del', i }, true); up(); } }, '刪除'), h('button.lnk', { type: 'button', onclick: () => set(null) }, '取消')));
+      const t = h('input.in', { maxlength: 20, placeholder: '引導方向（可不填）', 'aria-label': '引導方向', autocomplete: 'off', value: d[2] || '', oninput: put });
+      const file = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => { const f = file.files[0]; file.value = ''; if (f) upload(f); } });
+      const box = h('div.pic'), ok = h('button.btn', { cls: C.host ? 'b2' : '' });
+      const drop = () => { pic = null; put(); paint(); };
+      const paint = () => {
+        const busy = !!job, b = (label, f) => h('button', { type: 'button', disabled: busy, onclick: f }, label), pick = () => file.click();
+        box.replaceChildren(...(pic && !busy ? [C.pics.img(pic, '這題的圖片', drop), h('div', null, b('換一張', pick), b('拿掉', drop))] : [b(busy ? `圖片上傳中 ${Math.round(job.n * 100)}%` : '加圖片', pick)]));
+        ok.disabled = busy; ok.textContent = busy ? '等圖片上傳' : edit ? '改好了' : '交出去';
+      };
+      async function upload(f) {
+        const j = job = { n: 0 }; er.textContent = ''; paint();
+        try { const p = await C.pics.add(f, n => { j.n = n; if (job === j) paint(); }); if (job !== j) return; pic = p; put(); }
+        catch (e) { if (job === j) er.textContent = e.message === 'slow' ? '圖片沒傳成功，再試一次' : '這張圖片打不開，換一張'; }
+        if (job === j) { job = null; paint(); }
+      }
+      job = null; paint();
+      return h('form.qf', { onsubmit: e => {
+        e.preventDefault(); if (job) return; const x = clean(w.value, 12), y = clean(m.value, 60), z = clean(t.value, 20); if (!x && !pic || !y) return er.textContent = x || pic ? '真正的意思還沒填' : '要有詞或圖片';
+        const i = edit || newId(); edit = null; draft([]); C.act({ type: 'q', i, w: x, m: y, t: z, pic }, true); up(); } },
+        h('h2', null, edit ? '修改這題' : '出一題'), w, box, file, m, t, er, ok,
+        (a.length > 0 || small) && h('div.ct', null, edit && h('button.lnk', { type: 'button', onclick: () => { const i = edit; edit = null; draft([]); C.act({ type: 'del', i }, true); up(); } }, '刪除'), h('button.lnk', { type: 'button', onclick: () => set(null) }, '取消')));
     }
     function up() {
       const a = mine(), open = edit != null || (!small && !a.length), k = JSON.stringify([open, edit, a]); if (k === sig) return;
       if (open && sig && JSON.parse(sig)[0] && JSON.parse(sig)[1] === edit && a.length) { sig = k; return; } // 正在打字就不重畫
       sig = k;
       const more = a.length < MINE && h('button.lnk', { type: 'button', onclick: () => set('') }, a.length ? '再出一題' : '出題');
-      box.replaceChildren(open ? form(a) : small ? h('div.ct', null, more || '') : h('section.okc.qf', null, h('h2', null, '你出的題'), h('ul.mine', null, a.map(q => h('li', null, h('button', { type: 'button', onclick: () => set(q.i, q) }, h('b', null, q.w), h('span', null, '修改'))))), more || ''));
+      box.replaceChildren(open ? form(a) : small ? h('div.ct', null, more || '') : h('section.okc.qf', null, h('h2', null, '你出的題'), h('ul.mine', null, a.map(q => h('li', null, h('button', { type: 'button', onclick: () => set(q.i, q) }, q.pic ? h('span.th', null, C.pics.img(q.pic, '圖片'), h('b', null, q.w)) : h('b', null, q.w), h('span', null, '修改'))))), more || ''));
     }
     return { el: box, up };
   }
 
   /* ---------- 辭典條目：意思先塗黑，公布時才露出來 ---------- */
-  const entry = (C, m) => C.h('section.dic', { cls: m ? 'open' : '' }, C.h('b', null, C.V.w), m ? C.h('p', null, m) : C.h('div.ink', { role: 'img', 'aria-label': '意思還沒公布' }, C.h('i'), C.h('i')), C.h('small', null, C.name(C.V.by) + ' 出題'));
+  // 圖片點一下放大，再點一下縮回
+  const photo = C => { if (!C.V.pic || !C.X || !C.X.pic) return null; const b = C.h('button.ph', { type: 'button', 'aria-label': '放大圖片', onclick: () => b.classList.toggle('big') }, C.pics.img(C.X.pic, '這題的圖片')); return b; };
+  const entry = (C, m) => C.h('section.dic', { cls: m ? 'open' : '' }, photo(C), C.V.w && C.h('b', null, C.V.w), C.V.way && C.h('p.way', null, '引導方向：' + C.V.way), m ? C.h('p', null, m) : C.h('div.ink', { role: 'img', 'aria-label': '意思還沒公布' }, C.h('i'), C.h('i')), C.h('small', null, C.name(C.V.by) + ' 出題'));
   // 台上每個人的牌長得差不多，被瞄到也不容易分辨
   function card(C, onSeen, big) {
     const { h } = C; let b = null;
@@ -85,7 +107,7 @@
         const { h } = C, V = C.V, R = V.rank, top = R.filter(x => x.n === R[0].n), pos = n => R.findIndex(x => x.n === n) + 1;
         return { body: [h('div.win', null, h('p', null, '第一名'), h('div.nm', null, top.map(x => C.name(x.id)).join('、'))),
           h('ol.rank', null, R.map(x => h('li', { cls: C.me && x.id === C.me.id ? 'me' : '' }, h('span.num', null, pos(x.n)), h('b', null, C.name(x.id)), h('b.num', null, x.n + ' 分')))),
-          h('section.qf', null, h('h2', null, '這場的詞'), h('dl.words', null, V.hist.map(q => [h('dt', null, q.w), h('dd', null, q.m)]))), C.endLinks()], bar: C.endBar() };
+          h('section.qf', null, h('h2', null, '這場的詞'), h('dl.words', null, V.hist.map(q => [h('dt', null, q.pic && C.pics.url(q.pic) ? h('img', { src: C.pics.url(q.pic), alt: '圖片' }) : null, q.w || (q.pic && !C.pics.url(q.pic) ? '圖片' : '')), h('dd', null, q.m)]))), C.endLinks()], bar: C.endBar() };
       } })
     }
   });
