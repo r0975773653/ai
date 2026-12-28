@@ -116,6 +116,15 @@
       };
     }
   }
+  // 別人傳來的場次，先確認格式完整再存，免得壞資料讓題庫打不開。舊紀錄可能沒有 role、n、w
+  function okGame(g) {
+    const s = (x, m) => typeof x === 'string' && x.length <= m, n = Number.isFinite, opt = (x, f) => x == null || f(x);
+    const list = (a, m, f) => Array.isArray(a) && a.length <= m && a.every(f);
+    return !!g && s(g.id, 40) && /^[\w-]+$/.test(g.id) && n(g.at) && g.at < 864e13
+      && list(g.ps, MAX, p => p && s(p.name, 12) && opt(p.role, x => s(x, 10)) && opt(p.n, n) && [p.rk, p.score, p.right, p.auth].every(n))
+      && list(g.qs, MAX * 3, q => q && s(q.t, 80) && s(q.by, 12) && n(q.n) && n(q.right) && [0, 1, 2, 3].includes(q.a) && list(q.o, 4, x => s(x, 40)) && q.o.length === 4
+        && opt(q.w, w => list(w, 4, l => list(l, MAX, x => s(x, 12))) && w.length === 4)) && g.qs.length > 0;
+  }
   // 把歷次場次整理成每個角色的績效。舊紀錄沒有角色，就用當時的名字
   function stats(games) {
     const m = new Map();
@@ -128,6 +137,6 @@
     }
     return [...m.values()].sort((a, b) => b.win - a.win || b.right / (b.n || 1) - a.right / (a.n || 1) || b.g - a.g).slice(0, 60);
   }
-  const api = { Engine, cleanQ, clean, stats };
+  const api = { Engine, cleanQ, clean, stats, okGame };
   if (typeof module !== 'undefined') module.exports = api; else root.Quiz = api;
 })(this);

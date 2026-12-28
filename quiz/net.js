@@ -17,7 +17,7 @@
       c.on('close', link); c.on('error', () => {});
       c.on('message', async (_, b) => {
         try {
-          b = new Uint8Array(b); if (b.length > 60000) return;
+          b = new Uint8Array(b); if (b.length > 200000) return;
           onMsg(JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))));
         } catch (e) {}
       });

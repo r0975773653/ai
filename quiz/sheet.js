@@ -1,6 +1,6 @@
 // 記錄到主持人自己的 Google 試算表。網址只存在主持人的裝置，不會傳給朋友
 (function () {
-  const K = 'hnct-sheet', P = 'hnct-pend', H = 'hnct-games';
+  const K = 'hnct-sheet', P = 'hnct-pend', H = 'hnct-games', D = 'hnct-gone';
   const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
   const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   async function post(url, o) {
@@ -11,21 +11,25 @@
     valid: u => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u),
     url: () => get(K, ''), off() { localStorage.removeItem(K); },
     async link(u) { await post(u, { ping: 1 }); set(K, u); },
-    // 每場都先存在這台裝置；有連接試算表才另外排隊上傳
+    // 每場都先存在這台裝置；有連接試算表才另外排隊上傳。回傳是否真的存進去（空間滿了會失敗）
+    // got 表示別人主持、自己有參加的場次：只進題庫，不算進戰績、不上傳。這台刪過的不再收
     add(game) {
-      const all = get(H, []); if (!all.some(x => x.id === game.id)) set(H, [game, ...all].slice(0, 100));
-      if (!get(K, '')) return; const p = get(P, []); if (!p.some(x => x.id === game.id)) set(P, [...p, game].slice(-20)); },
+      const has = () => get(H, []).some(x => x.id === game.id); if (!has() && !(game.got && get(D, []).includes(game.id))) set(H, [game, ...get(H, [])].sort((a, b) => b.at - a.at));
+      if (!game.got && get(K, '')) { const p = get(P, []); if (!p.some(x => x.id === game.id)) set(P, [...p, game]); }
+      return has(); },
     local: () => get(H, []),
+    ids: () => [...get(H, []).map(g => g.id), ...get(D, [])],
+    mine: () => get(H, []).filter(g => !g.got),
     async all() { // 合併這台裝置與試算表的紀錄
       const mine = get(H, []), u = get(K, ''); if (!u) return mine;
       const far = (await post(u, { list: 1 })).games; if (!far) throw new Error('old');
       const ids = new Set(mine.map(g => g.id));
       return [...mine, ...far.filter(g => !ids.has(g.id))].sort((a, b) => b.at - a.at);
     },
-    async upload() { set(P, get(H, [])); return this.flush(); }, // 剛連接時，把以前的場次補上去
+    async upload() { set(P, this.mine()); return this.flush(); }, // 剛連接時，把以前的場次補上去
     async del(id) {
       const u = get(K, ''); if (u && !(await post(u, { del: id })).del) throw new Error('old');
-      set(H, get(H, []).filter(g => g.id !== id)); set(P, get(P, []).filter(g => g.id !== id));
+      set(D, [...get(D, []), id]); set(H, get(H, []).filter(g => g.id !== id)); set(P, get(P, []).filter(g => g.id !== id));
     },
     async flush() { // 沒送成功的留著，下次再送；試算表端會擋重複
       const u = get(K, ''); if (!u) return true;
