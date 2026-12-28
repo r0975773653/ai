@@ -16,7 +16,7 @@ window.Media = (function () {
     const k = song.t + song.a;
     return memo[k] = memo[k] || (async () => {
       let rows = Sing.usable(await find({ track_name: song.t.replace('，', ', '), artist_name: song.a }), song);
-      if (rows.length < 2) rows = rows.concat(Sing.usable(await find({ track_name: song.t.replace('，', ', '), artist_name: song.k[1] }), song));
+      if (rows.length < 2 && song.k[1]) rows = rows.concat(Sing.usable(await find({ track_name: song.t.replace('，', ', '), artist_name: song.k[1] }), song));
       return rows;
     })().catch(e => { delete memo[k]; throw e; });
   }
