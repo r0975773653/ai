@@ -15,8 +15,8 @@ window.Media = (function () {
   function lyrics(song) {
     const k = song.t + song.a;
     return memo[k] = memo[k] || (async () => {
-      let rows = Sing.usable(await find({ track_name: song.t, artist_name: song.a }), song);
-      if (rows.length < 2) rows = rows.concat(Sing.usable(await find({ track_name: song.t, artist_name: song.k[1] }), song));
+      let rows = Sing.usable(await find({ track_name: song.t.replace('，', ', '), artist_name: song.a }), song);
+      if (rows.length < 2) rows = rows.concat(Sing.usable(await find({ track_name: song.t.replace('，', ', '), artist_name: song.k[1] }), song));
       return rows;
     })().catch(e => { delete memo[k]; throw e; });
   }
@@ -40,7 +40,8 @@ window.Media = (function () {
       for (const id of song.v) {
         const r = await load(id, me); if (me !== job) return undefined; if (!r) continue;
         if (r.by.trim() && !song.k.some(k => r.by.toLowerCase().includes(k.toLowerCase()))) continue; // 同名但不是這位歌手
-        const q = Sing.pick(rows, r.d, used); if (q) return { ...q, t: song.t, a: song.a, v: id };
+        const q = Sing.pick(rows, r.d, used); // 至少兩份歌詞的時間一致才用，避免停錯句
+        if (q && q.trust > 1) return { ...q, t: song.t, a: song.a, v: id };
       }
       return null;
     },

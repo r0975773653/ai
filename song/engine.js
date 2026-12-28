@@ -11,7 +11,7 @@
   const JUNK = /[:：]|作詞|作曲|編曲|製作|混音|監製|演唱|未經|OP|SP/i, LIVE = /live|現場|现场|演唱會|dj|remix|伴奏|cover|翻唱|karaoke|instrumental/i;
   function parse(lrc) {
     const out = [];
-    for (const l of String(lrc).split('\n')) { const m = l.match(/^((?:\[\d+:\d+(?:[.:]\d+)?\])+)(.*)$/); if (m) for (const s of m[1].matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)) out.push({ t: s[1] * 60 + parseFloat(s[2].replace(':', '.')), x: clean(m[2], 60) }); }
+    for (const l of String(lrc).split(/\r?\n/)) { const m = l.match(/^((?:\[\d+:\d+(?:[.:]\d+)?\])+)(.*)$/); if (m) for (const s of m[1].matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)) out.push({ t: s[1] * 60 + parseFloat(s[2].replace(':', '.')), x: clean(m[2], 60) }); }
     return out.sort((a, b) => a.t - b.t);
   }
   const traditional = r => { const s = r.syncedLyrics; return (s.match(SIMP) || []).filter(c => !'云种为与别泪恋岁'.includes(c)).length < 8; };
