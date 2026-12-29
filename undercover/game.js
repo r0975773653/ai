@@ -2,11 +2,15 @@
 (function (root) {
   const { Room, Vote, clean, shuffle } = root.Core || require('../party/core.js');
   const WORDS = root.UndercoverWords || require('./words.js');
-  const spies = n => n <= 6 ? 1 : n <= 10 ? 2 : n <= 15 ? 3 : 4, MIN = 4; // MIN 含出詞的人
+  const spies = n => n <= 6 ? 1 : n <= 10 ? 2 : n <= 15 ? 3 : 4, MIN = 3; // 自動時的臥底人數；最少幾人下場
+  // 設定：cfg.n 臥底人數（0 自動）、cfg.blank 加一位白板。白板沒有詞，和臥底同一邊
+  const need = cfg => Math.max(MIN, 2 * ((cfg.n || 1) + (cfg.blank ? 1 : 0)) + 1); // 開場時平民一定要比較多
+  const count = (cfg, n) => cfg.n || Math.max(1, spies(n) - (cfg.blank ? 1 : 0));
   const played = () => { try { return JSON.parse(localStorage.getItem('hnct-plays') || '[]').filter(g => g.game === 'undercover' && g.x && g.x.w).map(g => [...g.x.w].sort().join()); } catch (e) { return []; } };
   class Engine extends Room {
     constructor(saved, cfg) { super(saved, cfg); const s = this.s; s.pairs = s.pairs || []; s.sat = s.sat || []; s.used = s.used || []; if (!saved) this.reset(); }
-    reset() { Object.assign(this.s, { by: '', w: [], pl: [], spy: [], out: [], seen: [], order: [], i: 0, r: 0, vote: null, res: null, left: 0, win: '' }); }
+    reset() { Object.assign(this.s, { by: '', w: [], pl: [], spy: [], blank: '', out: [], seen: [], order: [], i: 0, r: 0, vote: null, res: null, left: 0, win: '' }); }
+    odd(id) { return this.s.spy.includes(id) || this.s.blank === id; } // 不是平民
     alive() { return this.s.pl.filter(x => !this.s.out.includes(x)); }
     kick(id) { const ok = super.kick(id); if (ok) this.s.pairs = this.s.pairs.filter(x => x.by !== id); return ok; }
 
@@ -36,10 +40,10 @@
       return s.phase === 'vote' && Vote.done(s.vote) ? this.count(now) : false;
     }
     start(now) {
-      const s = this.s; if (s.phase !== 'lobby' || s.players.length < MIN) return false;
-      const q = s.pairs.length ? this.own() : this.pick();
+      const s = this.s; if (s.phase !== 'lobby' || s.players.length < need(s.cfg)) return false;
+      const q = s.pairs.length && s.players.length > need(s.cfg) ? this.own() : this.pick(); // 人數不夠讓出詞的人休息，就先用內建的
       s.by = q.by || ''; s.w = shuffle([q.a, q.b]); s.pl = shuffle(s.players.map(p => p.id).filter(x => x !== s.by));
-      s.spy = shuffle([...s.pl]).slice(0, spies(s.pl.length));
+      const mix = shuffle([...s.pl]), n = count(s.cfg, s.pl.length); s.spy = mix.slice(0, n); s.blank = s.cfg.blank ? mix[n] : '';
       return this.to('see', now);
     }
     pick() { // 內建的詞：避開這個房間用過的，以及戰績裡玩過的
@@ -66,30 +70,30 @@
       const s = this.s, r = Vote.result(s.vote), tie = s.pk ? [] : r.tie; // 平手再描述一次，又平手就沒人出局
       s.out.push(...r.out); s.left = r.left;
       s.res = { out: r.out, tie, all: Vote.count(s.vote).filter(x => x.by.length) };
-      const a = this.alive(), k = a.filter(x => s.spy.includes(x)).length;
+      const a = this.alive(), k = a.filter(x => this.odd(x)).length;
       s.win = !k ? 'civ' : k >= a.length - k ? 'spy' : '';
       return this.to('res', now);
     }
     next(now) {
       const s = this.s;
-      if (s.win) return this.finish('undercover', [...s.pl.map(id => { const spy = s.spy.includes(id); return { id, w: spy === (s.win === 'spy') ? 1 : 0, k: spy ? '臥底' : '平民' }; }), ...(s.by ? [{ id: s.by, w: null, k: '出詞' }] : [])], { w: s.w, win: s.win }, now);
+      if (s.win) return this.finish('undercover', [...s.pl.map(id => { return { id, w: this.odd(id) === (s.win === 'spy') ? 1 : 0, k: s.blank === id ? '白板' : s.spy.includes(id) ? '臥底' : '平民' }; }), ...(s.by ? [{ id: s.by, w: null, k: '出詞' }] : [])], { w: s.w, win: s.win }, now);
       if (s.res.tie.length) { s.pk = 1; s.order = [...s.res.tie]; s.i = 0; return this.to('talk', now); }
       return this.round(now);
     }
     each(p) { return { ok: this.s.pairs.some(q => q.by === p.id) ? 1 : 0 }; }
     pub() {
       const s = this.s, on = s.phase !== 'lobby', shown = s.phase === 'end' ? s.spy : s.out.filter(x => s.spy.includes(x)), v = s.vote;
-      return { np: s.pairs.length, by: s.by, pl: s.pl, out: s.out, shown, spies: on ? s.spy.length : 0, seen: s.phase === 'see' ? s.seen : [], r: s.r, pk: s.pk, order: s.order, i: s.i, left: s.left,
+      return { np: s.pairs.length, by: s.by, pl: s.pl, out: s.out, shown, spies: on ? s.spy.length : 0, nb: s.blank ? 1 : 0, blank: s.phase === 'end' || s.out.includes(s.blank) ? s.blank : '', seen: s.phase === 'see' ? s.seen : [], r: s.r, pk: s.pk, order: s.order, i: s.i, left: s.left,
         vote: s.phase === 'vote' ? { c: v.c, v: v.v, n: v.n, done: Object.keys(v.b) } : null, res: s.phase === 'res' ? s.res : null, win: s.phase === 'res' || s.phase === 'end' ? s.win : '', w: s.phase === 'end' ? s.w : null };
     }
     secret(p) {
       const s = this.s, q = s.pairs.find(q => q.by === p.id), o = { pair: q ? [q.a, q.b] : null };
       if (s.phase === 'lobby') return o;
-      if (p.id === s.by) return { ...o, w: s.w, spy: s.spy };
-      if (s.pl.includes(p.id)) { o.word = s.w[s.spy.includes(p.id) ? 1 : 0]; if (s.phase === 'vote') o.vote = s.vote.b[p.id] || ''; }
+      if (p.id === s.by) return { ...o, w: s.w, spy: s.spy, white: s.blank };
+      if (s.pl.includes(p.id)) { if (p.id === s.blank) o.white = 1; else o.word = s.w[s.spy.includes(p.id) ? 1 : 0]; if (s.phase === 'vote') o.vote = s.vote.b[p.id] || ''; }
       return o;
     }
   }
-  const api = { Engine, spies, MIN };
+  const api = { Engine, spies, need, count, MIN };
   if (typeof module !== 'undefined') module.exports = api; else root.Undercover = api;
 })(this);
