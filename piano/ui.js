@@ -4,6 +4,12 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('hnct-piano-' + k)) ?? d; } catch (e) { return d; } }, save = (k, v) => { try { localStorage.setItem('hnct-piano-' + k, JSON.stringify(v)); } catch (e) {} };
   const Y = '#ffd23f', DK = '#04201f', RED = '#ff7a66', INK = '#f3fbf8', HOT = [[0, Y], [20, '#43dd9b'], [50, '#6cc3ff'], [100, '#ff6fa8']], // 連擊越多，換一個顏色
     FONT = '900 {}px -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
+  // 三顆星看點中幾成；自己的最高分只存在這支手機
+  const STAR = [.6, .85, .97], stars = q => STAR.filter(x => q >= x).length, fill = q => { let a = 0; for (let i = 0; i < 3; i++) { if (q <= STAR[i]) return (i + (q - a) / (STAR[i] - a)) / 3; a = STAR[i]; } return 1; };
+  const bk = (id, cfg) => id + (BY.get(id).v && !cfg.short ? '+' : ''), best = (id, cfg) => load('best', {})[bk(id, cfg)] || { p: 0, s: 0 };
+  function keep(V, x) { // 記下這一場，回傳上一次的最高分；重新整理也不會重複算
+    const all = load('best', {}), k = bk(V.song, V.cfg), o = all[k] || { p: 0, s: 0 }; if (o.sd === V.sd) return o.was; const n = stars(x.h / (x.a || 1)); all[k] = { p: Math.max(o.p, x.p), s: Math.max(o.s, n), sd: V.sd, was: o.p }; save('best', all); return o.p;
+  }
   const live = { rank: [], sc: {} }, peer = new Peer(); let far = null; // far：主持人最近一次說「我的時鐘幾點時，歌播到第幾秒」
 
   /* ---------- 對時和即時分數 ---------- */
@@ -60,22 +66,23 @@
   const when = e => { const n = performance.now(), t = e.timeStamp; return (t > 0 && t <= n && n - t < 200 ? t : n) / 1000; };
   let stage = null;
   function play(C, T) {
-    const V = C.V, key = V.g + '.' + V.t, id = C.me.id, cv = C.h('canvas.cv'), g = cv.getContext('2d'), notes = T.notes.map(n => ({ ...n, late: Math.min(.3, n.len * .9) })), EARLY = Math.min(.2, T.gap * .8), bk = C.host ? 'host' : 'phone', calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-    let W = 0, H = 0, lo = 0, pts = 0, hits = 0, combo = 0, sum = 0, good = 0, last = 0, sent = 0, done = false, sparks = [], t = null, bias = load('bias-' + bk, 0), shake = 0, pulse = 0, rank = 0, pass = null, say = [];
+    const V = C.V, key = V.g + '.' + V.t, id = C.me.id, cv = C.h('canvas.cv'), g = cv.getContext('2d'), notes = T.notes.map(n => ({ ...n, late: Math.min(.3, n.len * .9) })), EARLY = Math.min(.2, T.gap * .8), who = C.host ? 'host' : 'phone', calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    let W = 0, H = 0, lo = 0, pts = 0, hits = 0, combo = 0, sum = 0, good = 0, last = 0, sent = 0, done = false, sparks = [], t = null, bias = load('bias-' + who, 0), shake = 0, pulse = 0, rank = 0, pass = null, say = [], perf = 0, sees = 0, bar = 0, beat = 0; const top1 = best(V.song, V.cfg).p, FIN = T.end - 15; // FIN：最後 15 秒分數兩倍
     const lit = [0, 0, 0, 0], bad = [0, 0, 0, 0], held = new Map(); // lit：按到的欄位亮一下，不管有沒有點中，手指馬上有回應
     try { const o = JSON.parse(sessionStorage.getItem('hnct-piano')); if (o && o.k === V.sd) [pts, hits] = [o.p, o.h]; } catch (e) {} // 彈到一半重新整理
     const off = () => { if (C.host) return Show.on && Show.at() != null ? Show.at() - sec() : null; return far && far.on && far.k === key && peer.ready() ? far.b + peer.off : null; }; // 歌的秒數減掉這支手機的時鐘
     const size = () => { const top = tv.className ? tv.offsetHeight : 0, d = Math.min(devicePixelRatio || 1, 2); W = Math.min(innerWidth, 520); H = innerHeight - top; Object.assign(cv.style, { width: W + 'px', height: H + 'px', top: top + 'px' }); cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); };
-    const text = (s, x, y, px, c, a = 1) => { g.font = FONT.replace('{}', Math.round(px)); const w = g.measureText(s).width; if (w > W - 40) g.font = FONT.replace('{}', Math.floor(px * (W - 40) / w)); g.globalAlpha = a; g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); g.globalAlpha = 1; };
+    const text = (s, x, y, px, c, a = 1, edge = 0) => { g.font = FONT.replace('{}', Math.round(px)); const w = g.measureText(s).width; if (w > W - 40) g.font = FONT.replace('{}', Math.floor(px * (W - 40) / w)); g.globalAlpha = a; g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; if (edge) { g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = DK; g.strokeText(s, x, y); } g.fillText(s, x, y); g.globalAlpha = 1; };
     const box = (l, y, ht, c, a, k = 1) => { const w = W / 4, bw = (w - 6) * k, bh = Math.max(2, (ht - 5) * k), r = Math.min(12, bh / 2); g.globalAlpha = a; g.fillStyle = c; g.beginPath(); if (g.roundRect) g.roundRect((l + .5) * w - bw / 2, y + ht / 2 - bh / 2, bw, bh, r); else g.rect((l + .5) * w - bw / 2, y + ht / 2 - bh / 2, bw, bh); g.fill(); g.globalAlpha = 1; };
     const spark = (l, y, c, n) => { const x = (l + .5) * W / 4; for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 90 + Math.random() * 260; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, t: 0, c }); } sparks.push({ ring: 1, x, y, t: 0, c }); if (sparks.length > 160) sparks.splice(0, sparks.length - 160); };
     const line = () => H * .82, hot = () => HOT.reduce((c, x) => combo >= x[0] ? x[1] : c, Y), buzz = n => navigator.vibrate && navigator.vibrate(n);
-    const slip = l => { if (combo > 9) shake = .3; combo = 0; bad[l] = 1; };
+    const slip = l => { if (combo > 9) shake = .3; combo = perf = 0; bad[l] = 1; };
+    const add = (n, k) => { const was = pts; pts += Math.round(k * (n.t >= FIN ? 2 : 1)); if (top1 && was <= top1 && pts > top1) { pass = { x: '新紀錄', t: 0, c: Y }; for (let i = 0; i < 4; i++) spark(i, line(), Y, 14); buzz(40); } };
     function tap(l, e, pid) {
       const o = off(); lit[l] = 1; if (o == null || done) return; const at = when(e) + o - bias, near = []; for (let i = lo; i < notes.length && notes[i].t < at + EARLY; i++) { const n = notes[i]; if (!n.hit && !n.miss && at - n.t < n.late) near.push(n); }
       const n = near.find(n => n.l === l); if (!n) { if (near.length) slip(l); return; } // 點錯欄：斷連擊，塊還在，可以馬上補
-      const d = at - n.t, top = Math.abs(d) < .06, was = hot(); if (Math.abs(d) < .2) bias = Math.max(-.25, Math.min(.25, bias + d * .1)); n.hit = 1; n.gone = 0; hits++; combo++; good += top; pts += (top ? 100 : 60) + Math.min(50, combo); sum += Math.abs(d); pulse = 1; buzz(8);
-      const c = hot(); spark(l, line(), c, top ? 12 : 5); say = [{ x: top ? '完美' : d < 0 ? '早了點' : '晚了點', l, t: 0, c: top ? c : INK }]; if (c !== was && !calm) { shake = .2; for (let i = 0; i < 4; i++) spark(i, line(), c, 10); }
+      const d = at - n.t, top = Math.abs(d) < .06, was = hot(); if (Math.abs(d) < .2) bias = Math.max(-.25, Math.min(.25, bias + d * .1)); n.hit = 1; n.gone = 0; hits++; combo++; good += top; add(n, (top ? 100 : 60) + Math.min(50, combo)); perf = top ? perf + 1 : 0; beat = 1; sum += Math.abs(d); pulse = 1; buzz(8);
+      const c = hot(); spark(l, line(), c, top ? 12 : 5); say = [{ x: top ? (perf > 2 ? '完美 ×' + perf : '完美') : d < 0 ? '早了點' : '晚了點', l, t: 0, c: top ? c : INK }]; if (c !== was && !calm) { shake = .2; pass = { x: combo + ' 連擊', t: 0, c }; for (let i = 0; i < 4; i++) spark(i, line(), c, 10); }
       if (n.hold) { n.on = pid == null ? 'k' + l : pid; n.got = 0; held.set(n.on, n); }
     }
     function lift(pid) { const n = held.get(pid); if (n) { n.on = null; held.delete(pid); } }
@@ -85,7 +92,7 @@
       if (rank && n < rank && live.rank[r + 1]) pass = { x: '超過 ' + C.name(live.rank[r + 1][0]), t: 0 }; rank = n; return n;
     }
     function frame(ms) {
-      if (!cv.isConnected) { if (stage === me) stage = null; removeEventListener('resize', size); removeEventListener('keydown', keys); removeEventListener('keyup', keyup); save('bias-' + bk, bias); return; } requestAnimationFrame(frame);
+      if (!cv.isConnected) { if (stage === me) stage = null; removeEventListener('resize', size); removeEventListener('keydown', keys); removeEventListener('keyup', keyup); save('bias-' + who, bias); return; } requestAnimationFrame(frame);
       const dt = last ? Math.min((ms - last) / 1000, .05) : 0, now = sec(), o = off(); last = ms; if (H !== innerHeight - (tv.className ? tv.offsetHeight : 0)) size();
       const c = hot(), Lt = line(); g.save(); shake = Math.max(0, shake - dt); if (shake && !calm) g.translate(Math.sin(ms / 14) * shake * 22, 0); pulse = Math.max(0, pulse - dt * 4);
       for (let i = 0; i < 4; i++) {
@@ -97,22 +104,27 @@
       if (o == null) { t = null; g.restore(); return text(C.host && Show.msg || T.s.t, W / 2, H * .45, 40, C.host && Show.msg ? INK : Y); }
       t = now + o; const Vy = H * (.4 + .2 * Math.max(0, Math.min(1, (t - T.from) / (T.end - T.from)))); // 越後面落得越快
       g.fillStyle = c; g.globalAlpha = .35 + pulse * .6; g.fillRect(0, Lt - 2 - pulse * 2, W, 4 + pulse * 4); g.globalAlpha = 1;
+      if (t > FIN && !sees) { sees = 1; pass = { x: '分數 ×2', t: 0, c: Y }; if (!calm) shake = .2; }
       for (let i = lo; i < notes.length; i++) {
         const n = notes[i], y = Lt + (t - n.t) * Vy, ht = n.len * Vy; if (y < 0) break; if (!n.hit && !n.miss && t - bias - n.t > n.late) { n.miss = 1; slip(n.l); }
         if (y - ht > H) { if (n.on != null) lift(n.on); if (i === lo) lo++; continue; }
         if (n.hit && n.hold) { // 按住：亮起來的部分越長，分數越多
-          const top = y - ht, f = Math.min(1, Math.max(0, (t - n.t) / n.len)); if (n.on != null) { if (f > n.got) { pts += Math.round((f - n.got) * 100); n.got = f; if (Math.random() < .3) spark(n.l, Lt, c, 1); } if (f >= 1) { spark(n.l, Lt, c, 16); pulse = 1; buzz(20); lift(n.on); n.full = 1; } }
+          const top = y - ht, f = Math.min(1, Math.max(0, (t - n.t) / n.len)); if (n.on != null) { if (f > n.got) { add(n, (f - n.got) * 100); n.got = f; if (Math.random() < .3) spark(n.l, Lt, c, 1); } if (f >= 1) { spark(n.l, Lt, c, 16); pulse = 1; buzz(20); lift(n.on); n.full = 1; } }
           if (n.full || f >= 1) continue; box(n.l, top, Math.max(6, Lt - top), c, n.on != null ? 1 : .25); if (n.on != null) { g.fillStyle = INK; g.beginPath(); g.arc((n.l + .5) * W / 4, Lt, 15 + 5 * Math.sin(ms / 60), 0, 7); g.fill(); } continue;
         }
         if (n.hit) { n.gone += dt; const k = n.gone / .16; if (k < 1) box(n.l, y - ht, ht, INK, 1 - k, 1 - k * .3); continue; } // 點中：變白、縮小、不見
         box(n.l, y - ht, ht, n.miss ? RED : c, n.miss ? .3 : 1); if (n.hold && !n.miss) { g.fillStyle = DK; g.globalAlpha = .28; g.fillRect((n.l + .5) * W / 4 - 3, y - ht + 16, 6, Math.max(0, ht - 50)); g.beginPath(); g.arc((n.l + .5) * W / 4, y - 24, 11, 0, 7); g.fill(); g.globalAlpha = 1; }
       }
       sparks = sparks.filter(s => (s.t += dt) < .45); for (const s of sparks) { const k = s.t / .45; g.globalAlpha = 1 - k; if (s.ring) { g.strokeStyle = s.c; g.lineWidth = 6 * (1 - k); g.beginPath(); g.arc(s.x, s.y, 20 + k * 60, 0, 7); g.stroke(); } else { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 600 * dt; g.fillStyle = s.c; g.beginPath(); g.arc(s.x, s.y, 5 * (1 - k), 0, 7); g.fill(); } } g.globalAlpha = 1;
-      say = say.filter(s => (s.t += dt) < .4); for (const s of say) text(s.x, (s.l + .5) * W / 4, Lt - 44 - s.t * 60, 19, s.c, 1 - s.t / .4);
+      say = say.filter(s => (s.t += dt) < .4); for (const s of say) text(s.x, (s.l + .5) * W / 4, Lt - 44 - s.t * 60, 19, s.c, 1 - s.t / .4, 1);
       g.restore(); const r = place();
       if (t < T.notes[0].t - .8) text(T.s.t, W / 2, H * .45, 40, Y);
-      else { const f = g.createLinearGradient(0, 0, 0, 110); f.addColorStop(0, '#062a2ee6'); f.addColorStop(.6, '#062a2e99'); f.addColorStop(1, '#062a2e00'); g.fillStyle = f; g.fillRect(0, 0, W, 110); text(pts, W / 2, 36, 38, INK); if (r) text(`第 ${r} 名`, W / 2, 68, 19, Y); if (combo > 4) { text(combo, W / 2, H * .34, 60 + pulse * 14, c, .5); } }
-      if (pass) { pass.t += dt; if (pass.t > 1.3) pass = null; else text(pass.x, W / 2, H * .2, 30 * Math.min(1, .5 + pass.t * 4), INK, Math.min(1, (1.3 - pass.t) * 3)); }
+      else { const f = g.createLinearGradient(0, 0, 0, 110); f.addColorStop(0, '#062a2ee6'); f.addColorStop(.6, '#062a2e99'); f.addColorStop(1, '#062a2e00'); g.fillStyle = f; g.fillRect(0, 0, W, 110); beat = Math.max(0, beat - dt * 7); text(pts, W / 2, 34, 36 + beat * 5, t > FIN ? Y : INK); const gap = top1 - pts;
+        if (r) text(`第 ${r} 名`, W / 2, 64, 18, Y); else if (gap > 0) text(t > FIN ? `差 ${gap} 破紀錄` : `最高 ${top1}`, W / 2, 64, 18, t > FIN ? Y : '#9fc4c0');
+        const x0 = 28, bw = W - 56, q = fill(hits / notes.length), was = bar; bar += (q - bar) * Math.min(1, dt * 8); g.fillStyle = '#ffffff26'; g.fillRect(x0, 88, bw, 5); g.fillStyle = c; g.fillRect(x0, 88, bw * bar, 5); // 進度條：滿一段得一顆星
+        for (let i = 1; i < 4; i++) { const got = bar >= i / 3 - .002; if (got && was < i / 3 - .002 && was) { pass = pass || { x: '★'.repeat(i), t: 0, c: Y }; buzz(20); } text('★', x0 + bw * i / 3, 90, got ? 26 : 20, got ? Y : '#4d7a7b'); }
+        if (combo > 4) text(combo, W / 2, H * .34, 60 + pulse * 14, c, .5); }
+      if (pass) { pass.t += dt; if (pass.t > 1.3) pass = null; else text(pass.x, W / 2, H * .24, 38 * Math.min(1, .5 + pass.t * 4), pass.c || INK, Math.min(1, (1.3 - pass.t) * 3), 1); }
       if (!done && t > T.end + .3) { done = true; C.act({ type: 'res', p: pts, h: hits }); }
     }
     const lk = e => 'dfjk'.indexOf((e.key || '-').toLowerCase()), keys = e => { const l = lk(e); if (l >= 0 && !e.repeat) tap(l, e); }, keyup = e => { const l = lk(e); if (l >= 0) lift('k' + l); };
@@ -133,7 +145,7 @@
     lobby: C => { ctx = C; if (C.host) { Show.stop(); boot().catch(() => {}); } return { key: '', build: () => ({ body: [] }) }; },
     screens: {
       pick: C => { ctx = C; if (C.host) Show.stop(); return { key: C.V.t, build() {
-        const { h } = C, V = C.V, go = id => { Sound.on(); C.cmd('song', id); }, list = a => h('ul.tunes', null, a.map(s => h('li', null, h('button', { type: 'button', cls: V.used.includes(s.id) ? 'old' : '', onclick: () => go(s.id) }, h('b', null, s.t), s.a && h('small', null, s.a)))));
+        const { h } = C, V = C.V, go = id => { Sound.on(); C.cmd('song', id); }, list = a => h('ul.tunes', null, a.map(s => h('li', null, h('button', { type: 'button', cls: V.used.includes(s.id) ? 'old' : '', onclick: () => go(s.id) }, h('b', null, s.t), h('small', null, s.a, best(s.id, V.cfg).s ? h('i', { 'aria-label': best(s.id, V.cfg).s + ' 顆星' }, ' ' + '★'.repeat(best(s.id, V.cfg).s)) : '')))));
         if (!C.host) return { body: [h('div.home', null, h('h1', null, '等主持人選歌'))] };
         return { body: [h('h1', null, '選一首'), h('h2', null, '原唱'), list(POP), h('h2', null, '鋼琴'), list(TUNES)], bar: [V.n ? h('button.btn.b2', { onclick: () => C.cmd('end') }, '看結果') : C.stop(), h('button.btn', { onclick: () => go('') }, '隨機')] };
       } }; },
@@ -144,7 +156,14 @@
         return { body: [h('h1', null, T.s.t), st, ol], bar: [C.stop(), h('button.btn.b2', { onclick: () => C.cmd('pick') }, '換一首')] };
       } }; },
       score: C => { ctx = C; if (C.host) Show.stop(); return { key: C.V.t, build() {
-        const { h } = C; return { body: [h('h1', null, BY.get(C.V.song).t), rows(C, 1)], bar: C.host && [h('button.btn.b2', { onclick: () => C.cmd('end') }, '看結果'), h('button.btn', { onclick: () => C.cmd('pick') }, '下一首')] };
+        const { h } = C, V = C.V, x = C.me && V.rank.find(x => x.id === C.me.id); let mine = null;
+        if (x) { // 自己的成績：星星、分數跳上去、離下一個目標多近
+          const was = keep(V, x), n = stars(x.h / (x.a || 1)), gap = was - x.p, need = n < 3 ? Math.ceil(STAR[n] * x.a) - x.h : 0, num = h('div.pt.num', null, x.p), rec = was && x.p > was;
+          const say = rec ? '新紀錄' : gap >= 0 && was && gap <= was * .15 ? `差 ${gap + 1} 分破紀錄` : need > 0 && need <= x.a * .12 ? `差 ${need} 塊拿 ${n + 1} 顆星` : '';
+          mine = h('div.mine', null, h('div.stars', { role: 'img', 'aria-label': n + ' 顆星' }, [0, 1, 2].map(i => h('i', { cls: i < n ? 'on' : '', style: `--i:${i}` }, '★'))), num, say && h('p', { cls: rec ? 'rec' : '' }, say));
+          if (!matchMedia('(prefers-reduced-motion:reduce)').matches) { const t0 = performance.now(), up = now => { const k = Math.min(1, Math.max(0, now - t0) / 1100); num.textContent = Math.round(x.p * (1 - (1 - k) ** 3)); if (k < 1 && num.isConnected) requestAnimationFrame(up); else if (rec && window.Fx) Fx.boom('good', num); }; setTimeout(() => requestAnimationFrame(up)); }
+        }
+        return { body: [h('h1', null, BY.get(V.song).t), mine, (!x || V.rank.length > 1) && rows(C, 1)], bar: C.host && [h('button.btn.b2', { onclick: () => C.cmd('pick') }, '下一首'), h('button.btn', { onclick: () => { Sound.on(); C.cmd('song', V.song); } }, '再來一次')] };
       } }; },
       end: C => { ctx = C; if (C.host) Show.stop(); return { key: '', build() {
         const { h } = C, R = C.V.rank, top = R.filter(x => x.p === R[0].p); return { body: [h('div.win', null, h('p', null, `${C.V.n} 首總分`), h('div.nm', null, top.map(x => C.name(x.id)).join('、') || '沒有人')), rows(C)], bar: C.endBar() };

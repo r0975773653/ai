@@ -106,12 +106,12 @@
   class Engine extends Room {
     constructor(saved, cfg) { super(saved, cfg); if (!saved) this.reset(); }
     reset() { Object.assign(this.s, { n: 0, song: '', sd: '', live: {}, res: {}, sum: {}, due: 0, used: this.s.used || [] }); }
-    fit(a) { const m = BY.has(this.s.song) ? track(this.s.song, this.s.cfg.short, this.s.sd).notes.length : 0, h = int(a.h, m); return { p: int(a.p, h * 300), h, a: m }; } // p 分數、h 點中幾塊、a 全部幾塊
+    fit(a) { const m = BY.has(this.s.song) ? track(this.s.song, this.s.cfg.short, this.s.sd).notes.length : 0, h = int(a.h, m); return { p: int(a.p, h * 500), h, a: m }; } // p 分數、h 點中幾塊、a 全部幾塊
     act(p, a) { const s = this.s; if (a.type !== 'res' || s.phase !== 'play') return false; s.res[p.id] = this.fit(a); return true; }
     cmd(c, arg, now) {
       const s = this.s, P = s.phase;
       if (c === 'start') { if (P !== 'lobby' || s.players.length < MIN) return false; this.reset(); return this.to('pick', now); }
-      if (c === 'song' && P === 'pick') {
+      if (c === 'song' && (P === 'pick' || P === 'score')) {
         if (!arg) { let left = SONGS.filter(x => !s.used.includes(x.id)); if (!left.length) { s.used = []; left = SONGS; } arg = left[Math.floor(Math.random() * left.length)].id; }
         if (!BY.has(arg)) return false; Object.assign(s, { song: arg, sd: Math.random().toString(36).slice(2, 8), live: {}, res: {}, due: 0 }); s.used = [...s.used.filter(x => x !== arg), arg]; return this.to('play', now);
       }
