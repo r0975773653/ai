@@ -51,7 +51,7 @@
         this.docs[g] = { js, css: [...d.querySelectorAll('head style')].map(x => x.textContent.replace(/url\((?!data:|["']?https?:)["']?([^)"']+)["']?\)/g, (_, u) => `url("${new URL(u, this.dir(g)).href}")`)), title: d.title, run: [...d.querySelectorAll('body script:not([src])')].map(x => x.textContent), more: [...d.body.children].filter(x => !x.matches('#net,#app,script,noscript')) };
       } catch (e) { delete this.docs[g]; }
     },
-    warm(from) { if (this.on || ['stare', 'year', 'piano'].includes(from)) return; this.on = 1; (async () => { for (const g of [HALL, ...Object.keys(GAMES).filter(k => known(k) && k !== 'stare')]) if (g !== from) await this.load(g); })(); },
+    warm(from) { if (this.on || ['stare', 'year', 'piano'].includes(from)) return; this.on = 1; (async () => { for (const g of [HALL, ...Object.keys(GAMES).filter(k => known(k) && k !== 'stare')]) if (g !== from) await this.load(g); await this.load(from); })(); },
     async to(g, code, keep) {
       const D = this.docs[g], late = setTimeout(() => location.replace(place(g, code)), 6000);
       try {
