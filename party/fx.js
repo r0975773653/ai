@@ -77,15 +77,15 @@
 
   /* ---------- 舞台燈光：低解析度、每秒最多 30 格，跟不上就關掉 ---------- */
   const id = location.pathname.split('/').filter(Boolean).pop() || '', rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16) / 255);
-  // a、b 兩種燈色；beam 光束、star 星星、bok 燈籠光點、ray 放射光
-  const MOOD = { quiz: { a: Y, b: BL }, song: { a: Y, b: '#ff6fa8', beam: 1.25 }, undercover: { a: Y, b: GR }, werewolf: { a: Y, b: BL }, banquet: { a: '#ff9d3f', b: RED, bok: 1, beam: .6 }, bluff: { a: BL, b: GR, bok: .7 }, taboo: { a: RED, b: BL } };
-  const base = { a: Y, b: BL, beam: 1, star: 0, bok: 0, ray: 0, ...MOOD[id] }; let want = base, light = null;
+  // a、b 兩種燈色；beam 光束、star 星星、bok 燈籠光點、ray 放射光、eq 跳動的音量條、fly 漂浮物的濃度、kind 漂浮物（0 牌、1 金幣、2 星芒、3 爆炸星）
+  const MOOD = { quiz: { a: Y, b: BL }, song: { a: Y, b: '#ff6fa8', beam: 1.25, kind: 1 }, undercover: { a: Y, b: GR }, werewolf: { a: Y, b: BL, kind: 2 }, banquet: { a: '#ff9d3f', b: RED, bok: 1, beam: .6, fly: .4, kind: 2 }, bluff: { a: BL, b: GR, bok: .7 }, taboo: { a: RED, b: BL, kind: 3 }, play: { a: Y, b: BL, kind: 2 } };
+  const base = { a: Y, b: BL, beam: 1, star: 0, bok: 0, ray: 0, eq: 0, fly: 1, kind: 0, ...MOOD[id] }; let want = base, light = null;
   function lights() {
     const c = el('fxl', 'canvas'), gl = c.getContext('webgl', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power' }); if (!gl) return null;
     const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT); if (!hp || !hp.precision) return null;
     const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(pr, x); }, pr = gl.createProgram();
     sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}');
-    sh(gl.FRAGMENT_SHADER, `precision highp float;uniform vec2 r;uniform float t,beam,star,bok,ray;uniform vec3 a,b;
+    sh(gl.FRAGMENT_SHADER, `precision highp float;uniform vec2 r;uniform float t,beam,star,bok,ray,eq,fly,kind;uniform vec3 a,b;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float lamp(vec2 p,vec2 o,float g,float w){vec2 d=p-o;float x=atan(d.x,-d.y)-g,l=length(d);return (exp(-x*x/w)+.35*exp(-x*x/(w*.12)))*exp(-l*1.05);}
@@ -95,18 +95,23 @@ c+=beam*z*(a*lamp(p,vec2(-X-.05,T+.12),.55+.22*sin(t*.5),.012)+b*lamp(p,vec2(X+.
 if(star>.01){vec2 g=p*13.,i=floor(g);float k=h(i);vec2 o=vec2(h(i+3.),h(i+7.))*.6+.2;c+=star*step(.72,k)*vec3(.8,.88,1.)*smoothstep(.13,0.,length(fract(g)-o))*(.45+.55*sin(t*(1.+k*2.)+k*40.));c+=star*.35*vec3(.35,.45,1.)*n(vec2(p.x*2.+t*.08,p.y*4.))*smoothstep(.7,0.,p.y);}
 if(bok>.01)for(int j=0;j<9;j++){float f=float(j),k=h(vec2(f,f*3.1)),y=fract(k*7.+t*(.018+.02*k));vec2 o=vec2((h(vec2(f,2.))-.5)*2.*X+.06*sin(t*.4+f),y*(T+.3)-.15);float d=length(p-o),w=.035+.06*k;c+=bok*mix(a,b,k)*(.34*smoothstep(w,w*.8,d)+.22*exp(-d*d/(w*w*3.)))*sin(y*3.14);}
 if(ray>.01){vec2 d=p-vec2(0.,T*.8);float g=atan(d.y,d.x),l=length(d);c+=ray*mix(a,b,.5+.5*sin(g*3.+t*.3))*(pow(.5+.5*cos(g*14.+t*.55),2.5)*exp(-l*.95)+.5*exp(-l*l*7.));}
+if(star>.01){float k=floor(t/5.),q=fract(t/5.)*4.;vec2 o=vec2((h(vec2(k,1.))-.3)*X,T*(.75+.2*h(vec2(k,2.)))),d=p-o-vec2(-.7,-.32)*q*.9;vec2 e=normalize(vec2(.7,.32));float l=dot(d,e),w=abs(dot(d,vec2(-e.y,e.x)));c+=star*step(q,1.)*vec3(1.,.95,.8)*1.5*smoothstep(.007,0.,w)*step(0.,l)*exp(-l*8.);}
+if(fly>.01)for(int j=0;j<9;j++){float f=float(j),k=h(vec2(f,f*1.7+2.)),y=fract(k*5.+t*(.022+.022*k)),z=.032+.045*h(vec2(f,8.));vec2 d=p-vec2((h(vec2(f,4.))-.5)*2.1*X+.05*sin(t*.6+f*2.),y*(T+.3)-.15);float a1=t*(k-.5)*1.4+f,s1=sin(a1),c1=cos(a1);d=vec2(c1*d.x-s1*d.y,s1*d.x+c1*d.y);float g=1.,flip=.25+.75*abs(cos(t*(.8+k)+f));
+if(kind<.5)g=max(abs(d.x)/flip-z,abs(d.y)-z*.68);else if(kind<1.5)g=length(vec2(d.x/flip,d.y))-z*.8;else if(kind<2.5)g=(sqrt(abs(d.x))+sqrt(abs(d.y)))*sqrt(z)-z;else g=length(d)-z*(.72+.28*cos(atan(d.y,d.x)*9.));
+c+=fly*mix(a,b,step(.5,fract(k*13.)))*sin(y*3.14)*(.3*smoothstep(.006,-.006,g)+.5*smoothstep(.009,0.,abs(g)));}
+if(eq>.01){float n1=22.,q=(p.x/X*.5+.5)*n1,i=floor(q),e=(.06+.2*n(vec2(i*1.7,t*3.2)))*(.55+.45*sin(i*.9+t*1.5));c+=eq*mix(a,b,i/n1)*.75*smoothstep(.1,.2,fract(q))*smoothstep(.9,.8,fract(q))*smoothstep(e,e-.02,p.y)*(.35+p.y*3.);}
 c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.,1.));}`);
     gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'p'); const lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
-    const u = {}; ['r', 't', 'beam', 'star', 'bok', 'ray', 'a', 'b'].forEach(k => u[k] = gl.getUniformLocation(pr, k));
-    let sc = .45, off = 0, prev = 0, drawn = 0, sum = 0, cnt = 0, on = 0; const cur = { beam: 0, star: 0, bok: 0, ray: 0, a: rgb(base.a), b: rgb(base.b) };
+    const u = {}; ['r', 't', 'beam', 'star', 'bok', 'ray', 'eq', 'fly', 'kind', 'a', 'b'].forEach(k => u[k] = gl.getUniformLocation(pr, k));
+    let sc = .45, off = 0, prev = 0, drawn = 0, sum = 0, cnt = 0, on = 0; gl.uniform1f(u.kind, base.kind); const cur = { beam: 0, star: 0, bok: 0, ray: 0, eq: 0, fly: 0, a: rgb(base.a), b: rgb(base.b) };
     const fit = () => { c.width = Math.max(1, Math.min(620, W() * sc)); c.height = Math.max(1, c.width * H() / W()); gl.viewport(0, 0, c.width, c.height); };
     const stop = () => { off = 1; c.remove(); };
     function f(now) {
       on = 0; if (off) return; if (document.hidden) { prev = 0; return; } on = 1; requestAnimationFrame(f);
       if (prev && !run) { sum += Math.min(now - prev, 250); if (++cnt === 60) { if (sum / 60 > 40) { if (sc < .3) return stop(); sc *= .5; fit(); } sum = cnt = 0; } } prev = now;
-      if (now - drawn < 31) return; const k = Math.min(1, (now - drawn) / 700); drawn = now;
-      for (const x of ['beam', 'star', 'bok', 'ray']) { cur[x] += (want[x] - cur[x]) * k; gl.uniform1f(u[x], cur[x]); }
+      if (now - drawn < (want.slow ? 62 : 31)) return; const k = Math.min(1, (now - drawn) / 700); drawn = now;
+      for (const x of ['beam', 'star', 'bok', 'ray', 'eq', 'fly']) { cur[x] += (want[x] - cur[x]) * k; gl.uniform1f(u[x], cur[x]); }
       for (const x of ['a', 'b']) { const w = rgb(want[x]); cur[x] = cur[x].map((v, i) => v + (w[i] - v) * k); gl.uniform3fv(u[x], cur[x]); }
       gl.uniform2f(u.r, c.width, c.height); gl.uniform1f(u.t, now / 1000 % 3600); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
@@ -130,7 +135,8 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
       timers.forEach(clearTimeout); timers = []; if (ob) { ob.disconnect(); ob = null; } if (ph !== 'lobby') names = null;
       m.classList.toggle('fxwin', !!$('.win'));
       const night = document.body.dataset.ph === 'night', win = $('.win'), lost = win && /你輸了/.test(win.textContent);
-      want = win ? { ...base, beam: lost ? .5 : 1, bok: 0, ray: lost ? .35 : 1.25, a: lost ? BL : Y, b: lost ? BL : base.b === BL ? RED : base.b } : night ? { ...base, a: '#7f8cff', b: '#5b6bff', beam: .45, star: 1 } : ph === 'shoot' ? { ...base, a: RED, b: RED } : base;
+      want = win ? { ...base, beam: lost ? .5 : 1, bok: 0, ray: lost ? .35 : 1.25, fly: .5, a: lost ? BL : Y, b: lost ? BL : base.b === BL ? RED : base.b } : night ? { ...base, a: '#7f8cff', b: '#5b6bff', beam: .45, star: 1, fly: 0 } : ph === 'shoot' ? { ...base, a: RED, b: RED } : id === 'song' && /^(play|buzz|sing|me)/.test(ph) ? { ...base, eq: 1, fly: .5 } : $('.hero') ? { ...base, slow: 1 } : base; // 首頁燈光大半被主視覺蓋住，省著畫
+      if (window.Live) Live.on($('.hero')); idle(m, win && !lost);
       if (from === 'lobby' && /^(see|night|role|talk|play|load)$/.test(ph)) opening();
       const ul = ph === 'lobby' && $('.ppl'); if (ul) people(ul);
       const again = key === big; if (win || $('.res,.plate,.who .real')) big = key; m.classList.toggle('fxold', again); if (again) return; // 看完戰績回來不重播
@@ -143,6 +149,17 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
       if (plate) { const ok = plate.classList.contains('ok'), d = $$('.dishes .ok,.dishes .ko').pop(); if (d) d.classList.add('fxlate'); later(820, () => boom(plate, 'steam')); later(1020, () => { flash(ok ? GR : RED, .3); boom(plate, ok ? 'good' : 'blast'); shake(ok ? 7 : 14); if (navigator.vibrate) navigator.vibrate(ok ? 40 : [70, 40, 70]); }); }
       if (real) { later(800, () => { boom(real, 'good'); shake(6); }); count($('.gain .num'), 900); }
     } catch (e) { console.warn('fx', e); }
+  }
+  // 畫面停著的時候也有東西在動：輪到的人冒火花、贏了持續飄彩帶、好菜冒煙。切走或換畫面就停
+  let still = 0;
+  function idle(m, won) {
+    clearInterval(still); let n = 0;
+    if (won || m.querySelector('.plate.ok,div.now')) still = setInterval(() => {
+      if (document.hidden) return; if (++n > 90) return clearInterval(still);
+      if (won) return n > 3 && times(7, () => { const x = R(0, W()); add({ k: 'conf', x, y: -12, vx: R(-30, 30), vy: R(40, 110), dr: .99, gv: 60, r: R(0, 6), vr: R(-3, 3), f: R(0, 6), vf: R(3, 8), s: R(6, 11), z: R(.4, .8), c: one(PARTY), life: R(5, 8), fade: 4 }); });
+      const p = m.querySelector('.plate.ok'), me = m.querySelector('div.now.me'); if (p && n > 1 && n < 14) { const o = at(p); times(3, () => add({ k: 'smoke', x: o.x + R(-.3, .3) * o.w, y: o.y - o.w * .3, vx: R(-14, 14), vy: R(-80, -40), dr: .99, s: R(26, 46), c: '#e6f4f0', life: R(1.2, 2) })); }
+      if (me) { const r = me.getBoundingClientRect(); times(5, () => add({ k: 'spark', x: r.left + R(0, 1) * r.width, y: r.top + 4, vx: R(-30, 30), vy: R(-190, -80), dr: .98, gv: 60, s: R(1.5, 3), c: one([Y, WH]), life: R(.6, 1.1) })); }
+    }, 1000);
   }
   function finale(win, lost, rows) {
     const nm = win.querySelector('.nm') || win.querySelector('h1'), n = nm ? nm.textContent.length : 0, end = 260 + Math.min(n, 6) * 110;

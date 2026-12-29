@@ -21,7 +21,7 @@ html.fx,.fx body{overflow-x:clip}@supports not (overflow:clip){html.fx{overflow-
 :where(main>:not(.hb,.hit,.join,.home,.mid)){animation:fxin .38s cubic-bezier(.2,.9,.3,1) backwards}
 :where(main>:nth-child(2)){animation-delay:.05s}:where(main>:nth-child(3)){animation-delay:.1s}:where(main>:nth-child(4)){animation-delay:.15s}:where(main>:nth-child(n+5)){animation-delay:.2s}
 /* 首頁：燈光掃過主視覺，標題砸下來 */
-.hero{position:relative}.hero .logo{z-index:1}.hero .logo b{display:inline-block;animation:fxslam .55s .12s cubic-bezier(.2,.9,.3,1) backwards}
+.hero{position:relative}.hero .logo{z-index:1}.hero .logo b{display:inline-block}
 .hero::after{content:"";position:absolute;inset:calc(-1*max(20px,env(safe-area-inset-top))) -18px 44%;pointer-events:none;mix-blend-mode:screen;background:conic-gradient(from 180deg at 6% -8%,#0000 -42deg,#ffd23f52 -30deg,#0000 -18deg),conic-gradient(from 180deg at 94% -8%,#0000 18deg,#6cc3ff52 30deg,#0000 42deg);-webkit-mask:linear-gradient(#000 40%,transparent);mask:linear-gradient(#000 40%,transparent);animation:fxsway 4.5s ease-in-out infinite alternate}@keyframes fxsway{0%{opacity:.35}50%{opacity:1}100%{opacity:.5}}
 /* 主要按鈕和祕密牌的反光 */
 .btn:not(.b2):not(:disabled),.peek{position:relative;overflow:hidden}
@@ -29,7 +29,7 @@ html.fx,.fx body{overflow-x:clip}@supports not (overflow:clip){html.fx{overflow-
 .peek.on span{animation:fxin .2s ease-out}
 /* 選到、輪到 */
 .vote>.sel,.op.me,.tc [aria-pressed=true]{animation:fxpick .34s cubic-bezier(.2,1.6,.4,1)}@keyframes fxpick{from{transform:scale(.88)}}
-.now>b{animation:fxslam .42s cubic-bezier(.2,.9,.3,1)}.now.me{position:relative}.now.me::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 7px #ffd23f40,0 0 46px #ffd23f73;opacity:0;animation:fxme 1.5s ease-in-out infinite}@keyframes fxme{50%{opacity:1}}
+div.now>b{animation:fxslam .42s cubic-bezier(.2,.9,.3,1)}div.now.me{position:relative}div.now.me::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 7px #ffd23f40,0 0 46px #ffd23f73;opacity:0;animation:fxme 1.5s ease-in-out infinite}@keyframes fxme{50%{opacity:1}}
 main>h1:not(.qt):not(.song){transform-origin:left;animation:fxslam .42s cubic-bezier(.2,.9,.3,1) backwards}
 .clk.hot{animation:fxbeat 1s ease-out infinite}@keyframes fxbeat{0%{transform:scale(1.28)}40%{transform:none}}
 /* 題目選項翻進來 */
@@ -52,8 +52,32 @@ main:not(.fxold) .who li:not(.real){animation:fxrow .35s .15s ease-out backwards
 .fx .win .nm{text-shadow:0 0 34px #ffd23f80,0 4px 0 #7a5b0066}
 main.fxwin:not(.fxold) :is(.rk,.rank)>li{animation:fxrow .4s var(--d,0s) cubic-bezier(.2,.9,.3,1) backwards}
 main.fxold .fxch{animation:none}
+/* ---------- 持續的動態：只動位置和透明度，按鈕本身不動，才好按 ---------- */
+.hero .logo b{animation:fxslam .55s .12s cubic-bezier(.2,.9,.3,1) backwards,fxfloat 3.6s 1s ease-in-out infinite}@keyframes fxfloat{50%{transform:translateY(-6px) rotate(-1.2deg)}}
+.livehero{position:absolute;left:-18px;width:calc(100% + 36px);pointer-events:none;opacity:0;-webkit-mask:linear-gradient(#000 72%,transparent);mask:linear-gradient(#000 72%,transparent)}.hero.live .livehero{opacity:1}.hero.live::before{visibility:hidden}
+/* 大廳：名字一個接一個跳，像波浪 */
+.ppl li{animation:fxhop 3.2s ease-in-out infinite}@keyframes fxhop{0%,24%,100%{transform:none}10%{transform:translateY(-7px) rotate(-1.5deg)}17%{transform:translateY(1px)}}
+.ppl li:nth-child(6n+2){animation-delay:.16s}.ppl li:nth-child(6n+3){animation-delay:.32s}.ppl li:nth-child(6n+4){animation-delay:.48s}.ppl li:nth-child(6n+5){animation-delay:.64s}.ppl li:nth-child(6n){animation-delay:.8s}
+.join{position:relative}.join::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 34px #ffd23f99;animation:fxglow 2.6s ease-in-out infinite}@keyframes fxglow{0%,100%{opacity:.15}50%{opacity:1}}
+/* 選遊戲：封面緩緩推近 */
+.games li>*{position:relative}.games img{animation:fxpan 7s ease-in-out infinite alternate}.games li:nth-child(2n) img{animation-delay:-3.5s}.games li:nth-child(3n) img{animation-direction:alternate-reverse}@keyframes fxpan{from{transform:scale(1.02)}to{transform:scale(1.16) translateY(-3%)}}.games :is(b,small){position:relative}
+.games b::before{content:"";position:absolute;inset:-8px 0 -40px;background:var(--p);z-index:-1}.games li>*{isolation:isolate}
+/* 正在說話：聲波往外擴 */
+div.now{position:relative}div.now:not(.me)::before,div.now:not(.me)::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--y);pointer-events:none;opacity:0;animation:fxwave 2.4s ease-out infinite}div.now:not(.me)::after{animation-delay:1.2s}@keyframes fxwave{0%{transform:none;opacity:.7}100%{transform:scale(1.07,1.28);opacity:0}}
+.ord .cur{animation:fxnod 1.3s ease-in-out infinite}@keyframes fxnod{50%{transform:translateY(-4px)}}
+/* 倒數條：光往前跑 */
+.tb{position:relative}.tb::after{content:"";position:absolute;inset:0 auto 0 0;width:26%;background:linear-gradient(90deg,#fff0,#ffffffb3,#fff0);animation:fxrun 1.7s linear infinite}@keyframes fxrun{from{transform:translateX(-110%)}to{transform:translateX(400%)}}
+/* 選項和投票：只有字在動 */
+.op i{animation:fxtilt 2.6s ease-in-out infinite}.op:nth-child(2) i{animation-delay:.3s}.op:nth-child(3) i{animation-delay:.6s}.op:nth-child(4) i{animation-delay:.9s}@keyframes fxtilt{0%,60%,100%{transform:none}15%{transform:rotate(-14deg) scale(1.16)}35%{transform:rotate(10deg)}}
+.vote>:not(.dim):not(.sel) span{animation:fxhop 3.4s ease-in-out infinite}.vote>:nth-child(4n+2) span{animation-delay:.18s}.vote>:nth-child(4n+3) span{animation-delay:.36s}.vote>:nth-child(4n) span{animation-delay:.54s}
+.blank:not(.fill) .wd i{animation:fxhop 2.4s ease-in-out infinite}.blank .wd i:nth-child(2){animation-delay:.1s}.blank .wd i:nth-child(3){animation-delay:.2s}.blank .wd i:nth-child(4){animation-delay:.3s}.blank .wd i:nth-child(5){animation-delay:.4s}.blank .wd i:nth-child(6){animation-delay:.5s}.blank .wd i:nth-child(n+7){animation-delay:.6s}
+.dishes .cur b{position:relative}.dishes .cur b::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid var(--y);animation:fxping 1.6s ease-out infinite}@keyframes fxping{from{transform:none;opacity:1}to{transform:scale(1.5);opacity:0}}
+.tc .me b{display:inline-block;animation:fxtilt 2.6s ease-in-out infinite}.ink i{position:relative;overflow:hidden}.ink i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#fff0,#ffffff59,#fff0);animation:fxrun 2.6s linear infinite}
+/* 結果：勝利的字起伏，第一名反光 */
+main:not(.fxold) .fxch{animation:fxch .42s var(--d) cubic-bezier(.2,.9,.3,1) backwards,fxhop 2.6s calc(var(--d) + 1.2s) ease-in-out infinite}main.fxold .win .nm{animation:fxfloat 3.6s ease-in-out infinite}
+.fxwin :is(.rk,.rank)>li:first-child{position:relative;overflow:hidden}.fxwin :is(.rk,.rank)>li:first-child::after{content:"";position:absolute;inset:0 auto 0 0;width:34%;pointer-events:none;background:linear-gradient(90deg,#fff0,#ffd23f59,#fff0);animation:fxrun 2.4s linear infinite}
 /* 被抓到 */
 .hit b{animation:fxslam .4s .1s cubic-bezier(.2,.9,.3,1) backwards}
 }
 /* 放大砸下來的字不能擋到旁邊的按鈕 */
-.fx :is(.logo,main>h1,.now>b,.win,.res>b){pointer-events:none}
+.fx :is(.logo,main>h1,div.now>b,.win,.res>b){pointer-events:none}
