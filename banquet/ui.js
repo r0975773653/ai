@@ -69,7 +69,7 @@
   }
 
   Party.run({
-    id: 'banquet', title: '辦桌有內鬼', logo: ['辦桌', '有內鬼'], sub: '阿瓦隆玩法', Engine, cfg: {},
+    id: 'banquet', title: '辦桌有內鬼', logo: ['辦桌', '有內鬼'], sub: '阿瓦隆', Engine, cfg: {},
     start: V => V.players.length < MIN ? [false, `至少要 ${MIN} 人`] : [true, '開始'],
     lobby(C) {
       const { h } = C;
