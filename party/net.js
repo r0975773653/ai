@@ -18,16 +18,13 @@
     const key = await S.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
     const room = 'hnctp1/' + [...bits.slice(32)].map(b => b.toString(16).padStart(2, '0')).join('');
     const sub = room + (role === 'host' ? '/p' : '/h'), pub = room + (role === 'host' ? '/h' : '/p');
-    const cs = URLS.map(u => mqtt.connect(u, { clean: true, keepalive: 20, reconnectPeriod: 2000, connectTimeout: 8000, queueQoSZero: false }));
-    const link = () => onLink(cs.filter(c => c.connected).length);
-    cs.forEach(c => {
-      c.on('connect', () => { c.subscribe(sub); link(); });
-      c.on('close', link); c.on('error', () => {});
-      c.on('message', async (_, b) => { try { b = new Uint8Array(b); if (b.length <= 200000) onMsg(await open(key, b)); } catch (e) {} });
-    });
+    let got = onMsg, up = onLink, held = null; // 換遊戲時連線不斷，只換接收的人；換手期間先留住最新一則
+    const L = Link(URLS, sub, async b => { try { const o = await open(key, b); if (got) got(o); else if (o.v) held = o; } catch (e) {} }, (n, fresh) => { if (up) up(n, fresh); }, () => role !== 'host');
     return {
-      async send(o) { const out = await seal(key, o); cs.forEach(c => { if (c.connected) c.publish(pub, out); }); },
-      close() { cs.forEach(c => c.end(true)); }
+      code, role,
+      async send(o) { const out = await seal(key, o); L.send(pub, out); },
+      pause() { got = up = null; }, use(m, l) { got = m; up = l; const o = held; held = null; l(L.count(), true); if (o) m(o); },
+      close() { L.close(); }
     };
   };
 

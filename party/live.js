@@ -2,7 +2,7 @@
 // fx.js 進首頁時呼叫 Live.on(.hero)。手機跟不上就降解析度，再不行就停在靜止的圖。
 (function () {
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-  const S = Math.sin, id = location.pathname.split('/').filter(Boolean).pop() || '';
+  const S = Math.sin; let id = location.pathname.split('/').filter(Boolean).pop() || '';
   // 每一塊：[中心x, 中心y, 半徑x, 半徑y, 軸心x, 軸心y, t => [移動x, 移動y, 轉動, 橫向拉長]]，座標是圖的 0～1、左上為原點
   const bob = (a, s, o, r = 0) => t => [0, a * S(t * s + o), r * S(t * s * .8 + o + 1), 0], turn = (r, s, o) => t => [0, 0, r * S(t * s + o), 0], push = (a, s, o) => t => [a * Math.pow(Math.max(0, S(t * s + o)), 3), 0, 0, 0];
   const PARTS = {
@@ -16,8 +16,8 @@
     bluff: [[.22, .36, .11, .1, .22, .36, t => [.022 * S(t * 1.2), .012 * S(t * 1.9), .12 * S(t * 2.4), 0]], [.38, .17, .12, .12, .38, .17, bob(.022, 1.9, 0, .1)], [.42, .42, .09, .11, .42, .5, t => [-.014 * S(t * .8), 0, .06 * S(t * 1.6), 0]], [.5, .345, .13, .06, .585, .37, t => [0, 0, .02 * S(t * 1.3), .16 * (.5 + .5 * S(t * 1.3))]], [.22, .2, .08, .08, .22, .2, bob(.018, 1.4, 1, .2)], [.77, .28, .08, .08, .77, .28, bob(.018, 1.5, 3, .2)], [.82, .47, .08, .08, .82, .47, bob(.018, 1.3, 5, .2)], [.3, .65, .2, .17, .33, .78, turn(.025, 1.4, 0)]],
     taboo: [[.42, .18, .1, .13, .5, .27, t => [-.014 * Math.abs(S(t * 1.8)), 0, -.05 * Math.abs(S(t * 1.8)), 0]], [.59, .18, .1, .13, .5, .27, t => [.014 * Math.abs(S(t * 1.8)), 0, .05 * Math.abs(S(t * 1.8)), 0]], [.15, .4, .17, .09, 0, .36, push(.03, 2.6, 0)], [.14, .58, .17, .08, 0, .6, push(.03, 2.6, 2.1)], [.15, .74, .17, .09, 0, .82, push(.03, 2.6, 4.2)], [.86, .4, .16, .09, 1, .36, push(-.03, 2.6, 1)], [.87, .57, .16, .08, 1, .6, push(-.03, 2.6, 3.1)], [.87, .74, .16, .09, 1, .82, push(-.03, 2.6, 5.2)], [.5, .47, .16, .2, .5, .75, t => [.0025 * S(t * 31), 0, .025 * S(t * 1.8), 0]]]
   };
-  const TILES = id === 'play' ? ['undercover', 'werewolf', 'banquet', 'taboo'].map((g, i) => ({ g, x: i % 2 / 2, y: (i >> 1) / 2, w: .5, h: .5 })) : PARTS[id] ? [{ g: id, x: 0, y: 0, w: 1, h: 1 }] : [];
-  if (!TILES.length) return;
+  let TILES = tiles();
+  function tiles() { return id === 'play' ? ['undercover', 'werewolf', 'banquet', 'taboo'].map((g, i) => ({ g, x: i % 2 / 2, y: (i >> 1) / 2, w: .5, h: .5 })) : PARTS[id] ? [{ g: id, x: 0, y: 0, w: 1, h: 1 }] : []; }
   const N = 9, FS = `precision highp float;varying vec2 v;uniform sampler2D s;uniform vec2 fit,eye;uniform float t;uniform vec4 c[${N}],m[${N}];uniform vec2 o[${N}];
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){vec2 p=(v-.5)*fit+.5,q=p;
@@ -60,8 +60,8 @@ gl_FragColor=vec4(x,1.);}`;
   addEventListener('pointermove', e => look(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1), { passive: true });
   addEventListener('deviceorientation', e => { if (e.gamma != null && box) look(e.gamma / 25, (e.beta - 45) / 25); });
   document.addEventListener('visibilitychange', go);
-  window.Live = { on(el) {
-    if (dead || box === el) return; if (!c && !init()) { dead = 1; return; }
+  window.Live = { game(g) { id = g === 'hall' ? 'play' : g; if (c) c.remove(); c = gl = box = null; TILES = tiles(); }, on(el) {
+    if (!TILES.length || dead || box === el) return; if (!c && !init()) { dead = 1; return; }
     box = el; if (!el) { if (ro) ro.disconnect(); return; } el.prepend(c); if (ro) ro.disconnect(); if (window.ResizeObserver) { ro = new ResizeObserver(place); ro.observe(el); } place(); go();
   } };
 })();

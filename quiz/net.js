@@ -10,26 +10,17 @@
     const key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
     const room = 'hnct1/' + [...bits.slice(32)].map(b => b.toString(16).padStart(2, '0')).join('');
     const sub = room + (role === 'host' ? '/p' : '/h'), pub = room + (role === 'host' ? '/h' : '/p');
-    const cs = URLS.map(u => mqtt.connect(u, { clean: true, keepalive: 20, reconnectPeriod: 2000, connectTimeout: 8000, queueQoSZero: false }));
-    const link = () => onLink(cs.filter(c => c.connected).length);
-    cs.forEach(c => {
-      c.on('connect', () => { c.subscribe(sub); link(); });
-      c.on('close', link); c.on('error', () => {});
-      c.on('message', async (_, b) => {
-        try {
-          b = new Uint8Array(b); if (b.length > 200000) return;
-          onMsg(JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))));
-        } catch (e) {}
-      });
-    });
+    const L = Link(URLS, sub, async b => {
+      try { onMsg(JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))))); } catch (e) {}
+    }, onLink, () => role !== 'host');
     return {
       async send(o) {
         const iv = crypto.getRandomValues(new Uint8Array(12));
         const d = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(o))));
         const out = new Uint8Array(12 + d.length); out.set(iv); out.set(d, 12);
-        cs.forEach(c => { if (c.connected) c.publish(pub, out); });
+        L.send(pub, out);
       },
-      close() { cs.forEach(c => c.end(true)); }
+      close() { L.close(); }
     };
   };
 })();

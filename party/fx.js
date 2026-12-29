@@ -76,10 +76,11 @@
   }
 
   /* ---------- 舞台燈光：低解析度、每秒最多 30 格，跟不上就關掉 ---------- */
-  const id = location.pathname.split('/').filter(Boolean).pop() || '', rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16) / 255);
+  let id = location.pathname.split('/').filter(Boolean).pop() || ''; const rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16) / 255);
   // a、b 兩種燈色；beam 光束、star 星星、bok 燈籠光點、ray 放射光、eq 跳動的音量條、fly 漂浮物的濃度、kind 漂浮物（0 牌、1 金幣、2 星芒、3 爆炸星）
   const MOOD = { quiz: { a: Y, b: BL }, song: { a: Y, b: '#ff6fa8', beam: 1.25, kind: 1 }, year: { a: Y, b: '#ff6fa8', beam: 1.1, kind: 1 }, undercover: { a: Y, b: GR }, werewolf: { a: Y, b: BL, kind: 2 }, banquet: { a: '#ff9d3f', b: RED, bok: 1, beam: .6, fly: .4, kind: 2 }, bluff: { a: BL, b: GR, bok: .7 }, taboo: { a: RED, b: BL, kind: 3 }, play: { a: Y, b: BL, kind: 2 } };
-  const base = { a: Y, b: BL, beam: 1, star: 0, bok: 0, ray: 0, eq: 0, fly: 1, kind: 0, ...MOOD[id] }; let want = base, light = null;
+  const mood = g => ({ a: Y, b: BL, beam: 1, star: 0, bok: 0, ray: 0, eq: 0, fly: 1, kind: 0, ...MOOD[g] }); let base = mood(id), want = base, light = null;
+  const game = g => { id = g === 'hall' ? 'play' : g; base = mood(id); was = big = ''; names = null; }; // 換遊戲沒換頁
   function lights() {
     const c = el('fxl', 'canvas'), gl = c.getContext('webgl', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power' }); if (!gl) return null;
     const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT); if (!hp || !hp.precision) return null;
@@ -104,7 +105,7 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
     gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'p'); const lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
     const u = {}; ['r', 't', 'beam', 'star', 'bok', 'ray', 'eq', 'fly', 'kind', 'a', 'b'].forEach(k => u[k] = gl.getUniformLocation(pr, k));
-    let sc = .45, off = 0, prev = 0, drawn = 0, sum = 0, cnt = 0, on = 0; gl.uniform1f(u.kind, base.kind); const cur = { beam: 0, star: 0, bok: 0, ray: 0, eq: 0, fly: 0, a: rgb(base.a), b: rgb(base.b) };
+    let sc = .45, off = 0, prev = 0, drawn = 0, sum = 0, cnt = 0, on = 0; const cur = { beam: 0, star: 0, bok: 0, ray: 0, eq: 0, fly: 0, a: rgb(base.a), b: rgb(base.b) };
     const fit = () => { c.width = Math.max(1, Math.min(620, W() * sc)); c.height = Math.max(1, c.width * H() / W()); gl.viewport(0, 0, c.width, c.height); };
     const stop = () => { off = 1; c.remove(); };
     function f(now) {
@@ -113,7 +114,7 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
       if (now - drawn < (want.slow ? 62 : 31)) return; const k = Math.min(1, (now - drawn) / 700); drawn = now;
       for (const x of ['beam', 'star', 'bok', 'ray', 'eq', 'fly']) { cur[x] += (want[x] - cur[x]) * k; gl.uniform1f(u[x], cur[x]); }
       for (const x of ['a', 'b']) { const w = rgb(want[x]); cur[x] = cur[x].map((v, i) => v + (w[i] - v) * k); gl.uniform3fv(u[x], cur[x]); }
-      gl.uniform2f(u.r, c.width, c.height); gl.uniform1f(u.t, now / 1000 % 3600); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.uniform1f(u.kind, base.kind); gl.uniform2f(u.r, c.width, c.height); gl.uniform1f(u.t, now / 1000 % 3600); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     const go = () => { if (!on && !off) { on = 1; prev = 0; requestAnimationFrame(f); } };
     addEventListener('resize', fit); document.addEventListener('visibilitychange', go); c.addEventListener('webglcontextlost', stop); fit(); go(); return c;
