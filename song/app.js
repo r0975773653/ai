@@ -105,12 +105,19 @@
     sync(); cast(); connect();
   }
   function joinRoom() { history.replaceState(null, '', location.pathname + '#' + code); const r = load('sing-room'); joined = !!(role && r && r.code === code && r.in); go(joined ? 'wait' : 'name'); connect(); if (joined && Ear.again()) Ear.open(); }
-  function leave() { if (net) net.close(); localStorage.removeItem('hnct-sing-host'); localStorage.removeItem('hnct-sing-room'); location.hash = ''; location.reload(); }
+  function leave() { if (net) net.close(); localStorage.removeItem('hnct-sing-host'); localStorage.removeItem('hnct-sing-room'); Back.forget(); Back.home(); }
+  function pause() { if (V.phase === 'end') return leave(); if (eng) cast(); if (net) net.close(); Back.keep('song', code); Back.home(); } // 先離開，房間留著，主畫面可以回來
+  function backTo() {
+    if (!V || (playing() && !joined)) return { go: page === 'home' ? Back.hub : page === 'create' || page === 'board' ? () => go('home') : V && me() ? () => { joined = true; go('wait'); sync(); } : leave };
+    if (!host() && V.kicked.includes(id)) return { go: leave };
+    if (over && (V.phase === 'lobby' || V.phase === 'end')) return { go: () => { over = false; draw(); } };
+    return { ask: '離開房間？', note: V.phase === 'end' ? '' : host() ? '大家會先暫停，回來就能繼續' : '大家會繼續玩，你隨時可以回來', yes: '離開', go: pause };
+  }
 
   /* ---------- 畫面 ---------- */
   function go(p) { page = p; viewKey = ''; draw(); }
   function show(key, build, cls) { // key 相同只更新內容，不重建（避免打字中斷）
-    if (key !== viewKey) { viewKey = key; patch = null; stopEar(); $.className = (cls || '') + (host() && !playing() ? ' tv' : ''); bgEl.className = /^(end|lobby)/.test(key) ? 'on' : ''; $.replaceChildren(...build().filter(Boolean)); scrollTo(0, 0); if (patch) patch(); if (window.Fx) Fx.show($, key); return; }
+    if (key !== viewKey) { viewKey = key; patch = null; stopEar(); $.className = (cls || '') + (host() && !playing() ? ' tv' : ''); bgEl.className = /^(end|lobby)/.test(key) ? 'on' : ''; $.replaceChildren(...build().filter(Boolean)); scrollTo(0, 0); if (patch) patch(); Back.up(); if (window.Fx) Fx.show($, key); return; }
     if (patch) patch();
   }
   function seg(label, opts, get, set) {
@@ -154,20 +161,20 @@
       const up = () => { const n = range(Songs, cfg).length; for (const c of [Y, G, A]) c.bs.forEach((b, i) => b.setAttribute('aria-pressed', String(cfg[c.key].includes(c.opts[i][0])))); G.el.hidden = cfg.a.length > 0; sum.textContent = cfg.a.length ? '指定歌手：' + cfg.a.join('、') : '指定歌手'; go1.disabled = !n; go1.textContent = n ? `開房間（${n} 首可抽）` : '這個範圍沒有歌'; }; up();
       return [h('h1', null, '開新房間'), seg('這台裝置（音樂從這裡播）', [['play', '我也要玩'], ['tv', '只當大螢幕']], () => mode, v => { mode = v; nb.hidden = v === 'tv'; }), nb,
         seg('幾首歌', [[5, '5 首'], [10, '10 首'], [20, '20 首']], () => cfg.n, v => cfg.n = v), h('div.col', null, h('h2', null, '範圍'), Y.el, G.el, h('details', null, sum, A.el)),
-        go1, h('button.lnk', { onclick: () => go('home') }, '返回')]; });
+        go1]; });
   }
   function askName() {
     show('name', () => {
       const who = ident(), er = h('p.err', { role: 'alert' }, msg), t0 = Date.now(), st = h('p.mut', { role: 'status' }); msg = '';
       const T = setInterval(() => viewKey === 'name' ? patch() : clearInterval(T), 1000);
       patch = () => { who.up(); st.textContent = '房號 ' + code + (V ? '' : Date.now() - t0 > 9000 ? '，還沒找到。請確認房號，並請主持人保持畫面開著' : '，連線中…'); };
-      return [h('form.mid', { onsubmit: e => { e.preventDefault(); if (who.busy()) return er.textContent = '這個角色已經在場上，請選別的'; if (!who.ok()) return; Ear.open(); joined = true; save('sing-room', { code, in: 1 }); go('wait'); sync(); } }, st, h('h1', null, '你是誰？'), who.el, er, h('button.btn', null, '加入'), !host() && h('button.lnk', { type: 'button', onclick: leave }, '換一個房號'))];
+      return [h('form.mid', { onsubmit: e => { e.preventDefault(); if (who.busy()) return er.textContent = '這個角色已經在場上，請選別的'; if (!who.ok()) return; Ear.open(); joined = true; save('sing-room', { code, in: 1 }); go('wait'); sync(); } }, st, h('h1', null, '你是誰？'), who.el, er, h('button.btn', null, '加入'))];
     });
   }
   function wait() {
     show('wait', () => {
       const s = h('p.mut', null, '正在加入房間 ' + code + '…'); setTimeout(() => { if (!V) s.textContent = '還沒找到房間 ' + code + '。請確認房號，並請主持人保持畫面開著'; }, 9000);
-      return [h('div.mid', null, h('h1', null, '嗨，' + name), s, h('button.lnk', { onclick: leave }, '取消'))];
+      return [h('div.mid', null, h('h1', null, '嗨，' + name), s)];
     });
   }
   // LINE 內建瀏覽器不能用麥克風辨識，這個參數讓 LINE 改用手機的瀏覽器開
@@ -285,15 +292,15 @@
     show('end' + V.g, () => {
       const a = ranked(V.players), top = a.filter(p => p.rk === 1 && p.score);
       return [h('div.win', null, top.length ? [h('p.mut', null, '百萬大歌星'), h('h1.nm', null, top.map(p => p.name).join('、')), h('p.num', null, top[0].score + ' 萬')] : h('h1', null, '今天沒有大歌星')), board(),
-        h('div.row', null, h('button.lnk', { onclick: () => { over = true; draw(); } }, '戰績'), h('button.lnk', { onclick: leave }, '回首頁')), host() && h('div.hb', null, h('button.btn', { onclick: () => { eng.again(); cast(); } }, '再來一場'))];
+        h('div.row', null, h('button.lnk', { onclick: () => { over = true; draw(); } }, '戰績')), host() && h('div.hb', null, h('button.btn', { onclick: () => { eng.again(); cast(); } }, '再來一場'))];
     }, host() ? 'bar' : '');
   }
   function records() {
     show('board', () => { const ul = h('ol.rk'); let old = null;
       patch = () => { if (old === R) return; old = R; ul.replaceChildren(...R.filter(x => x.g).map((x, i) => h('li', null, h('span.n.num', null, i + 1), h('span', null, x.r), h('span', null, `冠軍 ${x.win}・唱對 ${x.right}`)))); };
-      return [h('h1', null, '戰績'), ul, h('button.lnk', { onclick: () => { over = false; V ? draw() : go('home'); } }, '返回')]; });
+      return [h('h1', null, '戰績'), ul]; });
   }
-  roster(); gotR = false;
+  Back.on(backTo, () => code); roster(); gotR = false;
   const m = location.hash.match(/^#(\d{6})$/), old = load('sing-host');
   if (m && !(old && old.code === m[1])) { code = m[1]; joinRoom(); } else draw();
 })();
