@@ -171,7 +171,7 @@
       const old = load('host'), can = old && Date.now() - old.at < 864e5 && old.s.phase !== 'end';
       const c = h('input.in.code', { inputmode: 'numeric', maxlength: 6, placeholder: '輸入 6 位數房號', 'aria-label': '房號', autocomplete: 'off', oninput: () => { c.value = c.value.replace(/\D/g, ''); if (c.value.length === 6) { code = c.value; joinRoom(); } } });
       const m = msg; msg = '';
-      return [h('div.home.hero', null, h('h1.logo', null, '算你', h('br'), h('b', null, '厲害')), m && h('p.err', { role: 'alert' }, m), c,
+      return [h('div.home.hero', null, h('h1.logo', null, '算你', h('br'), h('b', null, '厲害'), h('small', null, 'Kahoot')), m && h('p.err', { role: 'alert' }, m), c,
         can && h('button.btn', { onclick: () => hostRoom(old) }, '繼續主持 ' + old.code), h('button.btn', { cls: can ? 'b2' : '', onclick: () => go('create') }, '開新房間'), h('button.btn.b2', { onclick: () => go('games') }, '題庫'), R.length || Sheet.mine().length || Sheet.cloud() ? h('button.lnk', { onclick: () => go('roles') }, '角色戰績') : null)];
     });
   }

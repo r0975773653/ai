@@ -70,7 +70,7 @@
   }
 
   Party.run({
-    id: 'bluff', title: '講得跟真的一樣', logo: ['講得跟', '真的一樣'], sub: '瞎掰王玩法', Engine, cfg: {},
+    id: 'bluff', title: '講得跟真的一樣', logo: ['講得跟', '真的一樣'], sub: '瞎掰王', Engine, cfg: {},
     ready: p => p.ok,
     start: V => V.players.length < MIN ? [false, `至少要 ${MIN} 人`] : !V.nq ? [false, '等一個人出題'] : [true, `開始，有 ${V.nq} 題`],
     lobby: C => ({ key: '', build() { const d = desk(C); return { body: [d.el], patch: d.up }; } }),
