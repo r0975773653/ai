@@ -61,7 +61,8 @@
   /* ---------- 整個畫面 ---------- */
   const fl = el('fxf'), hot = el('fxhot');
   const flash = (c = '#fff', a = .5) => { if (fl.animate) { fl.style.background = c; fl.animate([{ opacity: a }, { opacity: 0 }], { duration: 420, easing: 'ease-out' }); } };
-  const shake = (n = 9) => { const m = document.getElementById('app'); if (!m || !m.animate || m.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  const shake = (n = 9) => { try { wobble(n); } catch (e) {} }; // 舊瀏覽器不支援疊加動畫就不晃
+  const wobble = n => { const m = document.getElementById('app'); if (!m || !m.animate || m.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
     m.querySelectorAll(':scope>:not(.hb):not(.hit)').forEach(e => e.animate([0, 1, -.8, .55, -.35, .15, 0].map((v, i) => ({ transform: `translate(${v * n}px,${(i % 2 ? -1 : 1) * v * n * .5}px)` })), { duration: 420, easing: 'ease-out', composite: 'add' })); };
   function opening() { // 開場：兩道斜切色塊掃過，遊戲名稱砸下來。不擋操作
     const o = el('fxcut'), t = document.title.split('｜')[0], w = document.createElement('b'); w.textContent = t; w.style.fontSize = `min(${Math.floor(86 / t.length)}vw,150px)`;
@@ -115,7 +116,7 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
 
   /* ---------- 換畫面時演什麼 ---------- */
   let was = '', big = '', timers = [], names = null, ob = null;
-  const later = (t, f) => timers.push(setTimeout(f, t));
+  const later = (t, f) => timers.push(setTimeout(() => { try { f(); } catch (e) { console.warn('fx', e); } }, t));
   function people(ul) { // 有人進房：名字冒出火花
     const read = () => [...ul.children].map(li => li.textContent.replace('（你）', '')), look = first => {
       const now = read(), old = names; names = new Set(now); if (first && !old) return; let n = 0;
