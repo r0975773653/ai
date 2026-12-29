@@ -1,5 +1,5 @@
 /* 共用特效的樣式，搭配 fx.js。html.fx 只在沒有開「減少動態」時才有 */
-html.fx,.fx body{overflow-x:clip}
+html.fx,.fx body{overflow-x:clip}@supports not (overflow:clip){html.fx{overflow-x:hidden}}
 #fxl{position:fixed;inset:0;z-index:0;width:100%;height:100%;pointer-events:none}
 #fxp,#fxf,#fxhot,#fxcut{position:fixed;inset:0;pointer-events:none}#fxp{z-index:20;width:100%;height:100%;display:none}#fxf{z-index:19;opacity:0}
 /* 倒數最後幾秒，畫面邊緣發紅 */
@@ -29,7 +29,7 @@ html.fx,.fx body{overflow-x:clip}
 .peek.on span{animation:fxin .2s ease-out}
 /* 選到、輪到 */
 .vote>.sel,.op.me,.tc [aria-pressed=true]{animation:fxpick .34s cubic-bezier(.2,1.6,.4,1)}@keyframes fxpick{from{transform:scale(.88)}}
-.now>b{animation:fxslam .42s cubic-bezier(.2,.9,.3,1)}.now.me{animation:fxme 1.5s ease-in-out infinite}@keyframes fxme{50%{box-shadow:0 0 0 7px #ffd23f40,0 0 46px #ffd23f73}}
+.now>b{animation:fxslam .42s cubic-bezier(.2,.9,.3,1)}.now.me{position:relative}.now.me::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:0 0 0 7px #ffd23f40,0 0 46px #ffd23f73;opacity:0;animation:fxme 1.5s ease-in-out infinite}@keyframes fxme{50%{opacity:1}}
 main>h1:not(.qt):not(.song){transform-origin:left;animation:fxslam .42s cubic-bezier(.2,.9,.3,1) backwards}
 .clk.hot{animation:fxbeat 1s ease-out infinite}@keyframes fxbeat{0%{transform:scale(1.28)}40%{transform:none}}
 /* 題目選項翻進來 */
