@@ -2,9 +2,9 @@
 (function () {
   const $ = document.getElementById('app'), bar = document.getElementById('net'), { clean, cleanPlay, tally } = Core;
   // min：至少幾人，要和各遊戲 game.js 的 MIN 一樣；own：自己開房、不能跟著換的遊戲
-  const GAMES = { undercover: { t: '誰是臥底', min: 4 }, werewolf: { t: '狼人殺', min: 6 }, banquet: { t: '辦桌有內鬼', sub: '阿瓦隆玩法', min: 5 }, bluff: { t: '講得跟真的一樣', sub: '瞎掰王玩法', min: 5 }, taboo: { t: '你剛剛說了', sub: '害你在心口難開玩法', min: 3 },
+  const GAMES = { undercover: { t: '誰是臥底', min: 3 }, werewolf: { t: '狼人殺', min: 6 }, banquet: { t: '辦桌有內鬼', sub: '阿瓦隆', min: 5 }, bluff: { t: '講得跟真的一樣', sub: '瞎掰王', min: 5 }, taboo: { t: '你剛剛說了', sub: '害你在心口難開', min: 3 },
     stare: { t: '定力大考驗', min: 2 },
-    quiz: { t: '算你厲害', min: 2, own: 1 }, song: { t: '百萬大歌星', min: 2, own: 1 } };
+    quiz: { t: '算你厲害', sub: 'Kahoot', min: 2, own: 1 }, song: { t: '百萬大歌星', min: 2, own: 1 } };
   const HALL = 'hall', TITLES = Object.fromEntries(Object.entries(GAMES).map(([k, g]) => [k, g.t]));
   const place = (g, code) => '../' + (g === HALL ? 'play' : g) + '/#' + code, known = g => g === HALL || !!GAMES[g] && !GAMES[g].own;
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('hnct-' + k)) ?? d; } catch (e) { return d; } };
