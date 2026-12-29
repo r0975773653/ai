@@ -110,7 +110,7 @@
   /* ---------- 畫面 ---------- */
   function go(p) { page = p; viewKey = ''; draw(); }
   function show(key, build, cls) { // key 相同只更新內容，不重建（避免打字中斷）
-    if (key !== viewKey) { viewKey = key; patch = null; stopEar(); $.className = (cls || '') + (host() && !playing() ? ' tv' : ''); bgEl.className = /^(end|lobby)/.test(key) ? 'on' : ''; $.replaceChildren(...build().filter(Boolean)); scrollTo(0, 0); }
+    if (key !== viewKey) { viewKey = key; patch = null; stopEar(); $.className = (cls || '') + (host() && !playing() ? ' tv' : ''); bgEl.className = /^(end|lobby)/.test(key) ? 'on' : ''; $.replaceChildren(...build().filter(Boolean)); scrollTo(0, 0); if (patch) patch(); if (window.Fx) Fx.show($, key); return; }
     if (patch) patch();
   }
   function seg(label, opts, get, set) {
@@ -218,7 +218,7 @@
     }, bar);
     show(p + V.k, () => {
       const open = p === 'buzz', out = V.tried.includes(id), last = V.tries[V.tries.length - 1], ls = lines(), c = open && clock(BUZZ), t0 = performance.now();
-      const b = playing() && h('button.buzz', { disabled: !open || out, onclick: () => { if (act.bz) return; act.bz = { ...my(), ms: Math.round(performance.now() - t0) }; if (navigator.vibrate) navigator.vibrate(30); b.classList.add('hit'); sync(); } }, out ? '唱過了' : '搶');
+      const b = playing() && h('button.buzz', { disabled: !open || out, onclick: () => { if (act.bz) return; act.bz = { ...my(), ms: Math.round(performance.now() - t0) }; if (navigator.vibrate) navigator.vibrate(30); b.classList.add('hit'); if (window.Fx) { Fx.boom(b, 'buzz'); Fx.shake(8); } sync(); } }, out ? '唱過了' : '搶');
       patch = () => { const n = lines(); if (n.childNodes.length !== ls.childNodes.length) ls.replaceChildren(...n.childNodes); };
       return [head(), c && c.el, title(), ls, boxes(V.q.len), open && last && h('p.miss', null, h('b', null, last.name), last.x ? `「${last.x}」` : '沒唱出來', h('span', null, '不對')), b,
         hostBar(open ? '公布答案' : '換一首', () => open ? eng.reveal() : eng.reload())];
@@ -274,7 +274,7 @@
     show(['r', V.k, V.win].join(), () => {
       const w = V.win, bad = V.tries.map((t, i) => [t, i]).filter(([t]) => !t.ok), sk = h('div.sk', { hidden: true, role: 'status' });
       const gauge = (t, v) => h('span', null, t, h('i', null, h('u', { style: `width:${v}%` })), h('b.num', null, v)); let was = '';
-      patch = () => { const s = V.sk, k = s ? s.st : ''; if (k === was) return; was = k; sk.hidden = !s; if (s) sk.replaceChildren(...(k === 'ok' ? [h('h2', null, '唱功 ' + s.score), h('strong.num', null, '+' + s.add + ' 萬'), gauge('音準', s.pitch), gauge('節奏', s.beat)] : [h('h2', null, '唱功'), h('span.mut', null, k === 'wait' ? '和原唱比對中…' : '這次沒收清楚，不加分')])); if (k === 'ok') bd.replaceWith(bd = board(5)); };
+      patch = () => { const s = V.sk, k = s ? s.st : ''; if (k === was) return; was = k; sk.hidden = !s; if (s) sk.replaceChildren(...(k === 'ok' ? [h('h2', null, '唱功 ' + s.score), h('strong.num', null, '+' + s.add + ' 萬'), gauge('音準', s.pitch), gauge('節奏', s.beat)] : [h('h2', null, '唱功'), h('span.mut', null, k === 'wait' ? '和原唱比對中…' : '這次沒收清楚，不加分')])); if (k === 'ok') { bd.replaceWith(bd = board(5)); if (window.Fx) Fx.boom(sk, 'gold'); } };
       let bd = board(5);
       return [head(), h('div.res', { cls: w ? 'good' : '' }, h('b', null, w ? nameOf(w) + ' 唱對了' : '沒有人唱對'), w && h('span.num', null, '+' + V.worth + ' 萬')), sk, title(), boxes(V.q.ans, true),
         bad.length > 0 && h('ul.tries', null, bad.map(([t, i]) => h('li', null, h('b', null, t.name), h('span', null, t.x || '沒唱出來'), host() && !w && t.x && h('button', { onclick: () => { if (eng.award(i)) cast(); } }, '算對')))), bd,
