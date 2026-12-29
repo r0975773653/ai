@@ -1,4 +1,4 @@
-// 規則與資料，純邏輯，可用 node 測。曲子只收著作權已過期的老歌；流行歌不放旋律和歌詞，只放 YouTube 影片編號
+// 停不下手：曲子、拍子和規則，純邏輯，可用 node 測。曲子只收著作權已過期的老歌；流行歌不放旋律和歌詞，只放 YouTube 影片編號
 (function (root) {
   // 簡譜：, 低八度 ' 高八度；_ 半拍 . 一拍半 - 每個多一拍；0 休止。ch 是每小節的和弦根音，a/b 表示小節中間換
   const TUNES = [
@@ -53,8 +53,31 @@
     });
     const first = out[0].b; out.forEach(x => x.b -= first); return { notes: out, beats: b };
   }
-  // 相鄰兩塊不同欄
-  const lane = (last, rnd = Math.random) => last < 0 ? Math.floor(rnd() * 4) : (last + 1 + Math.floor(rnd() * 3)) % 4;
+  // 一場要彈的黑塊，len 是長度（秒）：一塊接一塊鋪滿，節奏用看的就懂。hold 要按住，同時兩塊用在段落開頭。
+  // short：流行歌只彈中間 90 秒。同一個種子算出來每支手機都一樣；相鄰兩塊不同欄。snd 是鋼琴曲要出的聲音
+  const SONGS = [...POP, ...TUNES], BY = new Map(SONGS.map(x => [x.id, x])), SHORT = 90;
+  function track(id, short, seed) {
+    const s = BY.get(id), a = []; let h = 2166136261, from = 0, end, snd = []; for (const c of id + '/' + seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    const rnd = () => { h = Math.imul(h ^ h >>> 15, 2246822519) + 1 | 0; return (h >>> 8) / 16777216; };
+    if (s.v) {
+      from = short ? Math.floor(Math.min(s.d * .25, Math.max(0, s.d - SHORT - 5))) : 0; end = short ? from + SHORT : s.d - 1; const i0 = Math.max(s.x.search(/[13]/), Math.ceil((from + 2 - s.o) / s.p));
+      for (let i = i0; i < s.x.length; i++) { // 16 拍一段：開頭兩塊一起，結尾按住兩拍
+        const t = s.o + s.p * i, k = (i - i0) % 16, c = +s.x[i]; if (t + s.p * 2 > end) break; if (!c) continue;
+        if (k === 14 && s.x[i + 1] > 0) { a.push({ t, len: s.p * 1.9, hold: 1 }); i++; continue; }
+        if (c & 1) a.push({ t, two: k === 0 && i > i0 }); if (c & 2) a.push({ t: t + s.p / 2 });
+      }
+    } else { // 彈兩遍，越彈越快；兩拍以上的長音要按住
+      const { notes, beats } = chart(s), A = s.bpm / 60, C = .16 / beats, time = b => Math.log(1 + C * b) / (A * C);
+      for (const r of [0, 1]) notes.forEach((n, i) => {
+        const b = n.b + r * beats, t = time(b), prev = notes[i - 1], next = notes[i + 1]; snd.push({ t, n: n.n, soft: n.soft }); if (n.soft && prev && !prev.soft && n.b - prev.b === 1) return;
+        if (!n.soft && next && next.soft && next.b - n.b === 1) a.push({ t, len: time(b + 1.9) - t, hold: 1 }); else a.push({ t, two: n.b > 0 && n.b % (s.bar * 4) === 0 });
+      });
+      end = a[a.length - 1].t + 2;
+    }
+    const gaps = a.slice(1).map((x, i) => x.t - a[i].t), gap = Math.min(...gaps), out = []; let l = Math.floor(rnd() * 4);
+    a.forEach((x, i) => { l = (l + 1 + Math.floor(rnd() * 3)) % 4; const o = { t: x.t, len: x.len || Math.min(gaps[i] || gap, .62), l, hold: x.hold }; out.push(o); if (x.two) out.push({ ...o, l: (l + 2) % 4 }); });
+    return { s, from, end, notes: out, snd, gap };
+  }
 
   // 影片時鐘：YouTube 每隔一小段才回報一次秒數，而且只會晚到、不會早到，所以取最近幾秒內最領先的一次
   class Clock {
@@ -72,6 +95,41 @@
 
   // 原唱的黑塊：x 每個字是一拍，1 正拍、2 後半拍、3 兩個都有、0 沒有
   const beatmap = s => { const out = []; [...s.x].forEach((c, i) => { if (c & 1) out.push({ t: s.o + s.p * i }); if (c & 2) out.push({ t: s.o + s.p * (i + .5) }); }); return out; };
-  root.Piano = { TUNES, POP, chart, beatmap, lane, Clock };
+  // 兩支手機對時：來回最快的那次最準。off：主持人的時鐘比這支快幾秒
+  class Peer {
+    constructor() { this.a = []; }
+    pong(sent, host, now) { const r = now - sent; if (r < 0 || r > 5) return; this.a.push([r, host - (sent + now) / 2, now]); this.a = this.a.filter(x => now - x[2] < 90).slice(-40); this.off = this.a.reduce((m, x) => x[0] < m[0] ? x : m)[1]; }
+    ready() { return this.a.length >= 3; }
+  }
+
+  const { Room } = root.Core || require('../party/core.js'), MIN = 1, GRACE = 3500, int = (x, m) => Number.isFinite(x) ? Math.max(0, Math.min(m, Math.round(x))) : 0;
+  class Engine extends Room {
+    constructor(saved, cfg) { super(saved, cfg); if (!saved) this.reset(); }
+    reset() { Object.assign(this.s, { n: 0, song: '', sd: '', live: {}, res: {}, sum: {}, due: 0, used: this.s.used || [] }); }
+    fit(a) { const m = BY.has(this.s.song) ? track(this.s.song, this.s.cfg.short, this.s.sd).notes.length : 0, h = int(a.h, m); return { p: int(a.p, h * 300), h, a: m }; } // p 分數、h 點中幾塊、a 全部幾塊
+    act(p, a) { const s = this.s; if (a.type !== 'res' || s.phase !== 'play') return false; s.res[p.id] = this.fit(a); return true; }
+    cmd(c, arg, now) {
+      const s = this.s, P = s.phase;
+      if (c === 'start') { if (P !== 'lobby' || s.players.length < MIN) return false; this.reset(); return this.to('pick', now); }
+      if (c === 'song' && P === 'pick') {
+        if (!arg) { let left = SONGS.filter(x => !s.used.includes(x.id)); if (!left.length) { s.used = []; left = SONGS; } arg = left[Math.floor(Math.random() * left.length)].id; }
+        if (!BY.has(arg)) return false; Object.assign(s, { song: arg, sd: Math.random().toString(36).slice(2, 8), live: {}, res: {}, due: 0 }); s.used = [...s.used.filter(x => x !== arg), arg]; return this.to('play', now);
+      }
+      if (c === 'live' && P === 'play') { if (this.find(arg.id)) s.live[arg.id] = { p: arg.p, h: arg.h }; return false; } // 還沒彈完就斷線的人，用最後收到的分數
+      if (c === 'over' && P === 'play') { if (!s.due) s.due = now + GRACE; return false; }
+      if (c === 'pick' && (P === 'play' || P === 'score')) return this.to('pick', now);
+      if (c === 'end' && s.n && (P === 'pick' || P === 'score')) return this.over(now);
+      return false;
+    }
+    auto(now) {
+      const s = this.s; if (s.phase !== 'play' || !s.due || now < s.due && s.players.some(p => this.on(p, now) && s.live[p.id] && !s.res[p.id])) return false;
+      for (const id in s.live) if (!s.res[id] && this.find(id)) s.res[id] = this.fit(s.live[id]);
+      for (const id in s.res) { const t = s.sum[id] = s.sum[id] || { p: 0, h: 0, a: 0 }, r = s.res[id]; t.p += r.p; t.h += r.h; t.a += r.a; } s.n++; return this.to('score', now);
+    }
+    rank(o) { return this.s.players.filter(p => o[p.id]).map(p => ({ id: p.id, ...o[p.id], all: (this.s.sum[p.id] || { p: 0 }).p })).sort((a, b) => b.p - a.p); }
+    over(now) { const R = this.rank(this.s.sum); return this.finish('piano', R.map(x => ({ id: x.id, w: R.length > 1 ? (x.p === R[0].p ? 1 : 0) : null, k: '' })), { p: R.map(x => x.p) }, now); }
+    pub() { const s = this.s, P = s.phase, o = { n: s.n, song: s.song, sd: s.sd }; if (P === 'pick') o.used = s.used; if (P === 'score') o.rank = this.rank(s.res); if (P === 'end') o.rank = this.rank(s.sum); return o; }
+  }
+  root.Piano = { TUNES, POP, BY, MIN, chart, beatmap, track, Clock, Peer, Engine };
   if (typeof module !== 'undefined') module.exports = root.Piano;
 })(typeof window === 'undefined' ? globalThis : window);

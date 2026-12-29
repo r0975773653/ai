@@ -28,7 +28,7 @@ window.Sound = (function () {
     on, prepare(list) { list.forEach(tone); },
     // 排在 at 這個時間出聲；回傳 cut()：馬上收掉（漏點、離開）
     play(n, vol, at) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tone(n); g.gain.value = vol; s.connect(g).connect(main); s.start(at || 0); return () => { try { g.gain.setTargetAtTime(0, ctx.currentTime, .03); s.stop(Math.max(ctx.currentTime, at || 0) + .2); } catch (e) {} }; },
-    get now() { return ctx.currentTime; },
+    get ok() { return !!ctx && ctx.state === 'running'; }, get now() { return ctx.currentTime; },
     bad() { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + .35); g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + .4); o.connect(g).connect(main); o.start(t); o.stop(t + .42); },
     get lag() { return ctx.outputLatency || (ctx.baseLatency || 0) + .015; } // 排好的時間到耳朵聽到，差幾秒
   };
