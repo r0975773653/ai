@@ -3,7 +3,7 @@
   const $ = document.getElementById('app'), bar = document.getElementById('net'), { clean, cleanPlay } = Core;
   // min：至少幾人，要和各遊戲 game.js 的 MIN 一樣；bots：可以加電腦玩家；own：自己開房、不能跟著換的遊戲
   const GAMES = { undercover: { t: '誰是臥底', min: 3, bots: 1 }, werewolf: { t: '狼人殺', min: 6, bots: 1 }, banquet: { t: '辦桌有內鬼', sub: '阿瓦隆', min: 5, bots: 1 }, bluff: { t: '講得跟真的一樣', sub: '瞎掰王', min: 5, bots: 1 }, taboo: { t: '你剛剛說了', sub: '害你在心口難開', min: 3 },
-    year: { t: '這首哪一年', sub: '金曲猜歌王', min: 2 }, stare: { t: '定力大考驗', min: 2 },
+    year: { t: '這首哪一年', sub: '金曲猜歌王', min: 2 }, piano: { t: '停不下手', sub: '鋼琴塊', min: 1 }, stare: { t: '定力大考驗', min: 2 },
     quiz: { t: '算你厲害', sub: 'Kahoot', min: 2, own: 1 }, song: { t: '百萬大歌星', min: 2, own: 1 } };
   const HALL = 'hall';
   const place = (g, code) => '../' + (g === HALL ? 'play' : g) + '/#' + code, known = g => g === HALL || !!GAMES[g] && !GAMES[g].own;
@@ -82,6 +82,7 @@
     const chunk = (a, n) => a.length ? [a.slice(0, n), ...chunk(a.slice(n), n)] : [];
     async function toHost(m) {
       if (m.pic) return pics && pics.toHost(m);
+      if (m.rt) return m.game === G.id && G.rt && G.rt(m.rt, C);
       if (m.pl) return Plays.add(m.pl);
       if (m.ask) { // 剛進房：互相補齊戰績
         const mine = Plays.all(), has = new Set(Array.isArray(m.has) ? m.has : []), ids = new Set(mine.map(g => g.id));
@@ -95,6 +96,7 @@
     }
     async function toPlayer(m) {
       if (m.pic) return pics && pics.toPlayer(m);
+      if (m.rt) return m.game === G.id && G.rt && G.rt(m.rt, C);
       if (m.to) {
         if (m.to !== dev) return;
         if (m.need) synced = true, chunk(Plays.all().filter(g => m.need.includes(g.id)), 40).forEach(pl => net.send({ pl }));
@@ -206,6 +208,7 @@
         ok() { if (!val()) { nm.focus(); return false; } name = val(); save('name', name); return true; } };
     }
     const C = { // 給各遊戲用的工具
+      rt: o => { if (net && !gone) net.send({ rt: o, game: G.id }); }, // 不存檔、掉了也沒關係的即時訊息：玩家送給主持人，主持人送給全場；由 Party.run 的 rt(內容, C) 收
       h, act, cmd, seg, load, save, pics, redraw: () => draw(), get V() { return V; }, get X() { return X; }, get me() { return me(); }, get host() { return host(); }, get playing() { return playing(); },
       name: id => (V.players.find(p => p.id === id) || {}).name || '？',
       pend: type => { const a = [...acts].reverse().find(a => a.a.type === type && (a.t == null || a.t === V.t)); return a ? a.a : null; }, // 已按下、還沒被主持人收到的動作
