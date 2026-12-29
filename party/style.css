@@ -44,6 +44,8 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:8px;font-wei
 .tb{height:10px;border-radius:9px;background:var(--p2);overflow:hidden}.tb i{display:block;height:100%;background:var(--y);transform-origin:left;border-radius:9px}
 .res{border-radius:22px;padding:18px 20px;background:var(--p);display:flex;justify-content:space-between;align-items:center;gap:12px;animation:pop .35s cubic-bezier(.2,1.5,.5,1)}
 .res b{font-size:30px;line-height:1.15}.res .num{font-size:34px;font-weight:900;white-space:nowrap}.res.good{background:var(--o2);color:var(--dk)}.res.good .mut{color:var(--dk)}
+/* 電腦說的話 */
+.say{display:grid;gap:8px}.say li{background:var(--p);border-radius:4px 18px 18px;padding:10px 14px}.say b{display:block;font-size:15px;color:var(--o3)}.say span{overflow-wrap:anywhere}
 /* 換行盡量斷在名字之間 */
 h1,.win .nm,.res b,.who dd,.ppls,.tal span,.who span{word-break:keep-all;overflow-wrap:anywhere}h1{text-wrap:balance}
 @keyframes pop{from{transform:scale(.9);opacity:0}}

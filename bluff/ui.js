@@ -72,8 +72,11 @@
   Party.run({
     id: 'bluff', title: '講得跟真的一樣', logo: ['講得跟', '真的一樣'], sub: '瞎掰王', Engine, cfg: {},
     ready: p => p.ok,
-    start: V => V.players.length < MIN ? [false, `至少要 ${MIN} 人`] : !V.nq ? [false, '等一個人出題'] : [true, `開始，有 ${V.nq} 題`],
-    lobby: C => ({ key: '', build() { const d = desk(C); return { body: [d.el], patch: d.up }; } }),
+    start: V => V.players.length < MIN ? [false, `至少要 ${MIN} 人`] : !V.nq ? [false, '等一個人出題'] : [true, V.players.some(p => p.bot) ? '開始' : `開始，有 ${V.nq} 題`],
+    lobby: C => ({ key: '', build() {
+      const d = desk(C), note = C.h('p.mut'); // 有電腦時由電腦出題；真人不到 4 位，出的題留到下次
+      return { body: [d.el, note], patch() { d.up(); const V = C.V, men = V.players.filter(p => !p.bot).length; note.hidden = men === V.players.length || men >= 4 || !V.own; note.textContent = '真人滿 4 位才會用到大家出的題，這場先由電腦出題'; } };
+    } }),
     screens: {
       see: C => ({ key: C.V.t, build() {
         const { h } = C, V = C.V, me = onStage(C), st = h('p.st', { role: 'status' }); let seen = 0;
@@ -83,18 +86,18 @@
           C.host && h('div.ct', null, sure(C, 'lnk', '不等了，直接開始', '確定直接開始？', 'talk')), skip(C)], bar: [C.host && stop(C), me && ok], patch: up };
       } }),
       talk: C => ({ key: C.V.r, build() {
-        const { h } = C, now = h('div.now'), ol = h('ol.ord'), mine = () => !!C.me && C.V.on[C.V.i] === C.me.id, bt = h('button.btn', { onclick: () => mine() ? C.act({ type: 'said' }) : C.cmd('step') }); let sig = '', T = 0;
+        const { h } = C, chat = C.chat(), now = h('div.now'), ol = h('ol.ord'), mine = () => !!C.me && C.V.on[C.V.i] === C.me.id, bt = h('button.btn', { onclick: () => mine() ? C.act({ type: 'said' }) : C.cmd('step') }); let sig = '', T = 0;
         const bar = h('i'), clock = h('div.tb', null, bar), sec = h('p.st.num'), tick = () => { if (T && !now.isConnected) return clearInterval(T); const n = Math.max(0, SEC - Math.floor((performance.now() - C.V.t0) / 1000)); sec.textContent = n ? n + ' 秒' : '時間到'; bar.style.transform = `scaleX(${n / SEC})`; clock.classList.toggle('late', n <= 10); };
         T = setInterval(tick, 500);
-        return { body: [entry(C), now, h('div', null, clock, sec), card(C), ol, skip(C)], bar: C.host || onStage(C) ? [C.host && stop(C), bt] : null,
+        return { body: [entry(C), now, h('div', null, clock, sec), card(C), ol, chat.el, skip(C)], bar: C.host || onStage(C) ? [C.host && stop(C), bt] : null,
           patch() {
-            tick(); const V = C.V, me = mine(), k = V.t + ':' + me; bt.hidden = !me && !C.host; if (bt.parentNode && !C.host) bt.parentNode.hidden = bt.hidden; bt.disabled = !!C.pend('said'); bt.textContent = me ? '說完了' : '下一位';
+            tick(); chat.up(); const V = C.V, me = mine(), k = V.t + ':' + me; bt.hidden = !me && !C.host; if (bt.parentNode && !C.host) bt.parentNode.hidden = bt.hidden; bt.disabled = !!C.pend('said'); bt.textContent = me ? '說完了' : '下一位';
             if (k === sig) return; sig = k; now.className = 'now' + (me ? ' me' : ''); now.replaceChildren(h('p', null, me ? '換你解釋' : '正在解釋'), h('b', null, C.name(V.on[V.i])));
             ol.replaceChildren(...V.on.map((x, i) => h('li', { cls: i < V.i ? 'past' : i === V.i ? 'cur' : '' }, C.name(x)))); } };
       } }),
       vote: C => ({ key: C.V.t, build() {
-        const { h } = C, can = !!C.me && C.V.vote.v.includes(C.me.id), b = C.ballot({ verb: '相信', vote: () => C.V.vote, mine: () => (C.pend('vote') || {}).to || (C.X && C.X.vote) || '', onVote: to => C.act({ type: 'vote', to }), force: () => C.cmd('open') });
-        return { ...b, body: [entry(C), h('h1', null, onStage(C) ? '大家在問你們' : '誰說的是真的？'), ...b.body, card(C), C.me && !can && !onStage(C) && !author(C) && h('p.st', null, '下一題加入'), C.host && h('div.ct', null, sure(C, 'lnk', '跳過這題', '確定跳過？', 'skip'), sure(C, 'lnk', '結束', '確定結束？', 'stop'))] };
+        const { h } = C, chat = C.chat(), can = !!C.me && C.V.vote.v.includes(C.me.id), b = C.ballot({ verb: '相信', vote: () => C.V.vote, mine: () => (C.pend('vote') || {}).to || (C.X && C.X.vote) || '', onVote: to => C.act({ type: 'vote', to }), force: () => C.cmd('open') });
+        return { ...b, body: [entry(C), h('h1', null, onStage(C) ? '大家在問你們' : '誰說的是真的？'), ...b.body, chat.el, card(C), C.me && !can && !onStage(C) && !author(C) && h('p.st', null, '下一題加入'), C.host && h('div.ct', null, sure(C, 'lnk', '跳過這題', '確定跳過？', 'skip'), sure(C, 'lnk', '結束', '確定結束？', 'stop'))], patch() { b.patch(); chat.up(); } };
       } }),
       res: C => ({ key: C.V.t, build() {
         let armed = 0; const { h } = C, V = C.V, r = V.res, d = C.me ? desk(C, true) : null, g = C.me ? r.gain[C.me.id] : null, end = h('button.btn', { onclick: () => { if (!armed && C.V.nq && !C.V.all) { armed = 1; end.textContent = '確定結束？'; setTimeout(() => { armed = 0; end.textContent = '看結果'; }, 2500); } else C.cmd('stop'); } }, '看結果'), next = h('button.btn', { onclick: () => C.cmd('next') });

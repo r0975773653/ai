@@ -1,6 +1,7 @@
 // 辦桌有內鬼：規則。五道菜，每道派幾個人進廚房，內鬼偷偷加料；三道成功後，內鬼還能猜出老饕翻盤
 (function (root) {
   const { Room, shuffle } = root.Core || require('../party/core.js');
+  const Bot = root.BanquetBot || require('./bot.js');
   const MIN = 5, AWAY = 40000; // AWAY：離線的人等這麼久就跳過
   // 每種人數的配置：b 內鬼、sz 每道菜幾個人、f 幾份加料才會毀、tries 每道菜最多提名幾次（最後一次不用投票）
   // 11 人以上用機器人模擬過，好人上滿三道菜的機會和 10 人以下的範圍相近
@@ -18,8 +19,9 @@
   const shots = n => n >= 15 ? 2 : 1; // 最後可以猜幾個人
 
   class Engine extends Room {
+    static bots = true;
     constructor(saved, cfg) { super(saved, cfg); if (!saved) this.reset(); }
-    reset() { Object.assign(this.s, { ro: {}, pl: [], ord: [], ci: 0, r: 0, try: 1, sel: [], team: [], b: {}, res: [], log: [], gun: '', hit: [], win: '' }); }
+    reset() { Object.assign(this.s, { ro: {}, pl: [], ord: [], ci: 0, r: 0, try: 1, sel: [], team: [], b: {}, res: [], log: [], gun: '', hit: [], win: '', spoke: 0, spk: 0 }); }
     conf() { return setup(this.s.pl.length); }
     cap() { return this.s.ord[this.s.ci % this.s.ord.length]; }
     bad() { return this.s.pl.filter(x => isBad(this.s.ro[x])); }
@@ -55,8 +57,29 @@
       if (c === 'next' && s.phase === 'dish') return this.next(now);
       return false;
     }
+    /* 電腦玩家，想法在 bot.js */
+    wait(p) { const s = this.s, w = this.waits(); return w.includes(p.id) && s.b[p.id] == null ? { role: 1000, vote: 3000, cook: 2500 }[s.phase] + Math.random() * 5000 : null; }
+    move(p) {
+      const ph = this.s.phase; if (ph === 'role') return { type: 'ready' };
+      return ph === 'vote' ? { type: 'vote', yes: Bot.vote(this, p.id) } : { type: 'cook', salt: Bot.salt(this, p.id) };
+    }
+    choose(now) { // 輪到電腦選人：先說選誰，說完才送出
+      const s = this.s, id = this.picker().by, names = a => a.map(x => x === id ? '我自己' : this.name(x)).join('、');
+      if (s.spoke === s.t && s.sel.length) return now >= s.quiet && this.act(this.find(id), { type: 'pick', to: s.sel }, now);
+      if (now - s.at < 3500) return false; s.spoke = s.t; if (s.phase === 'pick') this.hush();
+      s.sel = s.phase === 'pick' ? Bot.team(this, id) : Bot.guess(this);
+      return s.phase === 'pick' ? this.speak(id, `我選${names(s.sel)}。`, [s.r ? '看前面的結果，這組比較放心。' : '第一道菜，先試試看。', '覺得不行就投反對。', '有意見現在說。'], now) : this.speak(id, `我猜老饕是${names(s.sel)}。`, ['他投票投得太準了。', '同伴覺得呢？'], now);
+    }
+    chat(now) { // 上菜後，最多兩位電腦說懷疑誰
+      const s = this.s; if (s.spk >= 2 || now < s.quiet || now - s.at < 4000 || this.lead()) return false;
+      const a = shuffle(this.bots().map(p => p.id).filter(x => s.pl.includes(x) && !s.said.some(m => m.id === x)))[0]; if (!a) return false;
+      s.spk++; const x = this.name(Bot.doubt(this, a)), d = s.res[s.res.length - 1];
+      return this.speak(a, d.salt ? `有人加料，我懷疑${x}。` : `這道菜沒事，但我還是會注意${x}。`, ['大家記得看誰投了贊成。', '我自己是好人。', '下一道菜選人要小心。'], now);
+    }
     auto(now) {
-      const s = this.s, k = this.picker(), here = id => now - s.at < AWAY || this.on(this.find(id), now);
+      const s = this.s; if (s.phase === 'dish') return this.chat(now);
+      if (this.picker() && this.bot(this.picker().by)) return this.choose(now);
+      const k = this.picker(), here = id => now - s.at < AWAY || this.on(this.find(id), now);
       if (k) return here(k.by) ? false : this.pass(now);
       const w = this.waits(); return w.length && w.every(x => s.b[x] != null || !here(x)) ? this.close(now) : false;
     }
@@ -75,7 +98,7 @@
     }
 
     start(now) {
-      const s = this.s; if (s.phase !== 'lobby' || s.players.length < MIN) return false;
+      const s = this.s; if (s.phase !== 'lobby' || s.players.length < MIN) return false; this.hush();
       s.pl = s.players.map(p => p.id); s.ord = shuffle([...s.pl]); const d = shuffle(deck(s.pl.length)); s.pl.forEach((x, i) => s.ro[x] = d[i]);
       s.b = {}; return this.to('role', now);
     }
@@ -93,7 +116,7 @@
     }
     serve(now) {
       const s = this.s, salt = s.team.filter(x => s.b[x] === 1).length;
-      s.res.push({ team: s.team, cap: this.cap(), salt, bad: salt >= this.conf().f[s.r] ? 1 : 0 }); return this.to('dish', now);
+      s.res.push({ team: s.team, cap: this.cap(), salt, bad: salt >= this.conf().f[s.r] ? 1 : 0 }); s.spk = 0; this.hush(); return this.to('dish', now);
     }
     lead() { const bad = this.s.res.filter(x => x.bad).length; return bad >= 3 ? 'bad' : this.s.res.length - bad >= 3 ? 'good' : ''; }
     next(now) {

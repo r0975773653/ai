@@ -1,8 +1,8 @@
 // 共用畫面與流程：首頁、開房、取名字、大廳、連線。各遊戲用 Party.run({...}) 接上，寫法見 README.md
 (function () {
   const $ = document.getElementById('app'), bar = document.getElementById('net'), { clean, cleanPlay } = Core;
-  // min：至少幾人，要和各遊戲 game.js 的 MIN 一樣；own：自己開房、不能跟著換的遊戲
-  const GAMES = { undercover: { t: '誰是臥底', min: 3 }, werewolf: { t: '狼人殺', min: 6 }, banquet: { t: '辦桌有內鬼', sub: '阿瓦隆', min: 5 }, bluff: { t: '講得跟真的一樣', sub: '瞎掰王', min: 5 }, taboo: { t: '你剛剛說了', sub: '害你在心口難開', min: 3 },
+  // min：至少幾人，要和各遊戲 game.js 的 MIN 一樣；bots：可以加電腦玩家；own：自己開房、不能跟著換的遊戲
+  const GAMES = { undercover: { t: '誰是臥底', min: 3, bots: 1 }, werewolf: { t: '狼人殺', min: 6, bots: 1 }, banquet: { t: '辦桌有內鬼', sub: '阿瓦隆', min: 5, bots: 1 }, bluff: { t: '講得跟真的一樣', sub: '瞎掰王', min: 5, bots: 1 }, taboo: { t: '你剛剛說了', sub: '害你在心口難開', min: 3 },
     stare: { t: '定力大考驗', min: 2 },
     quiz: { t: '算你厲害', sub: 'Kahoot', min: 2, own: 1 }, song: { t: '百萬大歌星', min: 2, own: 1 } };
   const HALL = 'hall';
@@ -24,6 +24,17 @@
     }
   };
 
+  // 瀏覽器內建的中文語音。iPhone 要先碰過畫面才准出聲，所以主持人第一次點擊時先念一句沒聲音的
+  const Voice = {
+    ready: 0,
+    wake() { if (this.ready || !window.speechSynthesis) return; this.ready = 1; try { const u = new SpeechSynthesisUtterance('。'); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} },
+    say(text, id) { // 每位電腦的音高、快慢不同，聽得出換人
+      if (!window.speechSynthesis) return; const n = +String(id).replace(/\D/g, '') || 0;
+      try { const u = this.u = new SpeechSynthesisUtterance(text), v = speechSynthesis.getVoices().filter(x => /zh[-_](TW|Hant)/i.test(x.lang)); u.lang = 'zh-TW'; if (v.length) u.voice = v[n % v.length]; u.pitch = [1, 1.35, .7, 1.15, .85][n % 5]; u.rate = [1, 1.05, .95][n % 3]; speechSynthesis.speak(u); } catch (e) {}
+    },
+    stop() { try { speechSynthesis.cancel(); } catch (e) {} }
+  };
+
   function run(G) {
     let dev = load('id'); if (!dev) save('id', dev = [...crypto.getRandomValues(new Uint8Array(10))].map(b => (b % 36).toString(36)).join(''));
     const HK = 'party-host', RK = 'party-room'; // 所有遊戲共用一間房，換遊戲時才接得起來
@@ -39,9 +50,17 @@
     /* ---------- 連線 ---------- */
     function apply(v, x) {
       V = v; X = x; lastAt = Date.now(); V.t0 = performance.now() - v.el;
+      if (voice.t !== v.g + '.' + v.t) { voice.t = v.g + '.' + v.t; if (voice.on) Voice.stop(); voice.on = 0; }
       const p = me(); if (p) acts = acts.filter(a => a.k > p.ack);
       if (v.play && v.play.id !== savedPlay) { savedPlay = v.play.id; Plays.add([v.play]); }
-      draw();
+      draw(); talk();
+    }
+    // 電腦說的話只由主持人的裝置念，免得好幾支手機同時出聲
+    const voice = { k: -1, t: '', on: 0 };
+    function talk() {
+      const a = V.said || [], top = a.length ? a[a.length - 1].k : 0; if (voice.k < 0 || top < voice.k) voice.k = V.el < 1500 && a.length ? top - 1 : top;
+      if (host()) for (const m of a) if (m.k > voice.k) { voice.on = 1; const n = (V.players.find(p => p.id === m.id) || {}).name || ''; Voice.say(`我是${n.replace('電腦', '')}。${m.x}`, m.id); }
+      voice.k = Math.max(voice.k, top);
     }
     let castT = 0; const boxes = {};
     async function box(p) { // 內容沒變就沿用上次加密的結果
@@ -106,7 +125,7 @@
       net = await Net(HALL, code, host() ? 'host' : 'player', m => { if (m) (host() ? toHost : toPlayer)(m); }, n => { const up = !links && n; links = n; if (up) host() ? cast() : sync(); });
       sync(); awake();
     }
-    setInterval(() => { if (eng && eng.auto(Date.now())) cast(); }, 300);
+    setInterval(() => { if (eng && eng.tick(Date.now())) cast(); }, 300);
     setInterval(() => { if (eng) cast(); }, 3000);
     let beat = 0;
     setInterval(() => { if (code && (acts.length || !me() || (!eng && !synced) || ++beat % 5 === 0)) sync(); status(); }, 1000);
@@ -119,6 +138,7 @@
       bar.hidden = !t; if (bar.textContent !== t) bar.textContent = t;
     }
     async function awake() { try { wl = await navigator.wakeLock.request('screen'); } catch (e) {} }
+    document.addEventListener('click', () => { if (host()) Voice.wake(); });
     document.addEventListener('pointerdown', () => { if (code && (!wl || wl.released)) awake(); }); // 換頁後有些手機要碰一下才准保持亮著
     addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && code) { awake(); host() ? cast() : sync(); } });
@@ -144,7 +164,7 @@
     }
     const keep = () => save(RK, { code, in: joined, at: Date.now() });
     async function leave() { gone = true; if (net) net.close(); if (eng && pics) await pics.sweep([], 0); if (eng) localStorage.removeItem('hnct-' + HK); localStorage.removeItem('hnct-' + RK); Back.home(); }
-    function pause() { if (eng) cast(); gone = true; if (net) net.close(); net = null; unhold(); Back.home(); } // 先離開，房間和位子都留著，主畫面可以回來
+    function pause() { Voice.stop(); if (eng) cast(); gone = true; if (net) net.close(); net = null; unhold(); Back.home(); } // 先離開，房間和位子都留著，主畫面可以回來
 
     /* ---------- 返回：主持人帶全場回主畫面，玩家只離開自己 ---------- */
     function rejoin() { joined = true; go('wait'); sync(); }
@@ -191,6 +211,8 @@
       pend: type => { const a = [...acts].reverse().find(a => a.a.type === type && (a.t == null || a.t === V.t)); return a ? a.a : null; }, // 已按下、還沒被主持人收到的動作
       stop() { let armed = 0; const b = h('button.btn.b2', { onclick: () => { if (!armed) { armed = 1; b.textContent = '確定結束？'; setTimeout(() => { armed = 0; b.textContent = '結束'; }, 2500); } else { eng.again(Date.now()); cast(); } } }, '結束'); return b; },
       endBar: () => host() ? [h('button.btn.b2', { onclick: () => nav('games') }, '換遊戲'), h('button.btn', { onclick: () => { eng.again(Date.now()); cast(); } }, '再玩一場')] : null,
+      // 電腦說過的話。回傳 { el, up }
+      chat() { const el = h('ul.say'); let k = ''; return { el, up() { const a = V.said || [], n = a.map(m => m.k).join(); el.hidden = !a.length; if (n === k) return; k = n; el.replaceChildren(...[...a].reverse().map(m => h('li', null, h('b', null, C.name(m.id)), h('span', null, m.x)))); } }; },
       // 按住才顯示，避免被旁邊的人看到。content() 回傳要顯示的內容，onSeen 在第一次放開時呼叫
       peek(label, content, onSeen) {
         const face = h('span', null, label), b = h('button.peek', { type: 'button' }, face); let on = 0;
@@ -232,7 +254,7 @@
       const r = Back.room(), l = G.id === HALL && Back.last(), t = l && GAMES[l.game];
       return [r && h('button.btn', { onclick: () => { if (r.host) return hostRoom(load(HK)); code = r.code; joinRoom(); } }, (r.host ? '繼續主持 ' : '回到房間 ') + r.code), t && t.own && h('button.btn', { cls: r ? 'b2' : '', onclick: () => location.replace(place(l.game, l.code)) }, `回到「${t.t}」`)].filter(Boolean);
     };
-    const face = (k, g, moved) => [h('img', { src: '../' + k + '/hero.webp', alt: '' }), h('b', null, g.t), h('small', null, g.own && moved ? '要重新掃碼' : [g.sub, g.sub && h('br'), g.min + ' 人以上'])];
+    const face = (k, g, moved) => [h('img', { src: '../' + k + '/hero.webp', alt: '' }), h('b', null, g.t), h('small', null, g.own && moved ? '要重新掃碼' : [g.sub, g.sub && h('br'), g.min + ' 人以上', g.bots && [h('br'), '可加電腦']])];
     const tiles = () => h('ul.games', null, Object.entries(GAMES).filter(([k]) => k !== G.id).map(([k, g]) => h('li', null, g.own ? h('a', { href: '../' + k + '/' }, face(k, g, 1)) : h('button', { type: 'button', onclick: () => change(k) }, face(k, g, 1)))));
     function menu() { // 總入口：先選遊戲，點一款才開房
       show('home', () => { const m = msg; msg = '';
@@ -284,12 +306,14 @@
       const g = G.lobby ? G.lobby(C) : { key: '', build: () => ({ body: [] }) };
       show(['lobby', V.g, g.key, joined].join(), () => {
         const r = g.build(), ul = h('ul.ppl'), hd = h('p.hd'), bt = G.start ? h('button.btn', { onclick: () => cmd('start') }) : null, sb = h('button.btn.b2', { onclick: () => share(sb) }, '分享邀請連結'); let sig = '';
+        const can = host() && G.Engine.bots, lack = () => (G.least ? G.least(V.cfg) : GAMES[G.id].min) - V.players.length, more = can && h('button.btn.b2', { onclick: () => { let n = Math.max(1, lack()); while (n-- && eng.addBot()); cast(); } });
+        const sec = can && seg('電腦每次講', [[5, '5 秒'], [10, '10 秒'], [15, '15 秒']], () => V.sec, v => { eng.s.sec = v; cast(); });
         return { patch() {
-          const ps = V.players; if (r.patch) r.patch(); hd.textContent = ps.length ? ps.length + ' 人加入' : '等朋友加入…';
-          const k = ps.map(p => p.id + p.on + p.name + (G.ready ? G.ready(p) : '')).join(); if (k !== sig) { sig = k; ul.replaceChildren(...ps.map(p => h('li', { cls: (!G.ready || G.ready(p) ? 'rd' : '') + (G.ready ? ' tk' : '') + (p.on ? '' : ' off') }, p.name + (me() === p ? '（你）' : ''), host() && me() !== p && h('button', { 'aria-label': '移除' + p.name, onclick: () => { eng.kick(p.id); cast(); } }, '×')))); }
+          const ps = V.players, ok1 = p => p.bot || !G.ready || G.ready(p); if (r.patch) r.patch(); const nb = ps.filter(p => p.bot).length; hd.textContent = ps.length ? ps.length + ' 人加入' + (nb ? `，含 ${nb} 位電腦` : '') : '等朋友加入…'; if (can) { const n = lack(); more.textContent = n > 1 ? `加 ${n} 位電腦，湊滿 ${n + ps.length} 人` : '加 1 位電腦'; sec.hidden = !nb; }
+          const k = ps.map(p => p.id + p.on + p.name + (G.ready ? ok1(p) : '')).join(); if (k !== sig) { sig = k; ul.replaceChildren(...ps.map(p => h('li', { cls: (ok1(p) ? 'rd' : '') + (G.ready ? ' tk' : '') + (p.on ? '' : ' off') }, p.name + (me() === p ? '（你）' : ''), host() && me() !== p && h('button', { 'aria-label': '移除' + p.name, onclick: () => { eng.kick(p.id); cast(); } }, '×')))); }
           if (!G.start) return; const [ok, t] = G.start(V); bt.disabled = !ok; bt.textContent = t;
         }, body: [host() && h('section.join', null, qr(), h('div', null, h('p', null, '房號'), h('div.rc.num', null, code.slice(0, 3) + ' ' + code.slice(3)), !playing() && h('p', null, location.host + location.pathname))),
-          playing() && host() && sb, !host() && h('p.mut', null, '房號 ' + code), playing() && r.body, host() && G.id === HALL && tiles(), host() && G.options && h('div', { onclick: () => cast() }, G.options(C, eng.s.cfg)), h('section.qf', null, hd, ul),
+          playing() && host() && sb, !host() && h('p.mut', null, '房號 ' + code), playing() && r.body, host() && G.id === HALL && tiles(), host() && G.options && h('div', { onclick: () => cast() }, G.options(C, eng.s.cfg)), h('section.qf', null, hd, ul, more), sec,
           playing() && h('div.ct', null, h('button.lnk', { onclick: () => { joined = false; go('name'); } }, '改名字'))], bar: host() && G.start && [h('button.btn.b2', { onclick: () => nav('games') }, '換遊戲'), bt] };
       });
     }
