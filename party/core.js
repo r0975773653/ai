@@ -27,6 +27,7 @@
     recv(m, now) {
       const s = this.s;
       if (!m || typeof m.dev !== 'string' || !/^[a-z0-9]{6,20}$/.test(m.dev) || s.kicked.includes(m.dev)) return false;
+      // role：認人用，現在和名字一樣（以前分成角色和暱稱）
       const role = clean(m.role, 10), want = clean(m.name, 10) || role; if (!role) return false;
       let p = s.players.find(x => x.dev === m.dev), ch = false;
       if (!p) {
@@ -42,7 +43,7 @@
       if (!this.on(p, now)) ch = true;
       p.seen = now;
       if (typeof m.pk === 'string' && m.pk.length < 200 && m.pk !== p.pk) { p.pk = m.pk; ch = true; }
-      if (s.phase === 'lobby') { // 開始前可以換暱稱或角色
+      if (s.phase === 'lobby') { // 開始前可以改名字
         if (role !== p.role && !s.players.some(x => x.role === role)) { p.role = role; ch = true; }
         if (want !== p.want) { p.want = want; p.name = this.nick(want, p); ch = true; }
       }
@@ -92,7 +93,7 @@
     const ps = g.ps.map(p => ({ r: clean(p && p.r, 10), n: clean(p && p.n, 10), w: p && (p.w === 1 || p.w === 0) ? p.w : null, k: clean(p && p.k, 10) }));
     return ps.some(p => !p.r) || JSON.stringify(g.x || null).length > 4000 ? null : { id: g.id, at: g.at, game: g.game, ps, x: g.x || null };
   }
-  // 整理成 [{ r, n, w, games: { 遊戲: { n, w, ks: { 陣營: { n, w } } } } }]，w 是贏的場數；quiz 是「算你厲害」的角色績效
+  // 整理成 [{ r, n, w, games: { 遊戲: { n, w, ks: { 陣營: { n, w } } } } }]，w 是贏的場數；quiz 是「算你厲害」的績效。目前沒有畫面用到
   function tally(plays, quiz) {
     const m = new Map(), at = r => { if (!m.has(r)) m.set(r, { r, n: 0, w: 0, games: {} }); return m.get(r); };
     for (const q of quiz || []) if (q && q.r) { const x = at(q.r); x.n += q.g; x.w += q.win; x.games.quiz = { n: q.g, w: q.win, ks: {} }; }

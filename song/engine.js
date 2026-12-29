@@ -59,7 +59,7 @@
       if (!p) {
         if (!role) return false;
         const same = s.players.find(x => x.role === role);
-        if (same && this.on(same, now)) return false; // 這個角色已經在場上
+        if (same && this.on(same, now)) return false; // 這個名字已經在場上
         if (same) { this.rekey(same, m.id); p = same; } // 換裝置回來，接續原本的分數
         else { if (s.players.length >= MAX) return false; p = { id: m.id, role, want, name: this.nick(want), score: 0, right: 0, n: 0, seen: now }; s.players.push(p); }
         ch = true;

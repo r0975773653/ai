@@ -6,7 +6,7 @@
 - `net.js`：連線。`secret(p)` 的內容與玩家的動作只有主持人和該玩家解得開；`pub()`、`each()` 所有人都看得到。
 - `app.js`：`Party.run({ id, title, logo, sub, Engine, cfg, options, ready, start, lobby, screens })`。
   - `screens[階段](C)` 回傳 `{ key, build }`，`build()` 回傳 `{ body, bar, patch }`；key 不變時只呼叫 `patch`。
-  - `C`：`V` 公開內容、`X` 我的祕密、`me`、`host`、`playing`、`act(動作, 不限階段)`、`cmd`、`pend(type)`、`name(id)`、`peek`（按住才看得到）、`ballot`（投票）、`stop`、`endBar`、`endLinks`。
+  - `C`：`V` 公開內容、`X` 我的祕密、`me`、`host`、`playing`、`act(動作, 不限階段)`、`cmd`、`pend(type)`、`name(id)`、`peek`（按住才看得到）、`ballot`（投票）、`stop`、`endBar`。
 - `Core.pack`／`unpack`：換遊戲時打包房間。所有遊戲共用同一間房（同一個頻道、同一份存檔），主持人換頁後其他手機自動跟上。
 - `../play/`：總入口。沒進房時是選遊戲的主畫面；在房間裡是等主持人選下一款的大廳。
 - `back.js`、`back.css`：左上角的返回和手機返回鍵，七款共用。主持人返回時帶全場回大廳，玩家只離開自己，房間都留著。

@@ -58,7 +58,7 @@
         const { h } = C, V = C.V, m = C.me, spy = m && V.shown.includes(m.id), inn = m && V.pl.includes(m.id);
         return { body: [h('div.win', null, inn && h('p', null, spy === (V.win === 'spy') ? '你贏了' : '你輸了'), h('div.nm', null, V.win === 'spy' ? '臥底獲勝' : '平民獲勝')),
           h('div.stat', null, h('div', null, h('span', null, '平民的詞'), h('b.wd', null, V.w[0])), h('div.spy', null, h('span', null, '臥底的詞'), h('b.wd', null, V.w[1]))),
-          h('section.qf', null, h('p.hd', null, '臥底'), h('ul.ppl', null, V.shown.map(x => h('li.rd', null, C.name(x))))), V.by && h('p.mut', null, C.name(V.by) + ' 出詞'), C.endLinks()], bar: C.endBar() };
+          h('section.qf', null, h('p.hd', null, '臥底'), h('ul.ppl', null, V.shown.map(x => h('li.rd', null, C.name(x))))), V.by && h('p.mut', null, C.name(V.by) + ' 出詞')], bar: C.endBar() };
       } })
     }
   });

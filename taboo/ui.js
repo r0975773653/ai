@@ -72,8 +72,7 @@
         const { h } = C, R = C.V.rank, any = R.some(x => x.a), top = R.filter(x => x.n === R[0].n), pos = n => R.findIndex(x => x.n === n) + 1, me = C.me && R.find(x => x.id === C.me.id);
         return { body: [h('div.win', null, any && h('p', null, '第一名'), h('div.nm', null, any ? top.map(x => C.name(x.id)).join('、') : '沒有人被抓')),
           me && me.c && h('section.last', null, h('p', null, '你最後' + KIND[me.c.d]), h('b', null, me.c.w)),
-          h('ol.rank', null, R.map(x => h('li', { cls: me === x ? 'me' : '' }, h('span.num', null, pos(x.n)), h('div', null, h('b', null, C.name(x.id)), h('small', null, `抓到 ${x.a}・被抓 ${x.b}`), x.c && me !== x && h('small', null, KIND[x.c.d] + '「' + x.c.w + '」')), h('b.num', null, x.n + ' 分')))),
-          C.endLinks()], bar: C.endBar() };
+          h('ol.rank', null, R.map(x => h('li', { cls: me === x ? 'me' : '' }, h('span.num', null, pos(x.n)), h('div', null, h('b', null, C.name(x.id)), h('small', null, `抓到 ${x.a}・被抓 ${x.b}`), x.c && me !== x && h('small', null, KIND[x.c.d] + '「' + x.c.w + '」')), h('b.num', null, x.n + ' 分'))))], bar: C.endBar() };
       } })
     }
   });
