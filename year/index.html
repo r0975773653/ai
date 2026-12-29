@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>這首哪一年</title><meta name="theme-color" content="#062a2e">
+<meta property="og:title" content="這首哪一年"><meta property="og:description" content="聽歌猜年份，排進你的年代順序。點進來輸入名字就能玩。">
+<link rel="apple-touch-icon" sizes="180x180" href="../party/icon-180.png"><link rel="icon" type="image/png" sizes="512x512" href="../party/icon-512.png">
+<link rel="stylesheet" href="../party/style.css?v=9">
+<link rel="stylesheet" href="../party/hero.css?v=1"><link rel="stylesheet" href="../party/fx.css?v=3"><link rel="stylesheet" href="../party/back.css?v=1">
+<style>
+.hero::before{background-image:url(hero.webp)}.logo b{color:var(--y)}h2{font-size:20px}
+/* 播放器：猜的時候蓋住，公布後打開 */
+#tv{position:relative;z-index:2;max-width:520px;margin:auto;height:0;overflow:hidden;visibility:hidden}#tv iframe,#yt{display:block;border:0;width:100%;height:clamp(200px,56vw,292px)}
+#tv:is(.wait,.hide){visibility:visible;height:76px}#tv.open{visibility:visible;height:clamp(200px,56vw,292px)}#tv:has(#tip:not([hidden])){height:clamp(200px,56vw,292px)}
+#cover{position:absolute;inset:0;background:var(--p2);display:flex;align-items:center;justify-content:center;gap:5px}#cover i{width:6px;height:36px;border-radius:9px;background:var(--y);animation:eq .7s ease-in-out infinite alternate}#cover i:nth-child(2n){animation-duration:.5s;background:var(--o0)}#cover i:nth-child(3n){animation-duration:.9s;background:var(--o2)}@keyframes eq{from{transform:scaleY(.2)}}
+.wait #cover{pointer-events:none}.wait #cover i{animation-play-state:paused}.open #cover{display:none}#tip{font-size:20px;font-weight:800;position:absolute}#cover:has(#tip:not([hidden])) i{opacity:0}
+#tv:not([class=""])~main{min-height:calc(100dvh - 76px);padding-top:16px}
+.top>b{font-size:26px;line-height:1;color:var(--y);font-weight:900}
+/* 我的年代順序：年份之間是可以放的格子 */
+.tl{display:grid;gap:6px}.cd{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;min-height:34px;padding:2px 12px}.cd b{font-size:22px;font-weight:900;color:var(--y);line-height:1.2}.cd span{overflow-wrap:anywhere;line-height:1.3}
+.cd.new{background:var(--o2);color:var(--dk);border-radius:12px;font-weight:800}.cd.new b{color:var(--dk)}
+.sl{min-height:46px;border-radius:14px;border:2px dashed #3c7a80;background:var(--p);font-weight:700;color:var(--mut)}.sl:disabled{opacity:.45}.sl[aria-pressed=true]{background:var(--y);border:2px solid var(--y);color:var(--dk);opacity:1}
+.ops{display:grid;gap:10px}.op1{display:grid;gap:2px;width:100%;min-height:68px;padding:10px 16px;border-radius:18px;background:var(--p2);text-align:left}.op1 b{font-size:21px;line-height:1.25;overflow-wrap:anywhere}.op1 span{color:var(--mut);font-size:16px}.op1:disabled{opacity:.45}.op1[aria-pressed=true]{background:var(--y);color:var(--dk);opacity:1}.op1[aria-pressed=true] span{color:var(--dk)}
+.yr b{overflow-wrap:anywhere}.big{font-size:clamp(46px,14vw,64px);font-weight:900;line-height:1}
+.disc{align-self:center;margin:auto;width:min(52vw,210px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--bg) 0 7%,var(--o0) 8% 30%,#0000 31%),conic-gradient(#0a1a1c,#29474a,#0a1a1c,#29474a,#0a1a1c);animation:spin 2.4s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+.hb .btn.b2.wide{flex:0 1 484px;font-size:18px}.win .nm{font-size:clamp(46px,14vw,76px)}
+.rank li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--p2)}.rank span,.rank small{color:var(--mut)}.rank small{margin-left:8px;font-size:15px}.rank .me{background:var(--p2);border-radius:12px}.rank div b{overflow-wrap:anywhere}
+@media(min-width:860px){#tv:has(~main.tv){max-width:1004px}#tv.open:has(~main.tv),#tv.open:has(~main.tv) iframe{height:min(46vh,480px)}.tv .ops{grid-template-columns:1fr 1fr}.tv .op1{padding:24px}.tv .op1 b{font-size:36px}.tv .op1 span{font-size:24px}.tv .yr b{font-size:52px}.tv .big{font-size:110px}.tv .top>b{font-size:52px}.tv .disc{width:300px}}
+</style></head><body><div id="net" class="net" role="status" hidden></div><div id="tv" class=""><div id="yt"></div><div id="cover" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><p id="tip" hidden>點這裡播放</p></div></div><main id="app"></main>
+<noscript>請開啟 JavaScript。</noscript>
+<script src="../quiz/lib/mqtt.min.js"></script><script src="../quiz/lib/qrcode.js"></script><script src="../party/core.js?v=4"></script><script src="../party/net.js?v=1"></script><script src="../party/live.js?v=2"></script><script src="../party/fx.js?v=4"></script><script src="../party/back.js?v=1"></script><script src="../party/app.js?v=18"></script><script src="../song/songs.js?v=5"></script><script src="years.js?v=1"></script><script src="juke.js?v=1"></script><script src="game.js?v=1"></script><script src="ui.js?v=1"></script></body></html>

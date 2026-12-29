@@ -78,7 +78,7 @@
   /* ---------- 舞台燈光：低解析度、每秒最多 30 格，跟不上就關掉 ---------- */
   const id = location.pathname.split('/').filter(Boolean).pop() || '', rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16) / 255);
   // a、b 兩種燈色；beam 光束、star 星星、bok 燈籠光點、ray 放射光、eq 跳動的音量條、fly 漂浮物的濃度、kind 漂浮物（0 牌、1 金幣、2 星芒、3 爆炸星）
-  const MOOD = { quiz: { a: Y, b: BL }, song: { a: Y, b: '#ff6fa8', beam: 1.25, kind: 1 }, undercover: { a: Y, b: GR }, werewolf: { a: Y, b: BL, kind: 2 }, banquet: { a: '#ff9d3f', b: RED, bok: 1, beam: .6, fly: .4, kind: 2 }, bluff: { a: BL, b: GR, bok: .7 }, taboo: { a: RED, b: BL, kind: 3 }, play: { a: Y, b: BL, kind: 2 } };
+  const MOOD = { quiz: { a: Y, b: BL }, song: { a: Y, b: '#ff6fa8', beam: 1.25, kind: 1 }, year: { a: Y, b: '#ff6fa8', beam: 1.1, kind: 1 }, undercover: { a: Y, b: GR }, werewolf: { a: Y, b: BL, kind: 2 }, banquet: { a: '#ff9d3f', b: RED, bok: 1, beam: .6, fly: .4, kind: 2 }, bluff: { a: BL, b: GR, bok: .7 }, taboo: { a: RED, b: BL, kind: 3 }, play: { a: Y, b: BL, kind: 2 } };
   const base = { a: Y, b: BL, beam: 1, star: 0, bok: 0, ray: 0, eq: 0, fly: 1, kind: 0, ...MOOD[id] }; let want = base, light = null;
   function lights() {
     const c = el('fxl', 'canvas'), gl = c.getContext('webgl', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power' }); if (!gl) return null;
@@ -135,7 +135,7 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
       timers.forEach(clearTimeout); timers = []; if (ob) { ob.disconnect(); ob = null; } if (ph !== 'lobby') names = null;
       m.classList.toggle('fxwin', !!$('.win'));
       const night = document.body.dataset.ph === 'night', win = $('.win'), lost = win && /你輸了/.test(win.textContent);
-      want = win ? { ...base, beam: lost ? .5 : 1, bok: 0, ray: lost ? .35 : 1.25, fly: .5, a: lost ? BL : Y, b: lost ? BL : base.b === BL ? RED : base.b } : night ? { ...base, a: '#7f8cff', b: '#5b6bff', beam: .45, star: 1, fly: 0 } : ph === 'shoot' ? { ...base, a: RED, b: RED } : id === 'song' && /^(play|buzz|sing|me)/.test(ph) ? { ...base, eq: 1, fly: .5 } : $('.hero') ? { ...base, slow: 1 } : base; // 首頁燈光大半被主視覺蓋住，省著畫
+      want = win ? { ...base, beam: lost ? .5 : 1, bok: 0, ray: lost ? .35 : 1.25, fly: .5, a: lost ? BL : Y, b: lost ? BL : base.b === BL ? RED : base.b } : night ? { ...base, a: '#7f8cff', b: '#5b6bff', beam: .45, star: 1, fly: 0 } : ph === 'shoot' ? { ...base, a: RED, b: RED } : (id === 'song' || id === 'year') && /^(play|buzz|sing|me|name)/.test(ph) ? { ...base, eq: 1, fly: .5 } : $('.hero') ? { ...base, slow: 1 } : base; // 首頁燈光大半被主視覺蓋住，省著畫
       if (window.Live) Live.on($('.hero')); idle(m, win && !lost);
       if (from === 'lobby' && /^(see|night|role|talk|play|load)$/.test(ph)) opening();
       const ul = ph === 'lobby' && $('.ppl'); if (ul) people(ul);
