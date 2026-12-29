@@ -3,7 +3,7 @@
   const $ = document.getElementById('app'), bar = document.getElementById('net'), { clean, cleanPlay } = Core;
   // min：至少幾人，要和各遊戲 game.js 的 MIN 一樣；bots：可以加電腦玩家；own：自己開房、不能跟著換的遊戲
   const GAMES = { undercover: { t: '誰是臥底', min: 3, bots: 1 }, werewolf: { t: '狼人殺', min: 6, bots: 1 }, banquet: { t: '辦桌有內鬼', sub: '阿瓦隆', min: 5, bots: 1 }, bluff: { t: '講得跟真的一樣', sub: '瞎掰王', min: 5, bots: 1 }, taboo: { t: '你剛剛說了', sub: '害你在心口難開', min: 3 },
-    stare: { t: '定力大考驗', min: 2 },
+    year: { t: '這首哪一年', sub: '金曲猜歌王', min: 2 }, stare: { t: '定力大考驗', min: 2 },
     quiz: { t: '算你厲害', sub: 'Kahoot', min: 2, own: 1 }, song: { t: '百萬大歌星', min: 2, own: 1 } };
   const HALL = 'hall';
   const place = (g, code) => '../' + (g === HALL ? 'play' : g) + '/#' + code, known = g => g === HALL || !!GAMES[g] && !GAMES[g].own;
