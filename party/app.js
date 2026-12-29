@@ -155,7 +155,7 @@
       if (key !== viewKey) {
         viewKey = key; patch = null; const r = build(), b = (r.bar || []).filter(Boolean);
         $.className = (b.length ? 'bar ' : '') + (V && !playing() ? 'tv' : '');
-        $.replaceChildren(...r.body.flat(3).filter(Boolean), ...(b.length ? [h('div.hb', null, b)] : [])); patch = r.patch || null; scrollTo(0, 0);
+        $.replaceChildren(...r.body.flat(3).filter(Boolean), ...(b.length ? [h('div.hb', null, b)] : [])); patch = r.patch || null; scrollTo(0, 0); if (patch) patch(); if (window.Fx) Fx.show($, key); return;
       }
       if (patch) patch();
     }

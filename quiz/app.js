@@ -117,7 +117,7 @@
   let page = 'home';
   function go(p) { page = p; viewKey = ''; draw(); }
   function show(key, cls, build) { // key 相同只更新數字，不重建（避免打字中斷）
-    if (key !== viewKey) { viewKey = key; patch = null; $.className = cls; bg(V && V.q && /^[qr],/.test(key) ? theme(V.q) : '', key[0]); const r = build(); $.replaceChildren(...r.filter(Boolean)); scrollTo(0, 0); music(); }
+    if (key !== viewKey) { viewKey = key; patch = null; $.className = cls; bg(V && V.q && /^[qr],/.test(key) ? theme(V.q) : '', key[0]); const r = build(); $.replaceChildren(...r.filter(Boolean)); scrollTo(0, 0); music(); if (patch) patch(); if (window.Fx) Fx.show($, key); return; }
     if (patch) patch();
   }
   // 音樂只在主持的裝置播，開關放在下方按鈕列
