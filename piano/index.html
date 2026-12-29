@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>停不下手</title><meta name="theme-color" content="#062a2e">
+<meta property="og:title" content="停不下手"><meta property="og:description" content="點一塊，彈一個音。">
+<link rel="apple-touch-icon" sizes="180x180" href="../party/icon-180.png"><link rel="icon" type="image/png" sizes="512x512" href="../party/icon-512.png">
+<link rel="stylesheet" href="../party/style.css?v=8"><link rel="stylesheet" href="../party/fx.css?v=3"><link rel="stylesheet" href="../party/back.css?v=1">
+<style>
+h2{font-size:17px;margin:6px 0 -8px;color:var(--mut)}
+.tunes{display:grid;gap:10px}.tunes button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 18px;border-radius:16px;background:var(--p);text-align:left}.tunes button:active{background:var(--p2)}.tunes b{font-size:21px;font-weight:800}.tunes small{margin-left:10px;font-size:15px;font-weight:600;color:var(--mut)}.tunes span{font-size:24px;font-weight:900;color:var(--y)}
+.win .nm{font-size:clamp(90px,30vw,140px)}.rec1{color:var(--o2);font-weight:800;font-size:20px}
+#cv{position:fixed;left:50%;transform:translateX(-50%);z-index:2;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#tv{position:relative;z-index:1;max-width:520px;margin:auto;height:0;overflow:hidden;visibility:hidden}#tv.on{height:clamp(200px,56vw,292px);visibility:visible}#tv iframe{display:block;border:0}
+</style></head><body><div id="tv"><div id="yt"></div></div><canvas id="cv" hidden></canvas><main id="app"></main>
+<noscript>請開啟 JavaScript。</noscript>
+<script src="../party/live.js?v=1"></script><script src="../party/fx.js?v=3"></script><script src="../party/back.js?v=1"></script><script src="game.js?v=1"></script><script src="sound.js?v=1"></script><script src="ui.js?v=1"></script></body></html>
