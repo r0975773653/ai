@@ -81,7 +81,7 @@
   /* ---------- 重要時刻：整個畫面讓給答案，約 1.7 秒，字永遠在特效上面。碰一下就跳過 ---------- */
   let act = null;
   const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-  function cut() { if (act) { const a = act; act = null; a.T.forEach(clearTimeout); a.el.forEach(e => { e.classList.add('out'); setTimeout(() => e.remove(), 240); }); } }
+  function cut() { if (act) { const a = act; act = null; root.classList.remove('fxst'); a.T.forEach(clearTimeout); a.el.forEach(e => { e.classList.add('out'); setTimeout(() => e.remove(), 240); }); } }
   // rows：[{ a 先出現的字, b 砸下來的字, good, n 分數 }]；scene：這款遊戲的背景
   function stage(scene, rows, roll) {
     cut(); const o = mk('div'), u = mk('div'), T = [], me = act = { el: [o, u], T }, wait = (t, f) => T.push(setTimeout(() => { try { f(); } catch (e) {} }, t)), good = rows.some(r => r.good), step = rows.length > 1 ? 480 : 0, hit0 = 560;
@@ -94,12 +94,12 @@
       b.style.setProperty('--n', Math.max(2, Math.ceil([...w.b].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : .6), 0)))); q.append(b); if (w.n) q.append(mk('b', 'fn', w.n)); box.append(q);
       const land = roll ? 380 + 170 * (w.b.length - 1) + 420 : at + 130;
       wait(land, () => {
-        const c = at2(b); o.classList.add('hit'); u.classList.add('hit'); shake(w.good ? 8 : 12); flash(w.good ? '#fff' : w.flat ? '#fff' : RED, w.good ? .32 : .22); if (navigator.vibrate) navigator.vibrate(w.good ? [30, 40, 60] : 70);
+        const c = at2(b); o.classList.add('hit'); u.classList.add('hit'); if (box.animate) box.animate([0, 1, -.8, .5, -.25, 0].map((v, k) => ({ transform: `translate(${v * 12}px,${(k % 2 ? -1 : 1) * v * 7}px)` })), { duration: 380, easing: 'ease-out' }); flash(w.good ? '#fff' : w.flat ? '#fff' : RED, w.good ? .32 : .22); if (navigator.vibrate) navigator.vibrate(w.good ? [30, 40, 60] : 70);
         if (w.flat) return ring(c, 260, WH, 14); if (w.good) { glow(c, 420, scene === 'song' || scene === 'year' ? '#ff6fa8' : Y); sparks(c, 70, 1250, [Y, WH, GR]); if (scene === 'song' || scene === 'year') notes(c, 22); else times(40, () => conf(c.x + R(-.4, .4) * c.w, c.y, R(-2.7, -.4), R(320, 900))); }
         else { ring(c, Math.max(W(), 420), RED, 26); KIND.bad(c); if (scene === 'plate') times(26, () => add({ k: 'smoke', x: c.x + R(-120, 120), y: c.y + R(-40, 80), vx: R(-60, 60), vy: R(-260, -80), dr: .98, s: R(50, 110), c: '#6b2f28', life: R(.8, 1.5) })); }
       }); me.end = land + 950;
     });
-    wait(me.end, cut); document.body.append(o, u); return me.end;
+    wait(me.end, cut); document.body.append(o, u); root.classList.add('fxst'); return me.end;
   }
   const at2 = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; };
   // 換遊戲：遊戲名稱蓋住畫面，下一款準備好就掃開
@@ -141,7 +141,7 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
     const fit = () => { c.width = Math.max(1, Math.min(620, W() * sc)); c.height = Math.max(1, c.width * H() / W()); gl.viewport(0, 0, c.width, c.height); };
     const stop = () => { off = 1; c.remove(); };
     function f(now) {
-      on = 0; if (off) return; if (document.hidden) { prev = 0; return; } on = 1; requestAnimationFrame(f);
+      on = 0; if (off) return; if (document.hidden) { prev = 0; return; } on = 1; requestAnimationFrame(f); if (act) { prev = 0; return; } // 看不到的時候不畫
       if (prev && !run) { sum += Math.min(now - prev, 250); if (++cnt === 60) { if (sum / 60 > 40) { if (sc < .3) return stop(); sc *= .5; fit(); } sum = cnt = 0; } } prev = now;
       if (now - drawn < (want.slow || now - fresh > 15000 ? 62 : 31)) return; const k = Math.min(1, (now - drawn) / 700); drawn = now;
       for (const x of ['beam', 'star', 'bok', 'ray', 'eq', 'fly']) { cur[x] += (want[x] - cur[x]) * k; gl.uniform1f(u[x], cur[x]); }
@@ -209,7 +209,8 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
     [350, 800, 1200, 1850, 2350, 2950].forEach((t, i) => later(end + t, () => fire(W() * (i % 2 ? R(.6, .88) : R(.12, .4)), H() * R(.3, .62), PARTY[i % 4], 0)));
     later(end + 1600, () => cannon(60));
   }
-  addEventListener('pointerdown', () => { if (act) cut(); }, { capture: true, passive: true });
+  let skip = 0; addEventListener('pointerdown', () => { if (act) { cut(); skip = performance.now(); } }, { capture: true, passive: true });
+  addEventListener('click', e => { if (e.isTrusted && performance.now() - skip < 350) { skip = 0; e.stopPropagation(); e.preventDefault(); } }, true); // 跳過的那一下不能誤按到底下的按鈕
   addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.disabled && !b.matches('.peek,.buzz,.lnk')) boom({ x: e.clientX, y: e.clientY }, 'tap'); }, { passive: true });
   addEventListener('resize', () => { if (run) size(); });
   try { light = lights(); } catch (e) {} if (light) document.body.prepend(light); document.body.append(hot, fl, cv);
