@@ -1,4 +1,4 @@
-// 眼神判斷：臉部特徵 → 螢幕位置（0～1），再歸到最近的區域。不碰畫面，可單獨測試
+// 眼神判斷：臉部特徵 → 有沒有盯著角落的數字。不碰畫面，可單獨測試
 (function (root) {
   // 每項特徵的固定尺度：頭沒動時的微小抖動才不會被放大
   const SCALE = [.05, .04, .08, .3, .3, .06, .05, .08, .08, .08], N = SCALE.length;
@@ -37,7 +37,7 @@
     return M.map((r, i) => r.slice(n).map(v => v / r[i]));
   }
 
-  // dots：[{x, y, f: [特徵, …]}]。先去掉眨眼的影格，每個點權重相同
+  // dots：[{x, y, f: [特徵, …]}]，x、y 是要學的值。先去掉眨眼的影格，每個點權重相同
   function fit(dots) {
     const rows = [];
     for (const d of dots) {
@@ -58,36 +58,28 @@
   }
   const predict = (m, f) => m.my.map((b, k) => b + f.reduce((s, v, i) => s + (v - m.mean[i]) / SCALE[i] * m.W[i][k], 0));
 
-  // 取最近幾格的中位數，去掉抖動和眨眼
-  function smoother(n = 5) {
-    const q = [];
-    return p => { q.push(p); if (q.length > n) q.shift(); return [median(q.map(a => a[0])), median(q.map(a => a[1]))]; };
+  // 只分兩邊：1 是角落的數字，0 是圖片。直接學「差在哪」，和這件事無關的漂移自然不算
+  const learn = dots => fit(dots.map(d => ({ x: d.on, y: 0, f: d.f })));
+  const side = (m, f) => predict(m, f)[0];
+  // 校正準不準：輪流拿掉一個點，用其他點去猜它，回傳猜對的比例
+  const check = dots => dots.filter((d, i) => { const m = learn(dots.filter((_, j) => j !== i)); return (median(d.f.map(f => side(m, f))) > .5 ? 1 : 0) === d.on; }).length / dots.length;
+
+  // 判斷有沒有盯著。倒數時大家本來就看著數字，拿來歸零；盯著的時候再慢慢修正漂移
+  const GRACE = 250, MAX = .35, lim = x => Math.max(-MAX, Math.min(MAX, x));
+  class Judge {
+    constructor(m) { this.m = m; this.q = []; this.ref = []; this.off = 0; this.bad = 0; }
+    center(f) { this.ref.push(side(this.m, f)); }
+    start() { if (this.ref.length > 4) this.off = lim(1 - median(this.ref)); }
+    step(f, dt) { // f 是 null 代表看不到臉；回傳是否盯著
+      if (f) {
+        this.q.push(side(this.m, f)); if (this.q.length > 5) this.q.shift(); const v = median(this.q) + this.off;
+        if (v > .6) this.off = lim(this.off + (1 - v) * Math.min(1, dt / 4000));
+        this.bad = v < (this.bad ? .55 : .45) ? this.bad + dt : 0;
+      } else this.bad += dt;
+      return this.bad < GRACE;
+    }
   }
 
-  // spots：{區域: [x, y]}；ratio：螢幕高 / 寬
-  function nearest(spots, p, ratio) {
-    let best, bd = Infinity;
-    for (const k in spots) { const d = Math.hypot(p[0] - spots[k][0], (p[1] - spots[k][1]) * ratio); if (d < bd) { bd = d; best = k; } }
-    return best;
-  }
-
-  // log：[{want, got}]，區域為 corner / face / body。兩邊各自的正確率取平均，瞎猜是 0.5
-  function score(log) {
-    const rate = (a, ok) => a.length ? a.filter(ok).length / a.length : 0;
-    const of = k => log.filter(l => l.want === k), pic = log.filter(l => l.want !== 'corner');
-    const inPic = k => of(k).filter(l => l.got !== 'corner');
-    return {
-      away: (rate(of('corner'), l => l.got === 'corner') + rate(pic, l => l.got !== 'corner')) / 2,
-      part: (rate(inPic('face'), l => l.got === 'face') + rate(inPic('body'), l => l.got === 'body')) / 2
-    };
-  }
-
-  function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-  // 每區 n 次，同一區不連續出現
-  function trials(keys, n) {
-    for (;;) { const t = shuffle(keys.flatMap(k => Array(n).fill(k))); if (t.every((k, i) => k !== t[i - 1])) return t; }
-  }
-
-  const api = { features, fit, predict, smoother, nearest, score, shuffle, trials, median };
+  const api = { features, fit, predict, learn, side, check, Judge, median };
   if (typeof module !== 'undefined') module.exports = api; else root.Gaze = api;
 })(this);
