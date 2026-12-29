@@ -7,6 +7,8 @@
 - `app.js`：`Party.run({ id, title, logo, sub, Engine, cfg, options, ready, start, lobby, screens })`。
   - `screens[階段](C)` 回傳 `{ key, build }`，`build()` 回傳 `{ body, bar, patch }`；key 不變時只呼叫 `patch`。
   - `C`：`V` 公開內容、`X` 我的祕密、`me`、`host`、`playing`、`act(動作, 不限階段)`、`cmd`、`pend(type)`、`name(id)`、`peek`（按住才看得到）、`ballot`（投票）、`stop`、`endBar`、`endLinks`。
+- `Core.pack`／`unpack`：換遊戲時打包房間。所有遊戲共用同一間房（同一個頻道、同一份存檔），主持人換頁後其他手機自動跟上。
+- `../play/`：總入口，還沒選遊戲時的大廳。
 - `pics.js`（要傳圖片才載入）：`C.pics.add(檔案)` 縮小、加密、上傳，回傳 `{ id, k }`；`C.pics.img({ id, k }, 替代文字)` 顯示。`k` 是金鑰，只放 `secret()`；規則要有 `pics()`，回傳還在用的代號。範例：`../bluff/`。
 - 規則可加 `screen()`：主持裝置只當大螢幕時看得到的內容。
 - `style.css`：配色與元件。
@@ -15,6 +17,6 @@
 規則
 - 換階段一律用 `to()`，結束用 `finish()`，戰績就會存進每支手機。
 - 主持人的手機就是伺服器，狀態 `s` 必須是純資料（會存檔）。
-- 新遊戲把 `id` 加進 `app.js` 的 `TITLES`。
+- 新遊戲加進 `app.js` 的 `GAMES`，就會出現在「選遊戲」。`options` 的設定在大廳調整。
 - 改了檔案，把每個遊戲 `index.html` 裡對應的 `?v=` 加一。
 - 本機測試連 `ws://127.0.0.1:9001`、`9002`。
