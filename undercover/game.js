@@ -1,15 +1,17 @@
 // 誰是臥底：規則。詞由系統出，所有人下場；有人自己出詞就先用他的，出詞的人那一場不下場
 (function (root) {
-  const { Room, Vote, clean, shuffle } = root.Core || require('../party/core.js');
+  const { Room, Vote, clean, shuffle, lean } = root.Core || require('../party/core.js');
   const WORDS = root.UndercoverWords || require('./words.js');
+  const Clues = root.UndercoverClues || require('./clues.js');
   const spies = n => n <= 6 ? 1 : n <= 10 ? 2 : n <= 15 ? 3 : 4, MIN = 3; // 自動時的臥底人數；最少幾人下場
   // 設定：cfg.n 臥底人數（0 自動）、cfg.blank 加一位白板。白板沒有詞，和臥底同一邊
   const need = cfg => Math.max(MIN, 2 * ((cfg.n || 1) + (cfg.blank ? 1 : 0)) + 1); // 開場時平民一定要比較多
   const count = (cfg, n) => cfg.n || Math.max(1, spies(n) - (cfg.blank ? 1 : 0));
   const played = () => { try { return JSON.parse(localStorage.getItem('hnct-plays') || '[]').filter(g => g.game === 'undercover' && g.x && g.x.w).map(g => [...g.x.w].sort().join()); } catch (e) { return []; } };
   class Engine extends Room {
+    static bots = true;
     constructor(saved, cfg) { super(saved, cfg); const s = this.s; s.pairs = s.pairs || []; s.sat = s.sat || []; s.used = s.used || []; if (!saved) this.reset(); }
-    reset() { Object.assign(this.s, { by: '', w: [], pl: [], spy: [], blank: '', out: [], seen: [], order: [], i: 0, r: 0, vote: null, res: null, left: 0, win: '' }); }
+    reset() { Object.assign(this.s, { by: '', w: [], pl: [], spy: [], blank: '', out: [], seen: [], order: [], i: 0, r: 0, vote: null, res: null, left: 0, win: '', told: {}, spoke: 0 }); }
     odd(id) { return this.s.spy.includes(id) || this.s.blank === id; } // 不是平民
     alive() { return this.s.pl.filter(x => !this.s.out.includes(x)); }
     kick(id) { const ok = super.kick(id); if (ok) this.s.pairs = this.s.pairs.filter(x => x.by !== id); return ok; }
@@ -34,21 +36,43 @@
       if (c === 'next' && s.phase === 'res') return this.next(now);
       return false;
     }
+    /* 電腦玩家：只看自己的詞，和真人一樣不知道自己是不是臥底 */
+    wait(p, now) {
+      const s = this.s;
+      if (s.phase === 'see') return s.pl.includes(p.id) && !s.seen.includes(p.id) ? 1000 + Math.random() * 3000 : null;
+      return s.phase === 'vote' ? this.ballot(p, now) : null;
+    }
+    move(p) {
+      const s = this.s; if (s.phase === 'see') return { type: 'seen' };
+      const w = this.secret(p).word, c = w && Clues.find(w), odd = {}; // 別的電腦講了什麼，和自己的詞合不合
+      if (c) for (const x in s.told) for (const t of s.told[x]) odd[x] = (odd[x] || 0) + (c.own[w].includes(t) ? -.6 : c.both.includes(t) || Clues.VAGUE.includes(t) ? 0 : 1.6);
+      return { type: 'vote', to: lean(s.vote.c.filter(x => x !== p.id), x => (odd[x] || 0) + this.crowd(x)) };
+    }
+    tell(id, now) { // 輪到電腦描述：先講兩邊都通的，再講自己的詞才有的
+      const s = this.s, w = this.secret(this.find(id)).word, c = w && Clues.find(w), all = Object.values(s.told).flat(), mine = s.told[id] = s.told[id] || [];
+      const fresh = [...(c ? [...shuffle([...c.both]), ...shuffle([...c.own[w]])] : []), ...shuffle([...Clues.VAGUE])].filter(x => !mine.includes(x)), L = [...fresh.filter(x => !all.includes(x)), ...fresh]; // 別人講過的盡量不重複
+      const a = [...new Set(L)].slice(0, (s.sec || 10) > 10 ? 2 : 1); if (!a.length) a.push(Clues.VAGUE[0]); mine.push(...a);
+      return this.speak(id, a.join('，') + '。', shuffle(['我想一下怎麼講比較好。', '這樣應該夠清楚了吧。', '再講下去就太明顯了。', '你們應該聽得懂我在說什麼。', '有拿到一樣的人會懂。', '我盡量講得模糊一點。', '你們自己猜猜看。', '這是我第一個想到的。', '先講到這裡。']), now);
+    }
     auto(now) {
       const s = this.s;
+      if (s.phase === 'talk' && this.bot(s.order[s.i])) {
+        if (s.spoke === s.t) return now >= s.quiet && this.step(now);
+        if (now - s.at < 900) return false; s.spoke = s.t; return this.tell(s.order[s.i], now);
+      }
       if (s.phase === 'see' && s.pl.every(x => s.seen.includes(x))) return this.round(now);
       return s.phase === 'vote' && Vote.done(s.vote) ? this.count(now) : false;
     }
     start(now) {
-      const s = this.s; if (s.phase !== 'lobby' || s.players.length < need(s.cfg)) return false;
-      const q = s.pairs.length && s.players.length > need(s.cfg) ? this.own() : this.pick(); // 人數不夠讓出詞的人休息，就先用內建的
+      const s = this.s, bots = this.bots().length; if (s.phase !== 'lobby' || s.players.length < need(s.cfg)) return false; this.hush();
+      const q = !bots && s.pairs.length && s.players.length > need(s.cfg) ? this.own() : this.pick(); // 人數不夠讓出詞的人休息，就先用內建的；電腦只會描述 clues.js 裡的詞
       s.by = q.by || ''; s.w = shuffle([q.a, q.b]); s.pl = shuffle(s.players.map(p => p.id).filter(x => x !== s.by));
       const mix = shuffle([...s.pl]), n = count(s.cfg, s.pl.length); s.spy = mix.slice(0, n); s.blank = s.cfg.blank ? mix[n] : '';
       return this.to('see', now);
     }
     pick() { // 內建的詞：避開這個房間用過的，以及戰績裡玩過的
-      const s = this.s, key = x => [...x].sort().join(); let left = WORDS.filter(x => !s.used.includes(key(x)));
-      if (!left.length) { s.used = []; left = WORDS; }
+      const s = this.s, key = x => [...x].sort().join(), pool = this.bots().length ? Clues.CLUES.map(c => c.w) : WORDS; let left = pool.filter(x => !s.used.includes(key(x)));
+      if (!left.length) { s.used = s.used.filter(k => !pool.some(x => key(x) === k)); left = pool; }
       const old = played(), fresh = left.filter(x => !old.includes(key(x))), x = shuffle(fresh.length ? fresh : [...left])[0];
       s.used.push(key(x)); return { a: x[0], b: x[1] };
     }

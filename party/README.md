@@ -7,6 +7,7 @@
 - `app.js`：`Party.run({ id, title, logo, sub, Engine, cfg, options, ready, start, lobby, screens })`。
   - `screens[階段](C)` 回傳 `{ key, build }`，`build()` 回傳 `{ body, bar, patch }`；key 不變時只呼叫 `patch`。
   - `C`：`V` 公開內容、`X` 我的祕密、`me`、`host`、`playing`、`act(動作, 不限階段)`、`cmd`、`pend(type)`、`name(id)`、`peek`（按住才看得到）、`ballot`（投票）、`stop`、`endBar`。
+- 電腦玩家：規則設 `static bots = true` 就會在大廳出現「加電腦」。覆寫 `wait(p)`（該不該動、想幾毫秒）和 `move(p)`（回傳動作，格式和真人一樣）；要說話用 `speak(id, 必說, [補充…], now)`，長度依大廳選的秒數，只有主持人的裝置出聲，畫面用 `C.chat()` 顯示。電腦只能用 `secret()` 和公開資訊決定，不可偷看。沒設 `bots` 的遊戲會先把電腦收起來，換回來再放出來。
 - `Core.pack`／`unpack`：換遊戲時打包房間。所有遊戲共用同一間房（同一個頻道、同一份存檔），主持人換頁後其他手機自動跟上。
 - `../play/`：總入口。沒進房時是選遊戲的主畫面；在房間裡是等主持人選下一款的大廳。
 - `back.js`、`back.css`：左上角的返回和手機返回鍵，各款共用。主持人返回時帶全場回大廳，玩家只離開自己，房間都留著。

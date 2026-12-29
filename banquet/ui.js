@@ -87,11 +87,11 @@
           bar: inn(C) ? [ok] : C.host ? [C.stop()] : null, patch: up };
       } }),
       pick: C => ({ key: C.V.t, build() {
-        const { h } = C, V = C.V, g = chooser(C, '就這幾個人'), n = V.pick.n, last = V.log[V.log.length - 1], no = V.try > 1 && last;
+        const { h } = C, V = C.V, chat = C.chat(), g = chooser(C, '就這幾個人'), n = V.pick.n, last = V.log[V.log.length - 1], no = V.try > 1 && last;
         say(C, (no ? '否決。' : nth(V.r) + '。') + `${C.name(V.cap)}選 ${n} 個人進廚房`);
         return { body: [board(C), no && h('section.cnt', null, h('b', null, '否決'), voted(C, last)),
           h('div.now', { cls: g.mine ? 'me' : '' }, h('p', null, g.mine ? '你是總舖師' : '總舖師'), h('b', null, g.mine ? `選 ${n} 個人進廚房` : C.name(V.cap)), h('p', null, V.try === V.tries ? '最後一次，選了就算' : `第 ${V.try} 次提名，最多 ${V.tries} 次`)),
-          g.el, card(C), past(C), !g.mine && sure(C, '換人當總舖師', '確定換人？', 'pass'), C.host && !g.mine && h('div.ct', null, C.stop())], bar: g.bar, patch: g.up };
+          chat.el, g.el, card(C), past(C), !g.mine && sure(C, '換人當總舖師', '確定換人？', 'pass'), C.host && !g.mine && h('div.ct', null, C.stop())], bar: g.bar, patch() { g.up(); chat.up(); } };
       } }),
       vote: C => ({ key: C.V.t, build() {
         const { h } = C, V = C.V, w = waiting(C); say(C, '大家投票');
@@ -111,13 +111,13 @@
         return { body: [board(C), h('div.now', { cls: me ? 'me' : '' }, h('p', null, me ? '你在廚房，手機別讓人看到' : '正在廚房'), chips(C, V.team), V.f[V.r] > 1 && h('p', null, `${V.f[V.r]} 份加料才會毀`)), me && box, er, w.el, card(C), last && last.yes && h('section.cnt', null, h('b', null, '通過'), voted(C, last)), past(C), sure(C, '不等了，直接上菜', '確定直接上菜？', 'skip')], bar: me ? [ok] : null, patch: up };
       } }),
       dish: C => ({ key: C.V.t, build() {
-        const { h } = C, V = C.V, x = V.res[V.res.length - 1]; say(C, x.bad ? `這道菜毀了，有 ${x.salt} 份加料` : x.salt ? `上菜成功，但有 ${x.salt} 份加料` : '上菜成功');
-        return { body: [board(C), h('div.plate', { cls: x.bad ? 'ko' : 'ok' }, h('b', null, x.bad ? '毀了' : '成功'), h('span', null, x.salt ? `加料 ${x.salt} 份` : '沒有加料')), chips(C, x.team), card(C), past(C)],
+        const { h } = C, V = C.V, chat = C.chat(), x = V.res[V.res.length - 1]; say(C, x.bad ? `這道菜毀了，有 ${x.salt} 份加料` : x.salt ? `上菜成功，但有 ${x.salt} 份加料` : '上菜成功');
+        return { body: [board(C), h('div.plate', { cls: x.bad ? 'ko' : 'ok' }, h('b', null, x.bad ? '毀了' : '成功'), h('span', null, x.salt ? `加料 ${x.salt} 份` : '沒有加料')), chips(C, x.team), chat.el, card(C), past(C)], patch: chat.up,
           bar: C.host && [!V.lead && C.stop(), h('button.btn', { onclick: () => C.cmd('next') }, V.lead === 'bad' ? '看結果' : V.lead ? '內鬼猜老饕' : '下一道菜')] };
       } }),
       guess: C => ({ key: C.V.t, build() {
-        const { h } = C, V = C.V, n = V.pick.n, g = chooser(C, n > 1 ? '就猜這兩個' : '就猜這個人'); say(C, '三道菜成功。內鬼現身，猜誰是老饕');
-        return { body: [board(C), h('div.now', { cls: g.mine ? 'me' : '' }, h('p', null, g.mine ? '和同伴討論，由你決定' : C.name(V.pick.by) + ' 決定'), h('b.sml', null, n > 1 ? '誰是老饕？可以猜兩個' : '誰是老饕？')), h('section.qf', null, h('p.hd', null, '內鬼'), chips(C, V.bad)), g.el, past(C), !g.mine && sure(C, '換另一個內鬼決定', '確定換人？', 'pass')], bar: g.bar, patch: g.up };
+        const { h } = C, V = C.V, n = V.pick.n, chat = C.chat(), g = chooser(C, n > 1 ? '就猜這兩個' : '就猜這個人'); say(C, '三道菜成功。內鬼現身，猜誰是老饕');
+        return { body: [board(C), h('div.now', { cls: g.mine ? 'me' : '' }, h('p', null, g.mine ? '和同伴討論，由你決定' : C.name(V.pick.by) + ' 決定'), h('b.sml', null, n > 1 ? '誰是老饕？可以猜兩個' : '誰是老饕？')), h('section.qf', null, h('p.hd', null, '內鬼'), chips(C, V.bad)), chat.el, g.el, past(C), !g.mine && sure(C, '換另一個內鬼決定', '確定換人？', 'pass')], bar: g.bar, patch() { g.up(); chat.up(); } };
       } }),
       end: C => ({ key: '', build() {
         const { h } = C, V = C.V, m = inn(C), bad = m && isBad(V.ro[C.me.id]), w = V.win === 'bad', t = V.pl.find(x => V.ro[x] === 'taster'); say(C, w ? '內鬼獲勝' : '好人獲勝');

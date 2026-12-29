@@ -14,6 +14,7 @@
   const head = C => { const V = C.V, n = V.pl.length - V.out.length; return C.h('div.top', null, C.h('span', null, V.r ? `第 ${V.r} 輪` : ''), C.h('span', null, `剩 ${n} 人・臥底 ${V.spies - V.shown.length}${V.nb ? `・白板 ${V.blank ? 0 : 1}` : ''}`)); };
 
   Party.run({
+    least,
     id: 'undercover', title: '誰是臥底', logo: ['誰是', '臥底'], Engine, cfg: { n: 0, blank: 0 },
     options: (C, cfg) => C.h('div.opts', null, C.seg('臥底人數', [[0, '自動'], ...[1, 2, 3, 4, 5].map(n => [n, String(n)])], () => cfg.n || 0, v => { cfg.n = v; }), C.seg('白板', [[0, '不加'], [1, '加 1 人']], () => cfg.blank || 0, v => { cfg.blank = v; })),
     start: V => { const n = least(V.cfg); return V.players.length < n ? [false, `至少要 ${n} 人`] : [true, '開始']; },
@@ -22,7 +23,7 @@
       return { key: [need, !!sent], build() {
         if (!need && !sent) return { body: [h('button.btn.b2', { onclick: () => { editing = true; C.redraw(); } }, '自己出詞')] };
         if (!need) { const t = C.peek('按住看你出的詞', () => { const p = C.pend('pair'), x = p ? [p.a, p.b] : C.X.pair; return h('span', null, x.join(' ／ ')); }); t.classList.add('min'); const wait = h('p.mut');
-          return { patch() { const n = least(C.V.cfg) + 1 - C.V.players.length; wait.hidden = n <= 0; wait.textContent = `再多 ${n} 人才會用到`; }, body: [h('section.okc.qf', null, h('h2', null, '詞交出去了'), wait, t, h('button.lnk.back', { onclick: () => { editing = true; C.save('uc-draft', C.X.pair || []); C.redraw(); } }, '修改'))] }; }
+          return { patch() { const n = least(C.V.cfg) + 1 - C.V.players.length; const b = C.V.players.some(p => p.bot); wait.hidden = !b && n <= 0; wait.textContent = b ? '電腦只會內建的詞，沒有電腦的那場才會用到' : `再多 ${n} 人才會用到`; }, body: [h('section.okc.qf', null, h('h2', null, '詞交出去了'), wait, t, h('button.lnk.back', { onclick: () => { editing = true; C.save('uc-draft', C.X.pair || []); C.redraw(); } }, '修改'))] }; }
         const d = C.load('uc-draft', []), er = h('p.err', { role: 'alert' }), put = () => C.save('uc-draft', ins.map(i => i.value));
         const ins = ['牛奶', '豆漿'].map((x, i) => h('input.in', { maxlength: 12, placeholder: '例如：' + x, 'aria-label': `第 ${i + 1} 個詞`, autocomplete: 'off', value: d[i] || '', oninput: put }));
         return { body: [h('form.qf', { onsubmit: e => { e.preventDefault(); const [a, b] = ins.map(i => clean(i.value, 12)); if (!a || !b) return er.textContent = '兩個詞都要填'; if (a === b) return er.textContent = '兩個詞不能一樣'; editing = false; C.save('uc-draft', []); C.act({ type: 'pair', a, b }, true); } },
@@ -36,17 +37,17 @@
           patch() { const V = C.V, w = V.pl.filter(x => !V.seen.includes(x)); st.textContent = w.length ? '還沒看詞' : ''; ul.replaceChildren(...w.map(x => h('li', null, C.name(x)))); } };
       } }),
       talk: C => ({ key: [C.V.r, C.V.pk], build() {
-        const { h } = C, now = h('div.now'), ol = h('ol.ord'), bt = h('button.btn', { onclick: () => mine() ? C.act({ type: 'said' }) : C.cmd('step') }), mine = () => C.me && C.V.order[C.V.i] === C.me.id; let sig = '';
-        return { body: [head(C), C.V.pk ? h('p.hd', null, '平手，再描述一次') : null, now, word(C), role(C) && h('p.st', null, role(C)), ol], bar: [C.host && C.stop(), bt],
+        const { h } = C, chat = C.chat(), now = h('div.now'), ol = h('ol.ord'), bt = h('button.btn', { onclick: () => mine() ? C.act({ type: 'said' }) : C.cmd('step') }), mine = () => C.me && C.V.order[C.V.i] === C.me.id; let sig = '';
+        return { body: [head(C), C.V.pk ? h('p.hd', null, '平手，再描述一次') : null, now, word(C), role(C) && h('p.st', null, role(C)), ol, chat.el], bar: [C.host && C.stop(), bt],
           patch() {
-            const V = C.V, me = mine(), busy = !!C.pend('said'), k = V.t + ':' + me; bt.hidden = !me && !C.host; bt.parentNode && (bt.parentNode.hidden = bt.hidden); bt.disabled = busy;
+            chat.up(); const V = C.V, me = mine(), busy = !!C.pend('said'), k = V.t + ':' + me; bt.hidden = !me && !C.host; bt.parentNode && (bt.parentNode.hidden = bt.hidden); bt.disabled = busy;
             bt.textContent = me ? '說完了' : '下一位'; if (k === sig) return; sig = k;
             now.className = 'now' + (me ? ' me' : ''); now.replaceChildren(h('p', null, me ? '換你描述' : '正在描述'), h('b', null, C.name(V.order[V.i])));
             ol.replaceChildren(...V.order.map((x, i) => h('li', { cls: i < V.i ? 'past' : i === V.i ? 'cur' : '' }, C.name(x)))); } };
       } }),
       vote: C => ({ key: [C.V.r, C.V.pk], build() {
-        const { h } = C, b = C.ballot({ vote: () => C.V.vote, mine: () => (C.pend('vote') || {}).to || (C.X && C.X.vote) || '', onVote: to => C.act({ type: 'vote', to }), force: () => C.cmd('open') });
-        return { ...b, body: [head(C), h('h1', null, '誰是臥底？'), C.V.vote.n > 1 && h('p.hd', null, `票數前 ${C.V.vote.n} 名出局`), ...b.body, role(C) ? h('p.st', null, role(C)) : word(C)] };
+        const { h } = C, chat = C.chat(), b = C.ballot({ vote: () => C.V.vote, mine: () => (C.pend('vote') || {}).to || (C.X && C.X.vote) || '', onVote: to => C.act({ type: 'vote', to }), force: () => C.cmd('open') });
+        return { ...b, body: [head(C), h('h1', null, '誰是臥底？'), C.V.vote.n > 1 && h('p.hd', null, `票數前 ${C.V.vote.n} 名出局`), ...b.body, role(C) ? h('p.st', null, role(C)) : word(C), chat.el], patch() { b.patch(); chat.up(); } };
       } }),
       res: C => ({ key: C.V.t, build() {
         const { h } = C, V = C.V, r = V.res;

@@ -1,13 +1,15 @@
 // 狼人殺：規則。手機當主持人；夜裡每個人的畫面都一樣、都要按，看不出誰是誰
 (function (root) {
   const { Room, Vote, shuffle } = root.Core || require('../party/core.js');
+  const Bot = root.WolfBot || require('./bot.js');
   const MIN = 6, MINUTE = 60000, AWAY = 40000, AGREE = 12000; // AWAY：離線的人等這麼久就跳過；AGREE：狼人意見不合時等這麼久就看票數
   const wolves = n => n <= 8 ? 2 : n <= 11 ? 3 : n <= 15 ? 4 : n <= 19 ? 5 : n <= 24 ? 6 : 7; // 模擬過：好人大約贏一半
   const deck = n => { const a = Array(wolves(n)).fill('wolf').concat('seer', n >= 7 ? 'witch' : [], n >= 9 ? 'hunter' : [], n >= 12 ? 'guard' : []); return a.concat(Array(n - a.length).fill('folk')); };
 
   class Engine extends Room {
+    static bots = true;
     constructor(saved, cfg) { super(saved, cfg); if (!saved) this.reset(); }
-    reset() { Object.assign(this.s, { ro: {}, pl: [], out: [], day: 0, ev: [], seen: [], heal: 1, bane: 1, last: '', guess: {}, gun: '', tie: [], left: 0, pk: 0, vote: null, res: null, win: '', add: 0, ...this.dark() }); }
+    reset() { Object.assign(this.s, { ro: {}, pl: [], out: [], day: 0, ev: [], seen: [], heal: 1, bane: 1, last: '', guess: {}, gun: '', tie: [], left: 0, pk: 0, vote: null, res: null, win: '', add: 0, tr: [], claims: [], spk: [], ...this.dark() }); }
     dark() { return { pick: {}, hit: '', lock: 0, wAt: 0, endAt: 0 }; }
     alive() { return this.s.pl.filter(x => !this.s.out.includes(x)); }
     pack() { return this.alive().filter(x => this.s.ro[x] === 'wolf'); }
@@ -55,10 +57,36 @@
       if (c === 'next' && s.phase === 'res') return this.next(now);
       return false;
     }
+    /* 電腦玩家，想法在 bot.js */
+    wait(p, now) {
+      const s = this.s, id = p.id, R = (a, b) => a + Math.random() * (b - a);
+      if (s.phase === 'vote') return this.ballot(p, now);
+      if (s.phase === 'shoot') return s.gun === id ? 4000 : null;
+      if (s.phase !== 'night' || !this.alive().includes(id)) return null;
+      const j = this.job(id);
+      if (j === 'kill' && !s.lock) { // 先等真人同伴選，他改了就跟著改
+        const man = this.pack().filter(x => !this.bot(x) && this.on(this.find(x), now)), t = man.map(x => s.pick[x]).find(Boolean);
+        if (s.pick[id] != null) return t && t !== s.pick[id] ? 800 : null;
+        return man.length && !man.some(x => s.pick[x] != null) && now - s.at < 30000 ? null : R(1500, 6000);
+      }
+      return s.pick[id] == null && (j !== 'heal' || s.lock) ? R(3000, 10000) : null;
+    }
+    move(p) {
+      const s = this.s, id = p.id;
+      if (s.phase === 'vote') return { type: 'vote', to: Bot.vote(this, id) };
+      if (s.phase === 'shoot') return { type: 'shoot', to: Bot.shoot(this, id) };
+      const to = Bot.night(this, id); return { type: 'pick', to: Engine.bad(this.job(id), id, to, s) ? '' : to };
+    }
+    chat(now) { // 白天電腦輪流說話，一天最多六位；平手時只有平手的人說
+      const s = this.s; if (now - s.at < 5000 || now < s.quiet || s.spk.length >= 6) return false;
+      const a = this.alive().filter(x => this.bot(x) && !s.spk.includes(x) && (!s.pk || s.tie.includes(x))); if (!a.length) return false;
+      const id = shuffle(a)[0], [x, ...more] = Bot.speech(this, id); s.spk.push(id);
+      return this.speak(id, x, [...more, ...shuffle([...Bot.MORE])], now);
+    }
     auto(now) {
       const s = this.s;
       if (s.phase === 'vote') return Vote.done(s.vote) ? this.count(now) : false;
-      if (s.phase === 'day') return now >= s.at + this.span() ? this.poll(now) : false;
+      if (s.phase === 'day') return now >= s.at + this.span() ? this.poll(now) : this.chat(now);
       if (s.phase !== 'night') return false;
       const here = id => s.pick[id] != null || now - s.at < AWAY || this.on(this.find(id), now);
       if (!s.lock) {
@@ -78,11 +106,11 @@
     span() { const s = this.s; return (s.pk ? MINUTE : s.cfg.min * MINUTE) + s.add; }
 
     start(now) {
-      const s = this.s; if (s.phase !== 'lobby' || s.players.length < MIN) return false;
+      const s = this.s; if (s.phase !== 'lobby' || s.players.length < MIN) return false; this.hush();
       s.pl = s.players.map(p => p.id); const d = shuffle(deck(s.pl.length)); s.pl.forEach((x, i) => s.ro[x] = d[i]);
       return this.night(now);
     }
-    night(now) { const s = this.s; s.day++; s.pk = 0; s.ev = []; s.tie = []; s.res = null; Object.assign(s, this.dark()); return this.to('night', now); }
+    night(now) { const s = this.s; s.day++; s.pk = 0; s.ev = []; s.tie = []; s.res = null; s.spk = []; this.hush(); Object.assign(s, this.dark()); return this.to('night', now); }
     dawn(now) {
       const s = this.s, by = r => this.alive().find(x => s.ro[x] === r), w = by('witch'), g = by('guard');
       let hit = s.hit, bane = '';
@@ -110,6 +138,7 @@
       const s = this.s, r = Vote.result(s.vote);
       s.tie = s.pk ? [] : r.tie; s.left = r.left; s.out.push(...r.out); // 平手再投一次，又平手就沒人出局
       s.ev = r.out.map(id => ({ id, how: 'vote', wolf: s.ro[id] === 'wolf' ? 1 : 0 }));
+      for (const x of Vote.count(s.vote)) if (r.out.includes(x.id)) for (const y of x.by) s.tr.push([y, x.id, s.ro[x.id] === 'wolf' ? 1 : 0]); // 公開的投票紀錄，電腦推理用
       s.res = { all: Vote.count(s.vote).filter(x => x.by.length) };
       return this.fall(r.out.find(x => s.ro[x] === 'hunter'), 'res', now);
     }
@@ -117,7 +146,7 @@
     next(now) {
       const s = this.s; if (s.win) { s.ev = []; return this.over(now); }
       if (!this.again2()) return this.night(now);
-      const a = this.alive(); s.tie = s.tie.filter(x => a.includes(x)); s.pk = 1; s.add = 0; s.ev = []; return this.to('day', now);
+      const a = this.alive(); s.tie = s.tie.filter(x => a.includes(x)); s.pk = 1; s.add = 0; s.ev = []; s.spk = []; this.hush(); return this.to('day', now);
     }
     over(now) {
       const s = this.s;
@@ -125,7 +154,7 @@
     }
 
     pub(now) {
-      const s = this.s, ph = s.phase, v = s.vote, best = ph === 'end' ? Object.entries(s.guess).filter(([, g]) => g[0]).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1] || b[1][0] - a[1][0])[0] : null;
+      const s = this.s, ph = s.phase, v = s.vote, best = ph === 'end' ? Object.entries(s.guess).filter(([x, g]) => g[0] && !this.bot(x)).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1] || b[1][0] - a[1][0])[0] : null;
       return { pl: s.pl, out: s.out, day: s.day, ev: s.ev, gun: s.gun, pk: s.pk, tie: s.tie, more: ph === 'res' && this.again2() ? 1 : 0, left: s.left, span: ph === 'day' ? this.span() : 0,
         // 只給人數，不給名字，否則最後完成的人會被看穿
         done: ph === 'night' ? this.alive().filter(x => s.pick[x] != null).length : 0,

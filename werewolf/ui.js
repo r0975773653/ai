@@ -99,19 +99,19 @@
           bar: me ? [no, ok] : C.host ? [C.stop(), h('button.btn', { onclick: () => C.cmd('skip') }, '跳過開槍')] : null, patch: up };
       } }; },
       day: C => { paint(C.V); return { key: [C.V.day, C.V.pk, live(C)], build() {
-        const { h } = C, V0 = C.V, c = card(C), dead = V0.ev.filter(e => e.how === 'night').map(e => C.name(e.id));
+        const { h } = C, V0 = C.V, chat = C.chat(), c = card(C), dead = V0.ev.filter(e => e.how === 'night').map(e => C.name(e.id));
         say(C, V0.pk ? '平手，請' + V0.tie.map(C.name).join('、') + '說話' : dead.length ? '天亮了，昨晚出局的是' + dead.join('、') : '天亮了，昨晚是平安夜');
         const clock = h('div.clk.num', { role: 'timer' }), more = h('button.lnk', { onclick: () => C.cmd('more') }, '加 1 分鐘');
         const tick = () => { const V = C.V; if (V.phase !== 'day') return; const s = Math.max(0, Math.ceil((V.span - (performance.now() - V.t0)) / 1000)); clock.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); clock.classList.toggle('hot', s <= 15); };
         listen(clock, tick);
         return { body: [head(C), V0.pk ? h('div.now', null, h('p', null, '平手，換他們說話'), h('b.sml', null, V0.tie.map(C.name).join('、'))) : [h('h1', null, V0.ev.length ? '天亮了' : '平安夜'), V0.ev.map(event(C))],
-          h('div.ct', null, clock, C.host && more), c.el, h('ul.ppl', null, alive(V0).map(x => h('li.rd', null, C.name(x))), V0.out.map(x => h('li.gone', null, C.name(x))))],
-          bar: C.host && [C.stop(), h('button.btn', { onclick: () => C.cmd('poll') }, '開始投票')], patch() { tick(); c.up(); } };
+          h('div.ct', null, clock, C.host && more), c.el, chat.el, h('ul.ppl', null, alive(V0).map(x => h('li.rd', null, C.name(x))), V0.out.map(x => h('li.gone', null, C.name(x))))],
+          bar: C.host && [C.stop(), h('button.btn', { onclick: () => C.cmd('poll') }, '開始投票')], patch() { tick(); c.up(); chat.up(); } };
       } }; },
       vote: C => { paint(C.V); return { key: [C.V.day, C.V.pk, live(C)], build() {
-        const { h } = C, n = C.V.vote.n, c = card(C); say(C, '開始投票');
+        const { h } = C, n = C.V.vote.n, chat = C.chat(), c = card(C); say(C, '開始投票');
         const b = C.ballot({ vote: () => C.V.vote, mine: () => (C.pend('vote') || {}).to || (C.X && C.X.vote) || '', onVote: to => C.act({ type: 'vote', to }), force: () => C.cmd('open') });
-        return { ...b, body: [head(C), h('h1', null, '誰是狼人？'), n > 1 && h('p.hd', null, `票數前 ${n} 名出局`), ...b.body, c.el], patch() { b.patch(); c.up(); } };
+        return { ...b, body: [head(C), h('h1', null, '誰是狼人？'), n > 1 && h('p.hd', null, `票數前 ${n} 名出局`), ...b.body, c.el, chat.el], patch() { b.patch(); c.up(); chat.up(); } };
       } }; },
       res: C => { paint(C.V); return { key: C.V.t, build() {
         const { h } = C, V = C.V, tie = V.more ? V.tie : [];
