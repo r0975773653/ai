@@ -68,7 +68,18 @@ window.Ear = (function () {
   const setMic = v => { if (mic !== v) { mic = v; told(); } };
   if (mic === 'ask' && navigator.permissions) navigator.permissions.query({ name: 'microphone' }).then(p => { const f = () => setMic({ granted: 'ok', denied: 'deny' }[p.state] || (mic === 'ok' ? 'ok' : 'ask')); f(); p.onchange = f; }).catch(() => {});
   const open = () => mic === 'none' || mic === 'ok' ? Promise.resolve() : asking = asking || navigator.mediaDevices.getUserMedia({ audio: true }).then(st => { st.getTracks().forEach(t => t.stop()); setMic('ok'); }, e => { const w = why(e.name); setMic(w === 'fail' ? 'ask' : w); }).finally(() => { asking = null; });
-  // 被擋掉之後網頁不能再問，只能帶他去對的地方
-  const where = () => ios ? (/CriOS/.test(ua) ? '到 iPhone 設定 → Chrome，打開麥克風' : /Version\/.*Safari/.test(ua) ? '點網址列的頁面選單 → 網站設定 → 麥克風 → 允許' : '用 Safari 開這個網頁') : inapp ? '用 Chrome 開這個網頁' : android ? '點網址列左邊的圖示 → 權限 → 打開麥克風' : '點網址列左邊的圖示，打開麥克風';
-  return { sing, listen, open, where, mic: () => mic, watch(f) { told = f; }, warm() { if (!native() || (mobile && roomy())) engine(); }, loading: () => worker && !up ? Math.max(0, pct) : -1 };
+  // 被擋掉之後的開法。Chrome 有專用的麥克風按鈕，按了會再問一次；iPhone 重新整理就能再問；App 內建瀏覽器或 iPhone 的 Chrome 換到能用的瀏覽器
+  const El = () => window.HTMLMicrophoneElement ? 'microphone' : window.HTMLUserMediaElement ? 'usermedia' : '';
+  const again = () => { try { return sessionStorage.getItem('hnct-mic'); } catch (e) {} }, page = () => location.host + location.pathname + '?openExternalBrowser=1' + location.hash;
+  const hop = () => (mic === 'none' || (mic === 'deny' && (!ios || again()))) && (ios ? (/Version\/.*Safari/.test(ua) ? '' : 'Safari') : inapp && android ? 'Chrome' : ''), stuck = () => mic === 'deny' && !hop() && (!ios || !!again());
+  const where = () => ios ? 'aA → 網站設定 → 麥克風 → 允許' : android ? '網址列左邊圖示 → 權限 → 麥克風' : '網址列左邊圖示 → 麥克風';
+  function element() { // 瀏覽器自己畫的按鈕，文字由瀏覽器決定
+    const e = document.createElement(El()); e.lang = 'zh-TW'; if (e.setConstraints) e.setConstraints({ audio: true });
+    e.addEventListener('stream', () => { if (e.stream) e.stream.getTracks().forEach(t => t.stop()); setMic('ok'); }); return e;
+  }
+  async function press() {
+    if (hop()) { location.href = ios ? 'x-safari-https://' + page() : 'intent://' + page().replace('#', '%23') + '#Intent;scheme=https;package=com.android.chrome;end'; return; }
+    await open(); if (mic === 'deny' && ios && !again()) { try { sessionStorage.setItem('hnct-mic', 1); } catch (e) { return; } location.reload(); }
+  }
+  return { sing, listen, open, press, again, hop, stuck, where, element: () => El() && mic === 'deny' ? element() : null, mic: () => mic, watch(f) { told = f; }, warm() { if (!native() || (mobile && roomy())) engine(); }, loading: () => worker && !up ? Math.max(0, pct) : -1 };
 })();
