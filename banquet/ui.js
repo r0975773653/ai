@@ -122,7 +122,7 @@
       end: C => ({ key: '', build() {
         const { h } = C, V = C.V, m = inn(C), bad = m && isBad(V.ro[C.me.id]), w = V.win === 'bad', t = V.pl.find(x => V.ro[x] === 'taster'); say(C, w ? '內鬼獲勝' : '好人獲勝');
         return { body: [h('div.win', null, m && h('p', null, bad === w ? '你贏了' : '你輸了'), h('div.nm', null, w ? '內鬼獲勝' : '好人獲勝'), h('p', null, !V.hit.length ? '毀了三道菜' : w ? `猜中老饕是 ${C.name(t)}` : `猜了 ${names(C, V.hit)}，老饕是 ${C.name(t)}`)), board(C),
-          h('dl.who', null, ORDER.map(r => [r, V.pl.filter(x => V.ro[x] === r)]).filter(x => x[1].length).map(([r, a]) => [h('dt', { cls: isBad(r) ? 'w' : '' }, NAME[r]), h('dd', null, names(C, a))])), past(C), C.endLinks()], bar: C.endBar() };
+          h('dl.who', null, ORDER.map(r => [r, V.pl.filter(x => V.ro[x] === r)]).filter(x => x[1].length).map(([r, a]) => [h('dt', { cls: isBad(r) ? 'w' : '' }, NAME[r]), h('dd', null, names(C, a))])), past(C)], bar: C.endBar() };
       } })
     }
   });

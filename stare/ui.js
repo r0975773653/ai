@@ -120,8 +120,7 @@
         const { h } = C, R = C.V.rank, top = R.filter(x => R[0] && x.n === R[0].n), pos = n => R.findIndex(x => x.n === n) + 1; Eye.stop(); step0 = 'off';
         return { body: [h('div.win', null, h('p', null, '定力王'), h('div.nm', null, top.map(x => C.name(x.id)).join('、') || '沒有人')),
           h('ol.rank', null, R.map(x => h('li', { cls: C.me && x.id === C.me.id ? 'me' : '' }, h('span.num', null, pos(x.n)), h('div', null, h('b', null, C.name(x.id)), h('small', null, `定力 ${x.f}・總和對 ${x.ok} 次`), lure(C, x.lu)), h('b.num', null, x.n + ' 分')))),
-          C.V.stay.length > 0 && h('section.qf', null, h('h2', null, '最讓人分心'), h('ul.stay', null, C.V.stay.map(x => h('li', null, h('details', null, h('summary', null, card(C, x.k), h('div', null, h('b.num', null, '平均 ' + sec(x.avg)), h('div.tb', null, h('i', { style: `transform:scaleX(${x.avg / (C.V.stay[0].avg || 1)})` })))), h('p', null, x.by.length ? x.by.map(([id, ms]) => C.name(id) + ' ' + sec(ms)).join('、') : '沒有人看')))))),
-          C.endLinks()], bar: C.endBar() };
+          C.V.stay.length > 0 && h('section.qf', null, h('h2', null, '最讓人分心'), h('ul.stay', null, C.V.stay.map(x => h('li', null, h('details', null, h('summary', null, card(C, x.k), h('div', null, h('b.num', null, '平均 ' + sec(x.avg)), h('div.tb', null, h('i', { style: `transform:scaleX(${x.avg / (C.V.stay[0].avg || 1)})` })))), h('p', null, x.by.length ? x.by.map(([id, ms]) => C.name(id) + ' ' + sec(ms)).join('、') : '沒有人看'))))))], bar: C.endBar() };
       } })
     }
   });

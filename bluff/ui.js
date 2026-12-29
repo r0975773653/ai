@@ -107,7 +107,7 @@
         const { h } = C, V = C.V, R = V.rank, top = R.filter(x => x.n === R[0].n), pos = n => R.findIndex(x => x.n === n) + 1;
         return { body: [h('div.win', null, h('p', null, '第一名'), h('div.nm', null, top.map(x => C.name(x.id)).join('、'))),
           h('ol.rank', null, R.map(x => h('li', { cls: C.me && x.id === C.me.id ? 'me' : '' }, h('span.num', null, pos(x.n)), h('b', null, C.name(x.id)), h('b.num', null, x.n + ' 分')))),
-          h('section.qf', null, h('h2', null, '這場的詞'), h('dl.words', null, V.hist.map(q => [h('dt', null, q.pic && C.pics.url(q.pic) ? h('img', { src: C.pics.url(q.pic), alt: '圖片' }) : null, q.w || (q.pic && !C.pics.url(q.pic) ? '圖片' : '')), h('dd', null, q.m)]))), C.endLinks()], bar: C.endBar() };
+          h('section.qf', null, h('h2', null, '這場的詞'), h('dl.words', null, V.hist.map(q => [h('dt', null, q.pic && C.pics.url(q.pic) ? h('img', { src: C.pics.url(q.pic), alt: '圖片' }) : null, q.w || (q.pic && !C.pics.url(q.pic) ? '圖片' : '')), h('dd', null, q.m)])))], bar: C.endBar() };
       } })
     }
   });

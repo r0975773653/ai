@@ -64,7 +64,7 @@ function doPost(e) {
     if (last > 1 && rs.getRange(2, 1, last - 1, 1).getValues().some(function (r) { return r[0] === d.id; })) return ok;
     var day = new Date(d.at);
     put(qs, d.qs.map(function (q) { return [d.id, day, q.t].concat(q.o, ['甲乙丙丁'[q.a], q.by, q.n, q.right, q.n ? q.right / q.n : '']); }));
-    put(rs, d.ps.map(function (p) { return [d.id, day, p.rk, p.name, p.score, p.right, p.auth, p.role || p.name, p.n]; }));
+    put(rs, d.ps.map(function (p) { return [d.id, day, p.rk, p.name, p.score, p.right, p.auth, p.n]; }));
     var t = JSON.stringify(d); if (t.length > 49000) { d.qs.forEach(function (q) { delete q.w; }); t = JSON.stringify(d); }
     put(js, [[d.id, t]]);
     return ok;
@@ -74,7 +74,7 @@ function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setM
 function book() {
   return {
     qs: tab('題庫', ['場次', '日期', '題目', '甲', '乙', '丙', '丁', '正解', '出題者', '作答人數', '答對人數', '答對率']),
-    rs: tab('戰績', ['場次', '日期', '名次', '名字', '總分', '答對題數', '出題得分', '角色', '作答題數']),
+    rs: tab('戰績', ['場次', '日期', '名次', '名字', '總分', '答對題數', '出題得分', '作答題數']),
     js: tab('回顧用（勿改）', ['場次', '內容'])
   };
 }

@@ -23,7 +23,7 @@
       if (!p) {
         const role = clean(m.role, 10), want = clean(m.name, 10) || role; if (!role) return false;
         const same = s.players.find(x => x.role === role);
-        if (same && this.on(same, now)) return false; // 這個角色已經在場上
+        if (same && this.on(same, now)) return false; // 這個名字已經在場上
         if (same) { this.rekey(same, m.id); p = same; } // 換裝置回來，接續原本的分數
         else {
           if (s.players.length >= MAX) return false;
@@ -37,7 +37,7 @@
       if (s.phase === 'lobby' && m.g === s.g && typeof m.qv === 'string' && m.qv && m.qv !== p.qv && Array.isArray(m.qs)) {
         p.qs = m.qs.slice(0, s.cfg.per).map(cleanQ).filter(Boolean); p.qv = m.qv.slice(0, 20); ch = true;
       }
-      if (s.phase === 'lobby') { // 開始前可以換暱稱或角色
+      if (s.phase === 'lobby') { // 開始前可以改名字
         const role = clean(m.role, 10), want = clean(m.name, 10) || role;
         if (role && role !== p.role && !s.players.some(x => x.role === role)) { p.role = role; ch = true; }
         if (want && want !== p.want) { p.want = want; p.name = this.nick(want, p); ch = true; }
@@ -51,7 +51,7 @@
       }
       return ch;
     }
-    nick(want, me) { // 暱稱撞名就加數字
+    nick(want, me) { // 撞名就加數字
       let n = want; for (let k = 2; this.s.players.some(x => x !== me && x.name === n); k++) n = want.slice(0, 8) + k; return n;
     }
     rekey(p, id) {
@@ -125,7 +125,7 @@
       && list(g.qs, MAX * 3, q => q && s(q.t, 80) && s(q.by, 12) && n(q.n) && n(q.right) && [0, 1, 2, 3].includes(q.a) && list(q.o, 4, x => s(x, 40)) && q.o.length === 4
         && opt(q.w, w => list(w, 4, l => list(l, MAX, x => s(x, 12))) && w.length === 4)) && g.qs.length > 0;
   }
-  // 把歷次場次整理成每個角色的績效。舊紀錄沒有角色，就用當時的名字
+  // 把歷次場次整理成每個人的績效。目前沒有畫面用到
   function stats(games) {
     const m = new Map();
     for (const g of [...games].sort((a, b) => b.at - a.at)) for (const p of g.ps) {

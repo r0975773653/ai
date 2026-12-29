@@ -124,7 +124,7 @@
         const { h } = C, V = C.V, m = C.me, inn = m && V.pl.includes(m.id), wolf = inn && V.ro[m.id] === 'wolf'; say(C, V.win === 'wolf' ? '狼人獲勝' : '好人獲勝');
         return { body: [h('div.win', null, inn && h('p', null, wolf === (V.win === 'wolf') ? '你贏了' : '你輸了'), h('div.nm', null, V.win === 'wolf' ? '狼人獲勝' : '好人獲勝')), V.ev.map(event(C)),
           h('dl.who', null, ORDER.map(r => [r, V.pl.filter(x => V.ro[x] === r)]).filter(x => x[1].length).map(([r, a]) => [h('dt', { cls: r === 'wolf' ? 'w' : '' }, NAME[r]), h('dd', null, a.map(C.name).join('、'))])),
-          V.best && h('p.st', null, `最會猜狼：${C.name(V.best.id)}，${V.best.n[1]} 次中 ${V.best.n[0]} 次`), C.endLinks()], bar: C.endBar() };
+          V.best && h('p.st', null, `最會猜狼：${C.name(V.best.id)}，${V.best.n[1]} 次中 ${V.best.n[0]} 次`)], bar: C.endBar() };
       } }; }
     }
   });
