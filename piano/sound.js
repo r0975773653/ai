@@ -5,7 +5,8 @@ window.Sound = (function () {
     if (!ctx) {
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // iPhone 靜音鍵打開時也要有聲音
       ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-      const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; main = ctx.createGain(); main.gain.value = .8; main.connect(c).connect(ctx.destination);
+      const c = ctx.createWaveShaper(), v = new Float32Array(1025); for (let i = 0; i < 1025; i++) v[i] = Math.tanh((i / 512 - 1) * 1.6) / Math.tanh(1.6); c.curve = v; main = ctx.createGain(); main.gain.value = .6; // 防破音；不用壓縮器，它會多慢 6 毫秒
+      main.connect(c).connect(ctx.destination);
     }
     if (ctx.state !== 'running') ctx.resume();
   }
@@ -25,8 +26,10 @@ window.Sound = (function () {
   }
   return {
     on, prepare(list) { list.forEach(tone); },
-    play(n, vol = 1) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tone(n); g.gain.value = vol; s.connect(g).connect(main); s.start(); },
+    // 排在 at 這個時間出聲；回傳 cut()：馬上收掉（漏點、離開）
+    play(n, vol, at) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tone(n); g.gain.value = vol; s.connect(g).connect(main); s.start(at || 0); return () => { try { g.gain.setTargetAtTime(0, ctx.currentTime, .03); s.stop(Math.max(ctx.currentTime, at || 0) + .2); } catch (e) {} }; },
+    get now() { return ctx.currentTime; },
     bad() { const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime; o.type = 'sawtooth'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + .35); g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + .4); o.connect(g).connect(main); o.start(t); o.stop(t + .42); },
-    get lag() { return ctx ? Math.round(((ctx.baseLatency || 0) + (ctx.outputLatency || 0)) * 1000) : 0; }
+    get lag() { return ctx.outputLatency || (ctx.baseLatency || 0) + .015; } // 排好的時間到耳朵聽到，差幾秒
   };
 })();
