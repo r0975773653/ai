@@ -104,6 +104,18 @@
     return [...m.values()].sort((a, b) => b.w - a.w || b.n - a.n || a.r.localeCompare(b.r, 'zh-TW'));
   }
 
-  const api = { Room, Vote, clean, shuffle, cleanPlay, tally };
+  // 換遊戲。房間和玩家帶著走，各遊戲自己的東西（出好的題、設定）收在 bag，換回來時還在
+  const SHARED = ['g', 't', 'at', 'seq', 'players', 'kicked', 'bag'];
+  function pack(s, from) {
+    const o = {}, own = {}; for (const k in s) if (SHARED.includes(k)) o[k] = s[k]; else if (k !== 'phase' && k !== 'play') own[k] = s[k];
+    o.bag = { ...s.bag, [from]: own }; return o;
+  }
+  function unpack(Engine, o, to, cfg) {
+    const e = new Engine(null, cfg), own = { ...(o.bag || {})[to] }, ids = new Set(o.players.map(p => p.id));
+    for (const k in own) if (Array.isArray(own[k])) own[k] = own[k].filter(x => !x || !x.by || ids.has(x.by)); // 出題的人已被移出
+    Object.assign(e.s, own, o, { bag: { ...o.bag } }); delete e.s.bag[to]; return e;
+  }
+
+  const api = { Room, Vote, pack, unpack, clean, shuffle, cleanPlay, tally };
   if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(this);

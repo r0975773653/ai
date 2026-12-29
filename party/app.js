@@ -1,7 +1,11 @@
 // 共用畫面與流程：首頁、開房、選角色、大廳、戰績、連線。各遊戲用 Party.run({...}) 接上，寫法見 README.md
 (function () {
   const $ = document.getElementById('app'), bar = document.getElementById('net'), { clean, cleanPlay, tally } = Core;
-  const TITLES = { quiz: '算你厲害', undercover: '誰是臥底', werewolf: '狼人殺', banquet: '辦桌有內鬼', bluff: '講得跟真的一樣', taboo: '你剛剛說了' };
+  // min：至少幾人，要和各遊戲 game.js 的 MIN 一樣；own：自己開房、不能跟著換的遊戲
+  const GAMES = { undercover: { t: '誰是臥底', min: 4 }, werewolf: { t: '狼人殺', min: 6 }, banquet: { t: '辦桌有內鬼', sub: '阿瓦隆玩法', min: 5 }, bluff: { t: '講得跟真的一樣', sub: '瞎掰王玩法', min: 5 }, taboo: { t: '你剛剛說了', sub: '害你在心口難開玩法', min: 3 },
+    quiz: { t: '算你厲害', own: 1 }, song: { t: '百萬大歌星', own: 1 } };
+  const HALL = 'hall', TITLES = Object.fromEntries(Object.entries(GAMES).map(([k, g]) => [k, g.t]));
+  const place = (g, code) => '../' + (g === HALL ? 'play' : g) + '/#' + code, known = g => g === HALL || !!GAMES[g] && !GAMES[g].own;
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('hnct-' + k)) ?? d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem('hnct-' + k, JSON.stringify(v)); } catch (e) {} };
   const h = (tag, a, ...kids) => {
@@ -22,15 +26,15 @@
 
   function run(G) {
     let dev = load('id'); if (!dev) save('id', dev = [...crypto.getRandomValues(new Uint8Array(10))].map(b => (b % 36).toString(36)).join(''));
-    const HK = 'host-' + G.id, RK = 'room-' + G.id;
+    const HK = 'party-host', RK = 'party-room'; // 所有遊戲共用一間房，換遊戲時才接得起來
     let role = load('role', ''), name = load('name', ''), mode = 'play', page = 'home', over = '', msg = '', curR = '';
     let code = '', net = null, pair = null, eng = null, hpk = '', joined = false, joinedAt = 0, links = 0, vn = 0, lastAt = 0;
-    let V = null, X = null, acts = [], lastK = 0, roles = [], synced = false, savedPlay = '';
+    let V = null, X = null, acts = [], lastK = 0, roles = [], synced = false, savedPlay = '', gone = false, wl = null;
     const host = () => !!eng, playing = () => !eng || mode === 'play', me = () => (V && playing() && V.players.find(p => p.dev === dev)) || null;
 
     // 要傳圖片的遊戲載入 pics.js，並在規則裡提供 pics()：還在用的圖片代號
     const pics = window.Pics ? Pics({ game: G.id, dev, host, send: o => net && net.send(o), known: d => eng.s.players.some(p => p.dev === d) }) : null;
-    if (pics) { const old = load(HK); if (!old || Date.now() - old.at >= 864e5) pics.sweep([], 36e5); }
+    if (pics) { const old = load(HK); if (!old || !old.code || Date.now() - old.at >= 864e5) pics.sweep([], 36e5); }
 
     /* ---------- 連線 ---------- */
     function apply(v, x) {
@@ -45,14 +49,15 @@
       const k = p.pk + JSON.stringify(o); if (!boxes[p.id] || boxes[p.id].k !== k) boxes[p.id] = { k, b: await pair.seal(p.pk, o) }; return boxes[p.id].b;
     }
     function cast() { // 主持人：存檔、更新自己的畫面、廣播
-      save(HK, { code, mode, s: eng.s, at: Date.now() });
+      if (gone) return;
+      save(HK, { game: G.id, code, mode, s: eng.s, at: Date.now() });
       const mine = eng.s.players.find(p => p.dev === dev);
       apply(JSON.parse(JSON.stringify(eng.view(Date.now()))), playing() ? (mine ? eng.secret(mine) : null) : eng.screen ? eng.screen() : null);
       if (!castT) castT = setTimeout(async () => {
-        castT = 0; if (!net) return;
+        castT = 0; if (gone || !net) return;
         const v = eng.view(Date.now()), n = vn = Math.max(vn + 1, Date.now()), x = {};
         for (const p of [...eng.s.players]) if (p.dev !== dev) { try { const b = await box(p); if (b) x[p.dev] = b; } catch (e) {} }
-        net.send({ n, v, x, pk: pair.pk });
+        if (!gone) net.send({ game: G.id, n, v, x, pk: pair.pk });
       }, 120);
     }
     const chunk = (a, n) => a.length ? [a.slice(0, n), ...chunk(a.slice(n), n)] : [];
@@ -62,8 +67,10 @@
       if (m.ask) { // 剛進房：給角色名單，並互相補齊戰績
         const mine = Plays.all(), has = new Set(Array.isArray(m.has) ? m.has : []), ids = new Set(mine.map(g => g.id));
         net.send({ to: m.ask, roles: roleNames(), need: [...has].filter(i => !ids.has(i)) });
+        cast(); // 剛到的人馬上看到畫面，不用等下一次廣播
         return chunk(mine.filter(g => !has.has(g.id)), 40).forEach(pl => net.send({ to: m.ask, pl }));
       }
+      if (m.game !== G.id) m.box = m.acts = null; // 還停在上一款遊戲的手機：只算在場，動作不算
       if (m.box) { try { m.acts = await pair.open(m.pk, m.box); } catch (e) { return; } }
       if (eng.recv(m, Date.now())) cast();
     }
@@ -77,6 +84,7 @@
         return;
       }
       if (!m.v || m.n <= vn) return;
+      if (m.game !== G.id) return known(m.game) && follow(m.game, m.n);
       let x = null; if (m.x && m.x[dev]) try { x = await pair.open(m.pk, m.x[dev]); } catch (e) {}
       if (m.n <= vn) return;
       const first = !V; vn = m.n; hpk = m.pk; apply(m.v, x); if (first) sync();
@@ -85,7 +93,7 @@
       if (!playing() || !code || !net) return;
       if (!eng && !synced) net.send({ ask: dev, has: Plays.all().map(g => g.id) });
       if (!joined) return;
-      const m = { dev, role, name, pk: pair.pk };
+      const m = { game: G.id, dev, role, name, pk: pair.pk };
       if (eng) { if (eng.recv({ ...m, acts }, Date.now())) cast(); return; }
       if (acts.length && hpk) m.box = await pair.seal(hpk, acts);
       net.send(m);
@@ -96,7 +104,7 @@
     async function connect() {
       joinedAt = Date.now();
       pair = await Pair(() => load('key'), v => save('key', v));
-      net = await Net(G.id, code, host() ? 'host' : 'player', m => { if (m) (host() ? toHost : toPlayer)(m); }, n => { const up = !links && n; links = n; if (up) host() ? cast() : sync(); });
+      net = await Net(HALL, code, host() ? 'host' : 'player', m => { if (m) (host() ? toHost : toPlayer)(m); }, n => { const up = !links && n; links = n; if (up) host() ? cast() : sync(); });
       sync(); awake();
     }
     setInterval(() => { if (eng && eng.auto(Date.now())) cast(); }, 300);
@@ -111,23 +119,32 @@
       }
       bar.hidden = !t; if (bar.textContent !== t) bar.textContent = t;
     }
-    async function awake() { try { await navigator.wakeLock.request('screen'); } catch (e) {} }
+    async function awake() { try { wl = await navigator.wakeLock.request('screen'); } catch (e) {} }
+    document.addEventListener('pointerdown', () => { if (code && (!wl || wl.released)) awake(); }); // 換頁後有些手機要碰一下才准保持亮著
+    addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && code) { awake(); host() ? cast() : sync(); } });
 
     /* ---------- 進出房間 ---------- */
-    const hold = () => navigator.locks ? new Promise(r => navigator.locks.request('hnct-' + HK, { ifAvailable: true }, l => { r(!!l); return l ? new Promise(() => {}) : null; })) : Promise.resolve(true);
+    let unhold = () => {};
+    const hold = () => navigator.locks ? new Promise(r => navigator.locks.request('hnct-' + HK, { ifAvailable: true }, l => { r(!!l); return l ? new Promise(f => { unhold = f; }) : null; })) : Promise.resolve(true);
+    // 換遊戲：主持人把房間打包給下一頁，其他手機收到新遊戲的廣播就跟過去
+    function travel(g) { gone = true; if (net) net.close(); net = null; unhold(); location.replace(place(g, code)); }
+    function change(g) { if (gone) return; eng.again(Date.now()); save(HK, { game: g, code, mode, move: 1, s: Core.pack(eng.s, G.id), at: Date.now() }); travel(g); }
+    function follow(g, n) { if (gone) return; try { sessionStorage.setItem('hnct-hop', JSON.stringify([code, n - 1])); } catch (e) {} travel(g); }
     async function hostRoom(saved, cfg) {
+      if (saved && saved.game !== G.id) return location.replace(place(saved.game, saved.code));
       if (!await hold()) { msg = '這個瀏覽器的另一個分頁正在主持，請先關掉它'; return go('home'); }
       code = saved ? saved.code : String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000); if (saved) mode = saved.mode;
-      eng = new G.Engine(saved && saved.s, cfg); if (pics) pics.sweep(eng.pics(), 36e5); history.replaceState(null, '', '#' + code); joined = playing() && !!role;
+      eng = saved && saved.move ? Core.unpack(G.Engine, saved.s, G.id, { ...G.cfg }) : new G.Engine(saved && saved.s, cfg); if (pics) pics.sweep(eng.pics(), 36e5); history.replaceState(null, '', '#' + code); joined = playing() && !!role;
       await connect(); cast();
     }
     function joinRoom() {
+      try { const [c, n] = JSON.parse(sessionStorage.getItem('hnct-hop')); if (c === code) vn = n; } catch (e) {} // 不理會上一款遲到的廣播
       history.replaceState(null, '', '#' + code); const r = load(RK); joined = !!(role && r && r.code === code && r.in);
       go(joined ? 'wait' : 'name'); connect();
     }
     const keep = () => save(RK, { code, in: joined });
-    async function leave() { if (net) net.close(); if (eng && pics) await pics.sweep([], 0); if (eng) localStorage.removeItem('hnct-' + HK); localStorage.removeItem('hnct-' + RK); location.replace(location.pathname); }
+    async function leave() { gone = true; if (net) net.close(); if (eng && pics) await pics.sweep([], 0); if (eng) localStorage.removeItem('hnct-' + HK); localStorage.removeItem('hnct-' + RK); location.replace(location.pathname); }
 
     /* ---------- 畫面 ---------- */
     let viewKey = '', patch = null;
@@ -166,8 +183,8 @@
       name: id => (V.players.find(p => p.id === id) || {}).name || '？',
       pend: type => { const a = [...acts].reverse().find(a => a.a.type === type && (a.t == null || a.t === V.t)); return a ? a.a : null; }, // 已按下、還沒被主持人收到的動作
       stop() { let armed = 0; const b = h('button.btn.b2', { onclick: () => { if (!armed) { armed = 1; b.textContent = '確定結束？'; setTimeout(() => { armed = 0; b.textContent = '結束'; }, 2500); } else { eng.again(Date.now()); cast(); } } }, '結束'); return b; },
-      endBar: () => host() ? [h('button.btn.b2', { onclick: leave }, '離開'), h('button.btn', { onclick: () => { eng.again(Date.now()); cast(); } }, '再玩一場')] : null,
-      endLinks: () => h('div.ct', null, h('button.lnk', { onclick: () => nav('roles') }, '角色戰績'), !host() && h('button.lnk', { onclick: leave }, '離開房間')),
+      endBar: () => host() ? [h('button.btn.b2', { onclick: () => nav('games') }, '換遊戲'), h('button.btn', { onclick: () => { eng.again(Date.now()); cast(); } }, '再玩一場')] : null,
+      endLinks: () => h('div.ct', null, h('button.lnk', { onclick: () => nav('roles') }, '角色戰績'), h('button.lnk', { onclick: leave }, '離開房間')),
       // 按住才顯示，避免被旁邊的人看到。content() 回傳要顯示的內容，onSeen 在第一次放開時呼叫
       peek(label, content, onSeen) {
         const face = h('span', null, label), b = h('button.peek', { type: 'button' }, face); let on = 0;
@@ -201,13 +218,13 @@
       if (!host() && V.kicked.includes(dev)) return show('kick', () => ({ body: [h('div.home', null, h('h1', null, '你已被移出房間'), h('button.btn', { onclick: leave }, '回首頁'))] }));
       if (playing() && !me()) return wait();
       if (V.phase !== 'lobby' && V.phase !== 'end') over = '';
-      if (over) return ({ roles: rolesView, role: roleView })[over]();
+      if (over) return ({ roles: rolesView, role: roleView, games: gamesView })[over]();
       if (V.phase === 'lobby') return lobby();
       const s = G.screens[V.phase](C); show([V.phase, V.g, s.key].join(), s.build);
     }
     function home() {
       show('home', () => {
-        const old = load(HK), can = old && Date.now() - old.at < 864e5;
+        const old = load(HK), can = old && known(old.game) && Date.now() - old.at < 864e5;
         const c = h('input.in.code', { inputmode: 'numeric', maxlength: 6, placeholder: '輸入 6 位數房號', 'aria-label': '房號', autocomplete: 'off', oninput: () => { c.value = c.value.replace(/\D/g, ''); if (c.value.length === 6) { code = c.value; joinRoom(); } } });
         const m = msg; msg = '';
         return { body: [h('div.home.hero', null, h('h1.logo', null, G.logo[0], h('br'), h('b', null, G.logo[1]), G.sub && h('small', null, G.sub)), m && h('p.err', { role: 'alert' }, m), c,
@@ -217,9 +234,9 @@
     }
     function create() {
       show('create', () => {
-        const cfg = { ...G.cfg }, who = ident(), nb = h('div', { hidden: mode === 'tv' }, who.el);
-        return { body: [h('h1', null, '開新房間'), seg('這台裝置', [['play', '我也要玩'], ['tv', '只當大螢幕']], () => mode, v => { mode = v; nb.hidden = v === 'tv'; }), nb, G.options ? G.options(C, cfg) : null,
-          h('button.btn', { onclick: () => { if (mode === 'tv' || who.ok()) hostRoom(null, cfg); } }, '開房間'), h('button.lnk', { onclick: () => go('home') }, '返回')] };
+        const who = ident(), nb = h('div', { hidden: mode === 'tv' }, who.el);
+        return { body: [h('h1', null, '開新房間'), seg('這台裝置', [['play', '我也要玩'], ['tv', '只當大螢幕']], () => mode, v => { mode = v; nb.hidden = v === 'tv'; }), nb,
+          h('button.btn', { onclick: () => { if (mode === 'tv' || who.ok()) hostRoom(null, { ...G.cfg }); } }, '開房間'), h('button.lnk', { onclick: () => go('home') }, '返回')] };
       });
     }
     function askName() {
@@ -244,7 +261,7 @@
       const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', `-1 -1 ${n + 2} ${n + 2}`); s.setAttribute('role', 'img'); s.setAttribute('aria-label', '加入房間的 QR Code'); s.setAttribute('shape-rendering', 'crispEdges'); s.innerHTML = `<path d="${d}" fill="#04201f"/>`; return s;
     }
     async function share(b) {
-      const text = `來玩「${G.title}」，房號 ${code}`;
+      const text = (G.id === HALL ? '一起玩遊戲' : `來玩「${G.title}」`) + `，房號 ${code}`;
       try { if (navigator.share && matchMedia('(pointer:coarse)').matches) return await navigator.share({ text, url: url() }); await navigator.clipboard.writeText(text + '\n' + url()); b.textContent = '已複製連結'; setTimeout(() => b.textContent = '分享邀請連結', 1800); }
       catch (e) { if (e.name !== 'AbortError') prompt('複製這個連結給朋友', url()); }
     }
@@ -252,14 +269,20 @@
     function lobby() {
       const g = G.lobby ? G.lobby(C) : { key: '', build: () => ({ body: [] }) };
       show(['lobby', V.g, g.key, joined].join(), () => {
-        const r = g.build(), ul = h('ul.ppl'), hd = h('p.hd'), bt = h('button.btn', { onclick: () => cmd('start') }), sb = h('button.btn.b2', { onclick: () => share(sb) }, '分享邀請連結'); let sig = '';
+        const r = g.build(), ul = h('ul.ppl'), hd = h('p.hd'), bt = G.start ? h('button.btn', { onclick: () => cmd('start') }) : h('button.btn', { onclick: () => nav('games') }, '選遊戲'), sb = h('button.btn.b2', { onclick: () => share(sb) }, '分享邀請連結'); let sig = '';
         return { patch() {
           const ps = V.players; if (r.patch) r.patch(); hd.textContent = ps.length ? ps.length + ' 人加入' : '等朋友加入…';
           const k = ps.map(p => p.id + p.on + p.name + p.role + (G.ready ? G.ready(p) : '')).join(); if (k !== sig) { sig = k; ul.replaceChildren(...ps.map(p => h('li', { cls: (!G.ready || G.ready(p) ? 'rd' : '') + (G.ready ? ' tk' : '') + (p.on ? '' : ' off') }, p.name + (me() === p ? '（你）' : ''), tag(p), host() && me() !== p && h('button', { 'aria-label': '移除' + p.name, onclick: () => { eng.kick(p.id); cast(); } }, '×')))); }
-          const [ok, t] = G.start(V); bt.disabled = !ok; bt.textContent = t;
+          if (!G.start) return; const [ok, t] = G.start(V); bt.disabled = !ok; bt.textContent = t;
         }, body: [host() && h('section.join', null, qr(), h('div', null, h('p', null, '房號'), h('div.rc.num', null, code.slice(0, 3) + ' ' + code.slice(3)), !playing() && h('p', null, location.host + location.pathname))),
-          playing() && host() && sb, !host() && h('p.mut', null, '房號 ' + code), playing() && r.body, h('section.qf', null, hd, ul),
-          h('div.ct', null, h('button.lnk', { onclick: () => nav('roles') }, '角色戰績'), playing() && h('button.lnk', { onclick: () => { joined = false; go('name'); } }, '換暱稱或角色'))], bar: host() && [bt] };
+          playing() && host() && sb, !host() && h('p.mut', null, '房號 ' + code), playing() && r.body, host() && G.options && h('div', { onclick: () => cast() }, G.options(C, eng.s.cfg)), h('section.qf', null, hd, ul),
+          h('div.ct', null, h('button.lnk', { onclick: () => nav('roles') }, '角色戰績'), playing() && h('button.lnk', { onclick: () => { joined = false; go('name'); } }, '換暱稱或角色'))], bar: host() && [G.start && h('button.btn.b2', { onclick: () => nav('games') }, '換遊戲'), bt] };
+      });
+    }
+    function gamesView() {
+      show('games', () => {
+        const face = (k, g) => [h('img', { src: '../' + k + '/hero.webp', alt: '' }), h('b', null, g.t), h('small', null, g.own ? '要重新掃碼' : [g.sub, g.sub && h('br'), g.min + ' 人以上'])], L = Object.entries(GAMES).filter(([k]) => k !== G.id);
+        return { body: [h('h1', null, '選遊戲'), h('ul.games', null, L.map(([k, g]) => h('li', null, g.own ? h('a', { href: '../' + k + '/' }, face(k, g)) : h('button', { type: 'button', onclick: () => change(k) }, face(k, g))))), h('button.lnk', { onclick: () => nav('') }, '返回')] };
       });
     }
     const pct = o => o.n ? Math.round(o.w / o.n * 100) + '%' : '－', stats = () => tally(Plays.all(), load('roster', []));
@@ -282,7 +305,9 @@
     /* ---------- 啟動 ---------- */
     (async () => {
       const m = location.hash.match(/^#(\d{6})$/), old = load(HK); if (!m) return home();
-      if (old && old.code === m[1]) { const st = navigator.locks ? await navigator.locks.query() : { held: [] }; if (!st.held.some(l => l.name === 'hnct-' + HK)) return hostRoom(old); }
+      if (old && old.code === m[1]) for (let k = 0; k < (old.move ? 10 : 1); k++) { // 剛換過來時，上一頁可能還沒完全放手
+        const st = navigator.locks ? await navigator.locks.query() : { held: [] }; if (!st.held.some(l => l.name === 'hnct-' + HK)) return hostRoom(old); await new Promise(r => setTimeout(r, 200));
+      }
       code = m[1]; joinRoom();
     })();
     addEventListener('hashchange', () => { if (/^#\d{6}$/.test(location.hash) && location.hash.slice(1) !== code) location.reload(); });
