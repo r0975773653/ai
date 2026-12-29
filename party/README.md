@@ -8,7 +8,8 @@
   - `screens[階段](C)` 回傳 `{ key, build }`，`build()` 回傳 `{ body, bar, patch }`；key 不變時只呼叫 `patch`。
   - `C`：`V` 公開內容、`X` 我的祕密、`me`、`host`、`playing`、`act(動作, 不限階段)`、`cmd`、`pend(type)`、`name(id)`、`peek`（按住才看得到）、`ballot`（投票）、`stop`、`endBar`、`endLinks`。
 - `Core.pack`／`unpack`：換遊戲時打包房間。所有遊戲共用同一間房（同一個頻道、同一份存檔），主持人換頁後其他手機自動跟上。
-- `../play/`：總入口，還沒選遊戲時的大廳。
+- `../play/`：總入口。沒進房時是選遊戲的主畫面；在房間裡是等主持人選下一款的大廳。
+- `back.js`、`back.css`：左上角的返回和手機返回鍵，七款共用。主持人返回時帶全場回大廳，玩家只離開自己，房間都留著。
 - `pics.js`（要傳圖片才載入）：`C.pics.add(檔案)` 縮小、加密、上傳，回傳 `{ id, k }`；`C.pics.img({ id, k }, 替代文字)` 顯示。`k` 是金鑰，只放 `secret()`；規則要有 `pics()`，回傳還在用的代號。範例：`../bluff/`。
 - 規則可加 `screen()`：主持裝置只當大螢幕時看得到的內容。
 - `style.css`：配色與元件。
