@@ -104,7 +104,7 @@
     eng = new Engine(saved && saved.s, cfg); history.replaceState(null, '', '#' + code); joined = playing() && !!role; if (joined && saved) { const p = eng.s.players.find(p => p.role === role); if (p && p.id !== id) eng.rekey(p, id); } roster(); Media.boot().catch(() => {});
     sync(); cast(); connect();
   }
-  function joinRoom() { history.replaceState(null, '', location.pathname + '#' + code); const r = load('sing-room'); joined = !!(role && r && r.code === code && r.in); go(joined ? 'wait' : 'name'); connect(); }
+  function joinRoom() { history.replaceState(null, '', location.pathname + '#' + code); const r = load('sing-room'); joined = !!(role && r && r.code === code && r.in); go(joined ? 'wait' : 'name'); connect(); if (joined && Ear.again()) Ear.open(); }
   function leave() { if (net) net.close(); localStorage.removeItem('hnct-sing-host'); localStorage.removeItem('hnct-sing-room'); location.hash = ''; location.reload(); }
 
   /* ---------- 畫面 ---------- */
@@ -181,8 +181,11 @@
   }
   // 麥克風還沒開才出現；允許之後自己消失
   function micBar() {
-    const b = h('button.btn.mc', { type: 'button', onclick: () => Ear.open() }, '開啟麥克風'), e = h('p.err'), el = h('div.col', null, e, b);
-    return { el, up() { const m = Ear.mic(); el.hidden = !playing() || m === 'ok'; b.hidden = m === 'deny' || m === 'none'; e.hidden = m === 'ask'; e.textContent = m === 'nomic' ? '找不到麥克風' : '麥克風被擋住了。' + Ear.where(); } };
+    const b = h('button.btn.mc', { type: 'button', onclick: () => Ear.press() }), e = h('p.mut'), el = h('div.col', null, b, e); let own = null;
+    return { el, up() {
+      const m = Ear.mic(), to = Ear.hop(); el.hidden = !playing() || m === 'ok'; if (!own && (own = Ear.element())) { own.className = 'mc'; el.append(own); }
+      b.hidden = !!own || m === 'nomic'; b.textContent = to ? '用 ' + to + ' 開啟' : '開啟麥克風'; e.textContent = m === 'nomic' ? '找不到麥克風' : !own && Ear.stuck() ? Ear.where() : ''; e.hidden = !e.textContent;
+    } };
   }
   Ear.watch(() => { if (patch) patch(); });
   function lobby() {
@@ -226,7 +229,7 @@
 
   /* ---------- 唱歌：先錄音、轉成文字，再改字送出 ---------- */
   let ear = null; function stopEar() { if (ear) { ear.cancel(); ear = null; } }
-  const WHY = { deny: '麥克風被擋住了。' + Ear.where(), nomic: '找不到麥克風', silent: '沒有收到聲音', empty: '沒聽清楚', fail: '辨識失敗' };
+  const WHY = { deny: '麥克風沒開', nomic: '找不到麥克風', silent: '沒有收到聲音', empty: '沒聽清楚', fail: '辨識失敗' };
   function singMe() {
     show('me' + V.k, () => {
       const len = V.q.len.replace(/\s/g, '').length, c = clock(SING), box = h('div.stage'); let ta = null, lvT = 0, busy = 0, step = '';
@@ -234,7 +237,7 @@
       const send = () => { const x = ta ? clean(ta.value, 40) : ''; if (act.an || !x) return; act.an = { ...my(), x }; box.querySelectorAll('button,input').forEach(e => e.disabled = true); box.querySelector('.btn').textContent = '送出中…'; sync(); };
       const put = (s, ...x) => { step = s; ta = null; box.replaceChildren(...x.filter(Boolean)); };
       const type = () => edit('');
-      function ask(err) { busy = 0; tell(''); put('ask', err && h('p.err', { role: 'alert' }, WHY[err] || WHY.fail), h('button.sing', { onclick: rec }, h('em', { 'aria-hidden': 'true' }), h('span', null, err ? '再唱一次' : '開始唱')), err && h('button.lnk', { onclick: type }, '改用打字')); }
+      function ask(err) { busy = 0; tell(''); const mb = err === 'deny' && micBar(); if (mb) { mb.up(); patch = () => { mb.up(); if (step === 'ask' && Ear.mic() === 'ok') ask(); }; } else patch = null; put('ask', err && h('p.err', { role: 'alert' }, WHY[err] || WHY.fail), mb ? mb.el : h('button.sing', { onclick: rec }, h('em', { 'aria-hidden': 'true' }), h('span', null, err ? '再唱一次' : '開始唱')), err && h('button.lnk', { onclick: type }, '改用打字')); }
       function rec() {
         stopEar(); const t = h('p.live'), em = h('em', { 'aria-hidden': 'true' }), sp = h('span', null, '準備麥克風…'), bt = h('button.sing.on', { disabled: true, onclick: () => e.stop() }, em, sp); put('rec', bt, t);
         const e = ear = Ear.sing({ len, on() { bt.disabled = false; sp.textContent = '唱完了'; }, level(v) { em.style.setProperty('--v', v.toFixed(2)); }, text(x) { t.textContent = x; live(x); },
