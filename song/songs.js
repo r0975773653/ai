@@ -28,7 +28,7 @@
 光年之外|鄧紫棋|2016|f8IqVtY_4jo|G.E.M
 泡沫|鄧紫棋|2012|g-41h1LJCEM|G.E.M
 隱形的翅膀|張韶涵|2006|jkyHxX-Oaws,be2wvNFTLMc|Angela Zhang,Angela Chang
-死了都要愛|信樂團|2004|p-ehKBc9p9k|Shin
+死了都要愛|信樂團|2002|p-ehKBc9p9k|Shin
 情非得已|庾澄慶|2001|msSuPFFRUME|Harlem Yu
 愛，很簡單|陶喆|1997|4VZZOCeKZUY|David Tao
 最初的夢想|范瑋琪|2004|x1Dnb0GPj3U,wGAmgmZg-48|Christine Fan
@@ -76,11 +76,11 @@
 綠光|孫燕姿|2001|pztQtHvZkRc,nFpouk8GYCM|Stefanie Sun,Sun Yan-Zi
 開始懂了|孫燕姿|2000|h5eRbbOnPRc,oXX9HtnNgls,P4iKkDaKQ7E|Stefanie Sun,Sun Yan-Zi
 愛我別走|張震嶽|1998|rESSeWOnTnQ,zPeMFCDPgKE|A-Yue
-再見|張震嶽|2005|NWLQZPXooEI|A-Yue
+再見|張震嶽|2007|NWLQZPXooEI|A-Yue
 歐若拉|張韶涵|2004|dmwJaG-R1iM|Angela Chang,Angela Zhang
 遺失的美好|張韶涵|2004|-TM8b0bjfSc|Angela Chang,Angela Zhang
-海闊天空|信樂團|2002|xoU1vt6W-14|Shin
-離歌|信樂團|2004|AoDjP-hjFLE|Shin
+海闊天空|信樂團|2004|xoU1vt6W-14|Shin
+離歌|信樂團|2003|AoDjP-hjFLE|Shin
 流星雨|F4|2001|ocTdA8NytIc|
 找自己|陶喆|1999|1xZede32V6c|David Tao
 唯一|王力宏|2001|P7Qv4AV_StM,fZF4P7EHoJY|Leehom
@@ -90,11 +90,11 @@ Lydia|F.I.R.|2004|BEbqgOAlC7s|飛兒
 一個像夏天一個像秋天|范瑋琪|2006|2-sqX7JiIjA|Christine Fan
 給我一個理由忘記|A-Lin|2010|F5FlN-NBGo8|
 失戀無罪|A-Lin|2006|lmFlqWPzl-E,oJeClIbY7Fw|
-披星戴月的想你|告五人|2020|o-9hJ5RhRlw|Accusefive
+披星戴月的想你|告五人|2018|o-9hJ5RhRlw|Accusefive
 我難過|5566|2003|dN_r-ySDTjA,FNHv8upzUxc|
 瀟灑走一回|葉倩文|1991|xbuzguHEneU|Sally Yeh
 味道|辛曉琪|1994|46Zi02Unch8|Winnie Hsin
-第一次愛的人|王心凌|2005|6j5fLo2c9IY,lTrj3k6Tr10|Cyndi Wang
+第一次愛的人|王心凌|2004|6j5fLo2c9IY,lTrj3k6Tr10|Cyndi Wang
 睫毛彎彎|王心凌|2005|FzKO6WZN5b4,buTZ9FH43mY,WF1Lcj6HB2A|Cyndi Wang
 倒帶|蔡依林|2004|cB7DIIG0ykk|Jolin Tsai
 說愛你|蔡依林|2003|cOBQgUZnceg|Jolin Tsai
@@ -144,7 +144,7 @@ Super Star|S.H.E|2003|gr5fNKK2FaA,aoELeBryKqg,7mNM3oOid2k|
 說好不哭|周杰倫|2019|HK7SPnGSxLM|Jay Chou
 Mojito|周杰倫|2020|-biOGdYiF-I|Jay Chou
 志明與春嬌|五月天|1999|5VUUGZ1-nlY|Mayday
-純真|五月天|2004|D-Q997X8eBA|Mayday
+純真|五月天|2001|D-Q997X8eBA|Mayday
 孫悟空|五月天|2004|fcYaBvBTYHs|Mayday
 天使|五月天|2006|W1W0eKWQtck,1yZEN4cyVcs|Mayday
 最重要的小事|五月天|2006|_uhpoBx6Hpc,8UNBywxFuTQ|Mayday
@@ -156,17 +156,17 @@ Mojito|周杰倫|2020|-biOGdYiF-I|Jay Chou
 步步|五月天|2013|-puMCb0MjtY|Mayday
 入陣曲|五月天|2013|ir9ZyTXbNIs|Mayday
 盛夏光年|五月天|2006|38ezglQPgLM|Mayday
-約翰藍儂|五月天|2003|Rwf_G-rg710,8CFHrbM2p3A|Mayday
-一輩子的孤單|劉若英|2001|dhSygTJVuFI|Rene Liu,René Liu
-我們沒有在一起|劉若英|2011|iZADFPjifHA|Rene Liu,René Liu
-成全|劉若英|1998|Hy_Q1btcUdE|Rene Liu,René Liu
-我喜歡|梁靜茹|2005|GAA8ADgR2oI,W3DfOUg4gkk|Fish Leong
+約翰藍儂|五月天|2004|Rwf_G-rg710,8CFHrbM2p3A|Mayday
+一輩子的孤單|劉若英|2002|dhSygTJVuFI|Rene Liu,René Liu
+我們沒有在一起|劉若英|2010|iZADFPjifHA|Rene Liu,René Liu
+成全|劉若英|2001|Hy_Q1btcUdE|Rene Liu,René Liu
+我喜歡|梁靜茹|2002|GAA8ADgR2oI,W3DfOUg4gkk|Fish Leong
 絲路|梁靜茹|2005|LwaZVMERWdQ|Fish Leong
 沒有如果|梁靜茹|2009|XBEL5r6puCs|Fish Leong
 情歌|梁靜茹|2009|itjyryJ-8IU|Fish Leong
 愛久見人心|梁靜茹|2012|US161VkktJg|Fish Leong
 偶陣雨|梁靜茹|2012|uHSaC3t0N0Q|Fish Leong
-無條件為你|梁靜茹|2003|XPD-0b66Wv4|Fish Leong
+無條件為你|梁靜茹|2001|XPD-0b66Wv4|Fish Leong
 用力抱著|梁靜茹|2009|I8WbvvmabMs|Fish Leong
 給未來的自己|梁靜茹|2007|tWE8dYzhrac|Fish Leong
 屬於|梁靜茹|2009|y9SuSOXeX9U|Fish Leong
@@ -179,21 +179,21 @@ Mojito|周杰倫|2020|-biOGdYiF-I|Jay Chou
 恰似你的溫柔|鄧麗君|1980|7zDT97b6KQk,aWfMIiJ-TpI|Teresa Teng
 又見炊煙|鄧麗君|1978|HZEfKwVUN-0|Teresa Teng
 風雨無阻|周華健|1994|HUvDaKBcA44|Wakin Chau,Emil Chau
-明天我要嫁給你|周華健|1994|Sf7TZLKjraI|Wakin Chau,Emil Chau
+明天我要嫁給你|周華健|1993|Sf7TZLKjraI|Wakin Chau,Emil Chau
 愛相隨|周華健|1995|ymDTR22Zerw|Wakin Chau,Emil Chau
-孤枕難眠|周華健|1992|2IlOSCuLVtE,Rr8hH62wMeI|Wakin Chau,Emil Chau
+孤枕難眠|周華健|1993|2IlOSCuLVtE,Rr8hH62wMeI|Wakin Chau,Emil Chau
 趁早|張惠妹|1997|-UYhoZAXnEU|aMEI,A-Mei
 如果你也聽說|張惠妹|2007|xrUyk79DLbg,zPAsn3lkNdU|aMEI,A-Mei
 掉了|張惠妹|2009|1dyRJJzlwQ8,GWh5hj7iyb8|aMEI,A-Mei
-也許明天|張惠妹|2002|YloYq5cZRig|aMEI,A-Mei
+也許明天|張惠妹|2004|YloYq5cZRig|aMEI,A-Mei
 一千個傷心的理由|張學友|1995|Yl9sIjmaZP8,VB8bSu-JC_E|Jacky Cheung
-情網|張學友|1994|pGdPlye3y88|Jacky Cheung
+情網|張學友|1993|pGdPlye3y88|Jacky Cheung
 想和你去吹吹風|張學友|1997|sTPnrknKlTs,DQr73t9pGoE|Jacky Cheung
 忘記你我做不到|張學友|1996|lz26nKnsWec,4RHIcuqNAPw|Jacky Cheung
 我等到花兒也謝了|張學友|1995|XxB2C1rCkl0,eW4mE5M0O_Q|Jacky Cheung
-回頭太難|張學友|1996|6oScrw8ubPk|Jacky Cheung
+回頭太難|張學友|1993|6oScrw8ubPk|Jacky Cheung
 情書|張學友|1995|VZz1e1dI3k4,9rlADYf4Be4|Jacky Cheung
-離人|張學友|1997|JM7QTQSdrmE|Jacky Cheung
+離人|張學友|1998|JM7QTQSdrmE|Jacky Cheung
 愛是永恆|張學友|1997|K4zLuOXOCKQ,16_6BLKWnh0|Jacky Cheung
 謝謝你的愛|劉德華|1992|tQuemYF_0DE|Andy Lau
 來生緣|劉德華|1991|DWRoXu20ADY|Andy Lau
@@ -201,9 +201,9 @@ Mojito|周杰倫|2020|-biOGdYiF-I|Jay Chou
 依靠|任賢齊|1996|GpWO-H2dVkQ|Richie Jen
 天涯|任賢齊|1998|FDeRzYjRGvY|Richie Jen
 浪花一朵朵|任賢齊|2001|beWjTKhY_l8|Richie Jen
-我是一隻魚|任賢齊|1999|hQMRGsteyRc|Richie Jen
+我是一隻魚|任賢齊|1998|hQMRGsteyRc|Richie Jen
 小雪|任賢齊|1998|RjThQs--s1s,HyTF7Ygs6Ts|Richie Jen
-飛鳥|任賢齊|1999|eJqP-30Ldb4|Richie Jen
+飛鳥|任賢齊|2001|eJqP-30Ldb4|Richie Jen
 小酒窩|林俊傑|2008|h-woMj_Vt0A|JJ Lin
 背對背擁抱|林俊傑|2009|7xgucJEqNDo,-pYrFz-aQLU|JJ Lin
 西界|林俊傑|2007|q5HHakJnSic|JJ Lin
@@ -218,12 +218,12 @@ Mojito|周杰倫|2020|-biOGdYiF-I|Jay Chou
 淘汰|陳奕迅|2007|O8bTDWz8T8c,CjhAHqCkctc|Eason Chan
 紅玫瑰|陳奕迅|2007|TEVbbBa_NHg,TJYJWXbTGHA|Eason Chan
 你的背包|陳奕迅|2002|s3AmqV6VlE0|Eason Chan
-愛是懷疑|陳奕迅|2003|bpqeTRQARnc|Eason Chan
-全世界失眠|陳奕迅|2004|oSOuR1B6FN8|Eason Chan
+愛是懷疑|陳奕迅|2001|bpqeTRQARnc|Eason Chan
+全世界失眠|陳奕迅|2001|oSOuR1B6FN8|Eason Chan
 穩穩的幸福|陳奕迅|2013|XND4UnQz8IQ|Eason Chan
-婚禮的祝福|陳奕迅|2003|zwsQn7hcC6w|Eason Chan
+婚禮的祝福|陳奕迅|1999|zwsQn7hcC6w|Eason Chan
 聖誕結|陳奕迅|2001|kDbdvD4jsTk|Eason Chan
-謝謝儂|陳奕迅|2005|-Qwf-ps1dx0|Eason Chan
+謝謝儂|陳奕迅|2002|-Qwf-ps1dx0|Eason Chan
 人間|王菲|1997|US54FpncMz4|Faye Wong
 匆匆那年|王菲|2014|04cHqPMD4So|Faye Wong
 棋子|王菲|1994|aMVnE0WAcuQ|Faye Wong
@@ -238,7 +238,7 @@ Mojito|周杰倫|2020|-biOGdYiF-I|Jay Chou
 隱形人|孫燕姿|2005|RsvKQtCmgzQ,StY00nlgZLQ|Stefanie Sun,Sun Yan-Zi,Sun Yanzi
 眼淚成詩|孫燕姿|2003|CXoQ6QU1fZ4,U5awKBlUjmk|Stefanie Sun,Sun Yan-Zi,Sun Yanzi
 超快感|孫燕姿|2000|k_C-i4rbUpk|Stefanie Sun,Sun Yan-Zi,Sun Yanzi
-自由|張震嶽|2004|1n3M7V4V8pk|A-Yue
+自由|張震嶽|1998|1n3M7V4V8pk|A-Yue
 思念是一種病|張震嶽|2007|9ei1PUmDz98|A-Yue
 我愛台妹|張震嶽|2005|ZQ8mn5fS5_M|A-Yue
 約定|光良|2005|eHbIAjhS0cs|Michael Wong
@@ -257,9 +257,9 @@ Mojito|周杰倫|2020|-biOGdYiF-I|Jay Chou
 假如|信樂團|2004|GQphAfOROeg|Shin
 一了百了|信樂團|2002|sYvXFf-xCJM,HmF4HWARKP0|Shin
 黑色柳丁|陶喆|2002|VC4KT__tx5g|David Tao
-討厭紅樓夢|陶喆|2005|cOy2rdGe8LE,ISeOOMaeU3k|David Tao
+討厭紅樓夢|陶喆|2002|cOy2rdGe8LE,ISeOOMaeU3k|David Tao
 二十二|陶喆|2002|XwOJaWoZelw|David Tao
-蝴蝶|陶喆|2009|cUkeCktqZtQ|David Tao
+蝴蝶|陶喆|2002|cUkeCktqZtQ|David Tao
 心跳|王力宏|2004|w41gqTFYh08|Leehom
 KISS GOODBYE|王力宏|2005|qXNk7M1CZrg|Leehom
 蓋世英雄|王力宏|2005|7OycJrzHfmc|Leehom
@@ -268,21 +268,21 @@ KISS GOODBYE|王力宏|2005|qXNk7M1CZrg|Leehom
 緣分一道橋|王力宏|2016|krPi65GnTzI|Leehom
 Julia|王力宏|1999|6J5qGKbbu6g|Leehom
 W-H-Y|王力宏|2003|7ouf9udB8dc|Leehom
-月牙灣|F.I.R.|2009|sZXE20ScmPY,BvDSuXBE-yY|飛兒
+月牙灣|F.I.R.|2007|sZXE20ScmPY,BvDSuXBE-yY|飛兒
 你的微笑|F.I.R.|2004|kkmI2OIV8ug|飛兒
 讓我們一起微笑吧|F.I.R.|2009|X2MYZvYrHRI|飛兒
 雨櫻花|F.I.R.|2007|PRl5WARP1X4,mNjkJArgBfg|飛兒
 黑白配|范瑋琪|2007|Jh2vvjeAUW0|Christine Fan
-啟程|范瑋琪|2002|0frEqSA8uiI|Christine Fan
+啟程|范瑋琪|2003|0frEqSA8uiI|Christine Fan
 如果的事|范瑋琪|2006|kQOgXPuluEY|Christine Fan
 悄悄告訴你|范瑋琪|2009|J0Pv4YmRMAU|Christine Fan
 我們的紀念日|范瑋琪|2002|VWz3YP-mzN0|Christine Fan
-寂寞不痛|A-Lin|2012|6EmGkxFscmw|Alin
+寂寞不痛|A-Lin|2010|6EmGkxFscmw|Alin
 有一種悲傷|A-Lin|2019|BRcudpJzy1I|Alin
-幸福了 然後呢|A-Lin|2014|m9eoYjo5W8c|Alin
+幸福了 然後呢|A-Lin|2012|m9eoYjo5W8c|Alin
 大大的擁抱|A-Lin|2009|e-TU7EZDESk|Alin
 摯友|A-Lin|2019|vGqpGFH3vh8|Alin
-無敵鐵金剛|盧廣仲|2009|Z3i-7XW3mL0|Crowd Lu
+無敵鐵金剛|盧廣仲|2008|Z3i-7XW3mL0|Crowd Lu
 大人中|盧廣仲|2019|Q0W--O7aWBg,SseKBIKYsN0|Crowd Lu
 幾分之幾|盧廣仲|2018|HQ_mU73VhEQ|Crowd Lu
 唯一|告五人|2022|vxucCfcMFCk|Accusefive
@@ -291,7 +291,7 @@ W-H-Y|王力宏|2003|7ouf9udB8dc|Leehom
 我好想你|蘇打綠|2013|P_pyfLArjQg,Zs8TRQ4PTYk|sodagreen
 喜歡寂寞|蘇打綠|2011|AUv4_lsYb6U|sodagreen
 當我們一起走過|蘇打綠|2011|tAWPPcPaiQo|sodagreen
-飛魚|蘇打綠|2005|NTrml2KJ7jk|sodagreen
+飛魚|蘇打綠|2004|NTrml2KJ7jk|sodagreen
 獨處的時候|蘇打綠|2009|ts5RHGU-0aE|sodagreen
 痛快的哀艷|蘇打綠|2015|1wPlJdEbQIY|sodagreen
 Ask For More|F4|2002|01Wf1d-EtSs,8crTGdIzFLQ|
@@ -305,7 +305,7 @@ Ask For More|F4|2002|01Wf1d-EtSs,8crTGdIzFLQ|
 是否|蘇芮|1983|sZ4fZR8VezY|Su Rui
 祝福|葉倩文|1988|SlTB40sBbVk|Sally Yeh
 情人知己|葉倩文|1992|tM93Rv_RgqA|Sally Yeh
-別怕我傷心|張信哲|1992|Bh7DHFNtaQY|Jeff Chang
+別怕我傷心|張信哲|1994|Bh7DHFNtaQY|Jeff Chang
 難以抗拒你容顏|張信哲|1992|wEkbm8sEGtU|Jeff Chang
 有一點動心|張信哲|1994|0Lbo_lOEnFA|Jeff Chang
 做你的男人|張信哲|2002|BvMTX1bbKgE|Jeff Chang
@@ -313,9 +313,9 @@ Honey|王心凌|2005|COmOMjwnK8U,BfnED9LEwmY|Cyndi Wang
 黃昏曉|王心凌|2004|0WEpmxzGVWc|Cyndi Wang
 羽毛|王心凌|2007|kfhXKBA1okE|Cyndi Wang
 DA DA DA|王心凌|2009|9DHla7VSW1I|Cyndi Wang
-騎士精神|蔡依林|2003|1Xh9lX5JEyg|Jolin Tsai
+騎士精神|蔡依林|2002|1Xh9lX5JEyg|Jolin Tsai
 布拉格廣場|蔡依林|2003|RrWPq4bLsP0|Jolin Tsai
-檸檬草的味道|蔡依林|2003|foxsrMe50mY|Jolin Tsai
+檸檬草的味道|蔡依林|2004|foxsrMe50mY|Jolin Tsai
 就是愛|蔡依林|2004|nwcHdFQ-fq8|Jolin Tsai
 馬德里不思議|蔡依林|2006|E7Tz8kWaGhA|Jolin Tsai
 假裝|蔡依林|2006|55jMWjL1GGo|Jolin Tsai
@@ -327,7 +327,7 @@ Play我呸|蔡依林|2014|-Sz06fzu2GE|Jolin Tsai
 妥協|蔡依林|2009|M00rcJ9gMEc|Jolin Tsai
 穿過你的黑髮的我的手|羅大佑|1982|uO09brUsVJM|Tayu Lo,Lo Ta-Yu
 滾滾紅塵|羅大佑|1990|I651-PZvGek|Tayu Lo,Lo Ta-Yu
-告別的年代|羅大佑|1989|hmnH33QR-hY|Tayu Lo,Lo Ta-Yu
+告別的年代|羅大佑|1988|hmnH33QR-hY|Tayu Lo,Lo Ta-Yu
 讀你|蔡琴|1984|CAtivvxfA_8,eKzHXNRuwWo|Tsai Chin
 渡口|蔡琴|1984|ntSQ7rBtqlQ|Tsai Chin
 你的眼神|蔡琴|1981|foBl6fzlTz4|Tsai Chin
@@ -342,23 +342,23 @@ Play我呸|蔡依林|2014|-Sz06fzu2GE|Jolin Tsai
 消息|張宇|1996|UuM_bnQ5AJM,SdVI6xIwuqk|Phil Chang
 男人的好|張宇|1999|RhqEOPDqaOw,USIRLkaR4qo|Phil Chang
 我是一隻小小鳥|丁噹|2008|FdjR-AMz50c|Della
-一個人不可能|丁噹|2009|h8eDcnBTbFc|Della
+一個人不可能|丁噹|2012|h8eDcnBTbFc|Della
 我愛他|丁噹|2009|E7PDQRlxlOs|Della
 勇敢一點|趙傳|1997|JIKS1whfj2g|Chao Chuan
 還是要幸福|田馥甄|2011|1CcQDuuhdXA|Hebe
-影子的影子|田馥甄|2013|mL8UVmW0ak8,Yv8X3SHrTuo|Hebe
-不醉不會|田馥甄|2016|7gQxgKaiPzk,4-73VqeejVU|Hebe
-愛著愛著就永遠|田馥甄|2016|fJWN7wtvaJ0,C_xFSSY97Tw|Hebe
+影子的影子|田馥甄|2011|mL8UVmW0ak8,Yv8X3SHrTuo|Hebe
+不醉不會|田馥甄|2013|7gQxgKaiPzk,4-73VqeejVU|Hebe
+愛著愛著就永遠|田馥甄|2013|fJWN7wtvaJ0,C_xFSSY97Tw|Hebe
 終身大事|田馥甄|2013|SNj8fOsMLZ0|Hebe
 獨善其身|田馥甄|2016|6V9iNXXol1Q|Hebe
-遠方|S.H.E|2002|WGzl2wBfb9U|
-熱帶雨林|S.H.E|2003|M5Y9dandexU|
+遠方|S.H.E|2003|WGzl2wBfb9U|
+熱帶雨林|S.H.E|2002|M5Y9dandexU|
 波斯貓|S.H.E|2004|wpq30k3cYFY|
 候鳥|S.H.E|2004|ZWcxk0c1Du0|
-五月天|S.H.E|2004|SstOzs4y6Eg|
+五月天|S.H.E|2007|SstOzs4y6Eg|
 星光|S.H.E|2005|ETYg0wqbR_o|
 觸電|S.H.E|2006|a5Fsia3hKyo|
-給我多一點|S.H.E|2003|lN8d7NJCMxw|
+給我多一點|S.H.E|2002|lN8d7NJCMxw|
 美麗新世界|S.H.E|2002|QDiSck_imgw|
 天使在唱歌|S.H.E|2003|UN4a1Y_pV58|
 說你愛我|S.H.E|2007|LaiZQ1z_nRQ|
@@ -375,26 +375,26 @@ Play我呸|蔡依林|2014|-Sz06fzu2GE|Jolin Tsai
 愛上一個不回家的人|林憶蓮|1990|0j1ZuC8zxuc|Sandy Lam
 為你我受冷風吹|林憶蓮|1995|ZD57Fv_V74s|Sandy Lam
 夜太黑|林憶蓮|1996|WnyPg2fQqpE|Sandy Lam
-聽說愛情回來過|林憶蓮|1998|qSnSCOMVSYQ,YdzbhQoxJg0|Sandy Lam
+聽說愛情回來過|林憶蓮|1995|qSnSCOMVSYQ,YdzbhQoxJg0|Sandy Lam
 忽然之間|莫文蔚|1999|h1tNw1aFzSM|Karen Mok
 陰天|莫文蔚|1999|tYWufUugeUc|Karen Mok
-愛情|莫文蔚|2002|Ygr1OOh8hvI|Karen Mok
+愛情|莫文蔚|1998|Ygr1OOh8hvI|Karen Mok
 如果沒有你|莫文蔚|2006|pKNMIfF4Zg0|Karen Mok
-寂寞的戀人啊|莫文蔚|2004|Z_AKZR9hWeo|Karen Mok
-電台情歌|莫文蔚|1998|YCJOsXAYlrY|Karen Mok
+寂寞的戀人啊|莫文蔚|2000|Z_AKZR9hWeo|Karen Mok
+電台情歌|莫文蔚|1997|YCJOsXAYlrY|Karen Mok
 征服|那英|1998|jrLil3-x_9Y,lOhbUzOiRKI|Na Ying
 一笑而過|那英|2001|LahGJ5-PgZI,vFA7zAFDhqw|Na Ying
-出賣|那英|2002|6RT_Fpy1__s,VKjowjH7HJU|Na Ying
+出賣|那英|2000|6RT_Fpy1__s,VKjowjH7HJU|Na Ying
 夢一場|那英|1999|oQpktYKlKXU,dGG6iE0s9n8|Na Ying
-淚海|許茹芸|1995|3z979bp_orA|Valen Hsu
+淚海|許茹芸|1996|3z979bp_orA|Valen Hsu
 獨角戲|許茹芸|1996|hjQDnUl7Mo4,iFCkm_Egn1g|Valen Hsu
 突然想愛你|許茹芸|1996|LPDKTJc_QWo,9YB654X0XdI|Valen Hsu
-日光機場|許茹芸|1996|emr3JC66no0,QbR5iUGl-us|Valen Hsu
+日光機場|許茹芸|1997|emr3JC66no0,QbR5iUGl-us|Valen Hsu
 相見恨晚|彭佳慧|1998|otvd3rxo_rE|Julia Peng
 走在紅毯那一天|彭佳慧|1999|hhbvQPQjraY|Julia Peng
 約定|周蕙|1999|Vd-mTkhiThI|Where Chou
-替身|周蕙|1999|WUKnbOlicps|Where Chou
-相遇太早|周蕙|2003|QF-NOl_apCY|Where Chou
+替身|周蕙|2000|WUKnbOlicps|Where Chou
+相遇太早|周蕙|2000|QF-NOl_apCY|Where Chou
 試著了解|萬芳|1996|yQIo7beRZjg|Wan Fang
 猜心|萬芳|1992|i6BHvcY-Hv0,Mz7VyrW-QWI|Wan Fang
 大雨的夜裡|張清芳|1993|CJo4C1tRU80,X_rZymmy26s|Stella Chang
@@ -412,23 +412,23 @@ Men's Talk|張清芳|1992|1wRzXk6_tv8|Stella Chang
 忠孝東路走九遍|動力火車|2001|WnBBsqI5Zg4|Power Station
 無情的情書|動力火車|1997|pPr8vkMAe9w|Power Station
 不甘心不放手|動力火車|1997|N-y8c994jsk|Power Station
-除了愛你還能愛誰|動力火車|1998|MmB89uh_pnU|Power Station
+除了愛你還能愛誰|動力火車|1997|MmB89uh_pnU|Power Station
 彩虹|動力火車|2004|fYrBo8XEssE,qKbUM8wx8FE|Power Station
-艾琳娜|動力火車|2007|miZmIfMn5-U|Power Station
-那就這樣吧|動力火車|2001|vWPw5lJ80uE|Power Station
+艾琳娜|動力火車|2013|miZmIfMn5-U|Power Station
+那就這樣吧|動力火車|1999|vWPw5lJ80uE|Power Station
 挪威的森林|伍佰|1996|P56pVqi2rZs,9usPfU-SG0k|Wu Bai
 浪人情歌|伍佰|1994|OPkqtboFFYI|Wu Bai
 突然的自我|伍佰|2003|CT-P8-D8CC0|Wu Bai
 Last Dance|伍佰|1996|7jYDYon4sGQ|Wu Bai
 夢醒時分|伍佰|2012|6DZP818d0Po,zC_jePO5sCA|Wu Bai
 被動|伍佰|1998|DNrUk6A9q1I|Wu Bai
-與妳到永久|伍佰|1998|ZjCPy66w0Ng|Wu Bai
+與妳到永久|伍佰|1999|ZjCPy66w0Ng|Wu Bai
 淚橋|伍佰|2003|x-pCAngjeOw|Wu Bai
 白鴿|伍佰|1999|zQqM0aUMCc4|Wu Bai
 認錯|優客李林|1991|STn-xzn1634|Ukulele
 多情種|優客李林|1993|tCO1IbSh9lE|Ukulele
 一千零一夜|邰正宵|1995|uX55Zk3jR6I|Samuel Tai
-找一個字代替|邰正宵|1992|GRQlp4rrrz8,PTMjF0BrHTo|Samuel Tai
+找一個字代替|邰正宵|1993|GRQlp4rrrz8,PTMjF0BrHTo|Samuel Tai
 情人|杜德偉|1996|iXqIb2KOC3M|Alex To
 痴心絕對|李聖傑|2002|7NIsBeVRAgk,EwJBjjClc-8|Sam Lee
 手放開|李聖傑|2004|g7xmoYFFduk|Sam Lee
@@ -440,36 +440,36 @@ Last Dance|伍佰|1996|7jYDYon4sGQ|Wu Bai
 堅持到底|阿杜|2002|lT0uLDbNZM8|A Do
 May I Love You|張智成|2003|n1oB9OBxTTw,1nL3OZ-Wobo|Z Chen
 暗戀|張智成|2004|LpKuOWU524o|Z Chen
-其實都沒有|楊宗緯|2014|ero5CNPJSFc|Aska Yang
+其實都沒有|楊宗緯|2013|ero5CNPJSFc|Aska Yang
 一次就好|楊宗緯|2015|xQJ4IcQkRqs|Aska Yang
 初愛|楊宗緯|2013|oZR760pCYkU|Aska Yang
 新不了情|蕭敬騰|2009|O9tf_u0JEuA|Jam Hsiao
 最熟悉的陌生人|蕭亞軒|1999|C5mI0TqrJ-4,PzmzttRn6Y8|Elva Hsiao
-愛的主打歌|蕭亞軒|2004|EHMm_ElRvMA,tgxolGZ_NQY|Elva Hsiao
-類似愛情|蕭亞軒|2006|nlejjTDgHBg|Elva Hsiao
+愛的主打歌|蕭亞軒|2002|EHMm_ElRvMA,tgxolGZ_NQY|Elva Hsiao
+類似愛情|蕭亞軒|2008|nlejjTDgHBg|Elva Hsiao
 表白|蕭亞軒|2006|_qvb302xHCA|Elva Hsiao
 明天|蕭亞軒|2001|3bRwMesVCl0|Elva Hsiao
 怎樣|戴佩妮|2001|WWX4OD-fge0,3i7jkf05zWo|Penny Tai
-愛過|戴佩妮|2003|dlm7U5JeUQ0|Penny Tai
-尋人啟事|徐佳瑩|2012|tp0tMGjylNQ|LaLa
+愛過|戴佩妮|2002|dlm7U5JeUQ0|Penny Tai
+尋人啟事|徐佳瑩|2014|tp0tMGjylNQ|LaLa
 一樣的月光|徐佳瑩|2010|jZxAlMvuazQ,vUJeGsFiAHU|LaLa
 雨愛|楊丞琳|2010|oec9R5ypf-o|Rainie Yang
 理想情人|楊丞琳|2005|2O2bBhjudXw|Rainie Yang
-年輪說|楊丞琳|2015|anurOHpo0aY|Rainie Yang
-匿名的好友|楊丞琳|2009|s9hGDIpwfXw|Rainie Yang
-每一天都不同|郭靜|2009|0ZJ5ueYy-j4|Claire Kuo
-在樹上唱歌|郭靜|2008|yCq3RLCn2i0|Claire Kuo
-愛情訊息|郭靜|2007|t7Q-MkGfdHg|Claire Kuo
-我不想忘記你|郭靜|2008|PHkb77rTGJ8|Claire Kuo
-是什麼讓我遇見這樣的你|白安|2014|quxxGscjZ4Q|Ann Bai
-接下來是什麼|白安|2012|k1U99EQ84sQ|Ann Bai
-還是會|韋禮安|2015|9dK9Krc4QNo,eGNqW9sybyU|WeiBird
+年輪說|楊丞琳|2016|anurOHpo0aY|Rainie Yang
+匿名的好友|楊丞琳|2010|s9hGDIpwfXw|Rainie Yang
+每一天都不同|郭靜|2010|0ZJ5ueYy-j4|Claire Kuo
+在樹上唱歌|郭靜|2009|yCq3RLCn2i0|Claire Kuo
+愛情訊息|郭靜|2008|t7Q-MkGfdHg|Claire Kuo
+我不想忘記你|郭靜|2007|PHkb77rTGJ8|Claire Kuo
+是什麼讓我遇見這樣的你|白安|2012|quxxGscjZ4Q|Ann Bai
+接下來是什麼|白安|2014|k1U99EQ84sQ|Ann Bai
+還是會|韋禮安|2011|9dK9Krc4QNo,eGNqW9sybyU|WeiBird
 如果可以|韋禮安|2021|8MG--WuNW1Y,nTDesSlIeyY|WeiBird
-慢慢等|韋禮安|2010|3swRyPhHX7M|WeiBird
+慢慢等|韋禮安|2009|3swRyPhHX7M|WeiBird
 因為愛|韋禮安|2010|d7YJ_fOcOks,f1rfdKDTECY|WeiBird
-第一個想到你|韋禮安|2019|gmjtvBh_GlU|WeiBird
-別說沒愛過|韋禮安|2015|oGAA5WreagU|WeiBird
-浪費|林宥嘉|2016|LTzy8NF3BDo,AEazrJkWRGo|Yoga Lin
+第一個想到你|韋禮安|2016|gmjtvBh_GlU|WeiBird
+別說沒愛過|韋禮安|2016|oGAA5WreagU|WeiBird
+浪費|林宥嘉|2012|LTzy8NF3BDo,AEazrJkWRGo|Yoga Lin
 傻子|林宥嘉|2012|xi6wOaZ61-U|Yoga Lin
 兜圈|林宥嘉|2016|Mqr-kjvXsk8,A8fkkIF5fgw|Yoga Lin
 特別的人|方大同|2014|IscPlLsh6iU|Khalil Fong
@@ -483,13 +483,13 @@ Come Back To Me|畢書盡|2013|CRJDQQXS4uE,DYzJv_IdjpM|Bii
 愚者|理想混蛋|2021|LdlCetCPQcA|Bestards
 想和你看五月的晚霞|陳華|2022|B7kKeTRV0Xs,8nmt4hTsso8|Hua Chen
 Without You|高爾宣|2019|NKQy4I-CMuY|OSN
-最後一次|高爾宣|2020|WIOTSEC3kGg|OSN
+最後一次|高爾宣|2019|WIOTSEC3kGg|OSN
 天后|陳勢安|2009|NdDXhcI8JLQ|Andrew Tan
 好愛好散|陳勢安|2011|PCCoDZ0fkV8|Andrew Tan
 勢在必行|陳勢安|2009|6k-YzOB8Jrs|Andrew Tan
 冬天的秘密|周傳雄|2007|_LVzJtHd6L0|Steve Chou
 藍色土耳其|周傳雄|2001|CJ3rl5spzSw|Steve Chou
-太傻|巫啟賢|1994|1A8jlJ7wn1g,GOPKvVPry-w|Eric Moo
+太傻|巫啟賢|1993|1A8jlJ7wn1g,GOPKvVPry-w|Eric Moo
 紅塵來去一場夢|巫啟賢|1994|xuwhCK456LU|Eric Moo
 春泥|庾澄慶|2004|KTrk0BrWIJ0,cR3XquDzXPQ|Harlem Yu
 靠近|庾澄慶|1998|hSOinF0M9F0|Harlem Yu
@@ -513,32 +513,32 @@ Without You|高爾宣|2019|NKQy4I-CMuY|OSN
 聰明糊塗心|陳淑樺|1991|2U5XTaNVQ70|Sarah Chen
 選擇|葉蒨文|1990|qGJ9sc5thco|
 向前衝|徐懷鈺|1998|ZpaUArE7mMA|Yuki Hsu
-叮咚|徐懷鈺|1999|8jk6fPT89eU|Yuki Hsu
+叮咚|徐懷鈺|1998|8jk6fPT89eU|Yuki Hsu
 踏浪|徐懷鈺|1999|aLva6C97WuU|Yuki Hsu
 怪獸|徐懷鈺|1998|rq3M023HK5c|Yuki Hsu
 Di Da Di|李玟|1998|zUnkE09Yrv8|CoCo Lee
 真情人|李玟|2000|Z7E4lFVVdz0|CoCo Lee
-好心情|李玟|1999|bj8hIt_xVk4|CoCo Lee
+好心情|李玟|1998|bj8hIt_xVk4|CoCo Lee
 刀馬旦|李玟|2001|MZdxy7_lc8U|CoCo Lee
-過完冬季|李玟|1996|gKwq1hzxYcY|CoCo Lee
-我要我們在一起|范曉萱|1998|e5aSWm6dXHQ|Mavis Fan
+過完冬季|李玟|1998|gKwq1hzxYcY|CoCo Lee
+我要我們在一起|范曉萱|1999|e5aSWm6dXHQ|Mavis Fan
 裙擺搖搖|李心潔|1999|TSY9QlIv0TY|Sinje Lee
 紅色高跟鞋|蔡健雅|2008|fKcxM0kWqWc|Tanya Chua
 達爾文|蔡健雅|2007|Z97zUBtHZGY,Fkc4mgo1p6A|Tanya Chua
 拋物線|蔡健雅|2009|yrAwLIcgPlY|Tanya Chua
 別找我麻煩|蔡健雅|2011|Ua9DKclFKLA|Tanya Chua
-呼吸|蔡健雅|2003|EfVqyH606HU|Tanya Chua
-膽小鬼|梁詠琪|1999|u7z6ppwGxlw|Gigi Leung
-花火|梁詠琪|2001|BukJud-B7Ig,XdHaIw8OtRw|Gigi Leung
-躺在你的衣櫃|陳綺貞|2005|BGP9HsfsIoQ|Cheer Chen
+呼吸|蔡健雅|1999|EfVqyH606HU|Tanya Chua
+膽小鬼|梁詠琪|1998|u7z6ppwGxlw|Gigi Leung
+花火|梁詠琪|2000|BukJud-B7Ig,XdHaIw8OtRw|Gigi Leung
+躺在你的衣櫃|陳綺貞|2002|BGP9HsfsIoQ|Cheer Chen
 還是要相信愛情啊混蛋們|魏如萱|2014|CDChVe0kNCk|Waa Wei
 填空|家家|2012|9Y15es8OY0U|JiaJia
-家家酒|家家|2012|XETs8zyxwQ0|JiaJia
-命運|家家|2017|LWmVK8K2QhM,WcGOpDXXEQc|JiaJia
+家家酒|家家|2016|XETs8zyxwQ0|JiaJia
+命運|家家|2013|LWmVK8K2QhM,WcGOpDXXEQc|JiaJia
 起風了|吳青峰|2018|zsazLW9apys|Greeny Wu
 歌頌者|吳青峰|2018|Hk11G2oECSY|Greeny Wu
 Forever Young|艾怡良|2018|rFj6azCUYrU|Eve Ai
-我們的總和|艾怡良|2017|8MOJ-MKzwpU|Eve Ai
+我們的總和|艾怡良|2016|8MOJ-MKzwpU|Eve Ai
 我這個人|艾怡良|2017|4koqwFYcpTo|Eve Ai
 也可以|閻奕格|2014|PZGwZwGQTlk|Janice Yan
 起風了|周深|2019|i6rz6ULBZpY|Zhou Shen
@@ -546,22 +546,22 @@ Forever Young|艾怡良|2018|rFj6azCUYrU|Eve Ai
 路過人間|郁可唯|2019|56vWTa3GyAk|Yu Kewei
 倒數|鄧紫棋|2018|ma7r2HGqwXs|G.E.M
 後會無期|鄧紫棋|2014|Q-T_wIPi2tc|G.E.M
-A.I.N.Y.|鄧紫棋|2012|NVknZiuRx94,jc1ZTUuATwU|G.E.M
+A.I.N.Y.|鄧紫棋|2009|NVknZiuRx94,jc1ZTUuATwU|G.E.M
 出神入化|飛輪海|2008|nu1Wc0U58Zo,UCp12g62zaw|Fahrenheit
 新窩|飛輪海|2008|ausFF5UyD2Q|Fahrenheit
-越來越愛|飛輪海|2008|JIuTky3sj4U|Fahrenheit
+越來越愛|飛輪海|2009|JIuTky3sj4U|Fahrenheit
 寂寞暴走|飛輪海|2009|VMzfMxoPRWQ|Fahrenheit
-某年某月某一天|Energy|2002|eMMwZQDuNrs,jxa-tGMJg18|
-放手|Energy|2003|TtKvZZX814c,AaJPZFREJpE|
+某年某月某一天|Energy|2003|eMMwZQDuNrs,jxa-tGMJg18|
+放手|Energy|2002|TtKvZZX814c,AaJPZFREJpE|
 有多少愛可以重來|迪克牛仔|1998|zFZY5EBJC1E|Dick Cowboy
 把悲傷留給自己|陳昇|1991|7f6305MkDsI,wAT1gUHgo5U|Bobby Chen
 一場遊戲一場夢|王傑|1987|B2S1EngkjQk,LCApvOGLMdI|Dave Wang
-安妮|王傑|1988|zQDn_o4hk2k,zSuJKoZefr0|Dave Wang
+安妮|王傑|1987|zQDn_o4hk2k,zSuJKoZefr0|Dave Wang
 忘了你忘了我|王傑|1988|y5bUCGzw6tY,qMC4NAbFpyw|Dave Wang
 是否我真的一無所有|王傑|1989|bDgWkgQ1oXA,iVt_3GPhbOY|Dave Wang
-英雄淚|王傑|1991|5Ua9sOEH5qs,o_iwUyja2V8|Dave Wang
-她的背影|王傑|1988|P6u6lukDFHo|Dave Wang
-惦記這一些|王傑|1988|erWlIj0g9zE|Dave Wang
+英雄淚|王傑|1992|5Ua9sOEH5qs,o_iwUyja2V8|Dave Wang
+她的背影|王傑|1989|P6u6lukDFHo|Dave Wang
+惦記這一些|王傑|1987|erWlIj0g9zE|Dave Wang
 其實你不懂我的心|童安格|1989|V1EZr4lMzoE,_gmbdy57_8U|Angus Tung
 明天你是否依然愛我|童安格|1988|JIVhYngH4FA,wA3zKl4ZoFY|Angus Tung
 耶利亞女郎|童安格|1989|1G6vN_BtSdA,aPg4ZvVRVHE|Angus Tung
