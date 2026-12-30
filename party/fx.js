@@ -3,7 +3,7 @@
 // 規則：特效不可洩漏祕密。祕密牌、夜晚、投票時，每支手機看起來都要一樣。
 (function () {
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, noop = () => {};
-  if (calm) { window.Fx = { show: noop, boom: noop, shake: noop, flash: noop }; return; }
+  if (calm) { window.Fx = { show: noop, boom: noop, shake: noop, flash: noop, game: noop, curtain: noop }; return; }
   const root = document.documentElement, W = () => innerWidth, H = () => innerHeight, R = (a, b) => a + Math.random() * (b - a), one = a => a[Math.random() * a.length | 0];
   const Y = '#ffd23f', RED = '#ff7a66', GR = '#43dd9b', BL = '#6cc3ff', WH = '#fff6d8', PARTY = [Y, RED, GR, BL, WH];
   root.classList.add('fx');
@@ -12,6 +12,7 @@
   /* ---------- 粒子：有東西才跑，跑完就停 ---------- */
   const cv = el('fxp', 'canvas'), g = cv.getContext('2d'); let P = [], run = 0, last = 0, q = (navigator.hardwareConcurrency || 4) < 4 ? .6 : 1, slow = 0, dpr = 1;
   function size() { dpr = Math.min(1.5, devicePixelRatio || 1); cv.width = W() * dpr; cv.height = H() * dpr; }
+  const memo = {}, puff = c => memo[c] = memo[c] || (() => { const e = document.createElement('canvas'), x = e.getContext('2d'); e.width = e.height = 128; const f = x.createRadialGradient(64, 64, 0, 64, 64, 64); f.addColorStop(0, c); f.addColorStop(.35, c + '88'); f.addColorStop(1, c + '00'); x.fillStyle = f; x.fillRect(0, 0, 128, 128); return e; })();
   const add = p => { if (P.length < 520 * q) { p.l = p.m = p.life; P.push(p); } if (!run) { run = 1; last = 0; size(); cv.style.display = 'block'; requestAnimationFrame(frame); } };
   function frame(now) {
     const raw = last ? now - last : 16, dt = Math.min(raw, 50) / 1000; last = now;
@@ -24,8 +25,9 @@
       g.globalAlpha = Math.min(1, a * (p.fade || 2.5)); g.fillStyle = g.strokeStyle = p.c;
       if (p.k === 'spark') { g.globalCompositeOperation = 'lighter'; g.lineWidth = p.s * (.4 + a * .6); g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .035, p.y - p.vy * .035); g.stroke(); }
       else if (p.k === 'ring') { const t = 1 - a, o = 1 - Math.pow(1 - t, 3); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.lineWidth = Math.max(.5, p.w * a); g.beginPath(); g.arc(p.x, p.y, p.s * o, 0, 7); g.stroke(); }
-      else if (p.k === 'glow') { g.globalCompositeOperation = 'lighter'; const r = p.s * (1.1 - a * .4), f = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); f.addColorStop(0, p.c); f.addColorStop(1, p.c + '00'); g.globalAlpha = a * a * .8; g.fillStyle = f; g.fillRect(p.x - r, p.y - r, r * 2, r * 2); }
-      else if (p.k === 'smoke') { const r = p.s * (1.6 - a), f = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); f.addColorStop(0, p.c); f.addColorStop(1, p.c + '00'); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a * .4; g.fillStyle = f; g.fillRect(p.x - r, p.y - r, r * 2, r * 2); }
+      else if (p.k === 'glow') { g.globalCompositeOperation = 'lighter'; const r = p.s * (1.1 - a * .4); g.globalAlpha = a * a * .8; g.drawImage(puff(p.c), p.x - r, p.y - r, r * 2, r * 2); }
+      else if (p.k === 'smoke') { const r = p.s * (1.6 - a); g.globalCompositeOperation = 'source-over'; g.globalAlpha = a * .4; g.drawImage(puff(p.c), p.x - r, p.y - r, r * 2, r * 2); }
+      else if (p.k === 'note') { p.f += p.vf * dt; g.globalCompositeOperation = 'source-over'; g.save(); g.translate(p.x + Math.sin(p.f) * 14, p.y); g.rotate(Math.sin(p.f) * .35); g.font = `900 ${p.s}px system-ui,sans-serif`; g.textAlign = 'center'; g.fillText(p.ch, 0, 0); g.restore(); }
       else { // 彩帶和碎片：轉動時一面亮一面暗
         p.r += p.vr * dt; p.f += p.vf * dt; const f = Math.cos(p.f); g.globalCompositeOperation = 'source-over'; if (p.k === 'conf') p.x += Math.sin(p.f * .6) * 30 * dt;
         g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.scale(1, f || .01); g.beginPath();
@@ -56,6 +58,7 @@
     gold: o => { glow(o, 360, Y); ring(o, Math.max(W() * .7, 300), Y, 26); sparks(o, 60, 1000, [Y, WH, '#ffb020']); },
     buzz: o => { ring(o, Math.max(W(), 420), RED, 40); ring(o, 260, WH, 18, .06); sparks(o, 50, 1200, [RED, Y, WH]); }
   };
+  const notes = (o, n) => times(n, () => { const a = R(-2.7, -.45), v = R(260, 760); add({ k: 'note', ch: one(['♪', '♫', '♬']), x: o.x, y: o.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dr: .965, gv: 150, s: R(24, 46), f: R(0, 6), vf: R(3, 7), c: one([Y, '#ff6fa8', BL, WH]), life: R(1.1, 1.9) }); });
   function boom(o, kind = 'slam') { const p = at(o); if (p.y > -80 && p.y < H() + 80) (KIND[kind] || KIND.slam)(p); }
 
   /* ---------- 整個畫面 ---------- */
@@ -75,11 +78,41 @@
     requestAnimationFrame(function f(now) { if (n.data !== mine) return clearTimeout(end); const k = Math.min(1, Math.max(0, (now - t0) / 750)); n.data = mine = k < 1 ? m[1] + Math.round(m[2] * (1 - Math.pow(1 - k, 3))) + m[3] : full; if (k < 1 && e.isConnected) requestAnimationFrame(f); else { n.data = full; clearTimeout(end); } });
   }
 
+  /* ---------- 重要時刻：整個畫面讓給答案，約 1.7 秒，字永遠在特效上面。碰一下就跳過 ---------- */
+  let act = null;
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  function cut() { if (act) { const a = act; act = null; root.classList.remove('fxst'); a.T.forEach(clearTimeout); a.el.forEach(e => { e.classList.add('out'); setTimeout(() => e.remove(), 240); }); } }
+  // rows：[{ a 先出現的字, b 砸下來的字, good, n 分數 }]；scene：這款遊戲的背景
+  function stage(scene, rows, roll) {
+    cut(); const o = mk('div'), u = mk('div'), T = [], me = act = { el: [o, u], T }, wait = (t, f) => T.push(setTimeout(() => { try { f(); } catch (e) {} }, t)), good = rows.some(r => r.good), step = rows.length > 1 ? 480 : 0, hit0 = 560;
+    const cls = 'fxv s-' + scene + (good ? ' good' : ' bad') + (rows.length > 1 ? ' many' : ''); o.className = cls + ' under'; u.className = cls + ' over'; o.setAttribute('aria-hidden', 'true'); u.setAttribute('aria-hidden', 'true'); // under 在粒子下面，over 是字，在粒子上面
+    o.append(mk('i', 'bg'), mk('i', 'x1'), mk('i', 'x2'), mk('i', 'x3')); const box = mk('div', 'bx'); u.append(box); if (scene === 'stamp') u.append(mk('i', 'st1')); if (scene === 'plate') u.append(mk('i', 'lid'));
+    rows.forEach((w, i) => {
+      const q = mk('div', 'rw ' + (w.good ? 'good' : w.flat ? 'flat' : 'bad')), at = hit0 + i * step; q.style.setProperty('--h', at + 'ms'); if (w.a) q.append(mk('p', 'fa', w.a)); let b;
+      if (roll) { b = mk('b', 'fb roll'); [...w.b].forEach((c, k) => { const s = mk('span'), r = mk('i'); r.append(...Array.from({ length: 11 }, (_, z) => mk('em', '', (+c + z) % 10)), mk('em', '', c)); r.style.setProperty('--k', 380 + k * 170 + 'ms'); s.append(r); b.append(s); }); }
+      else b = mk('b', 'fb', w.b);
+      b.style.setProperty('--n', Math.max(2, Math.ceil([...w.b].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : .6), 0)))); q.append(b); if (w.n) q.append(mk('b', 'fn', w.n)); box.append(q);
+      const land = roll ? 380 + 170 * (w.b.length - 1) + 420 : at + 130;
+      wait(land, () => {
+        const c = at2(b); o.classList.add('hit'); u.classList.add('hit'); if (box.animate) box.animate([0, 1, -.8, .5, -.25, 0].map((v, k) => ({ transform: `translate(${v * 12}px,${(k % 2 ? -1 : 1) * v * 7}px)` })), { duration: 380, easing: 'ease-out' }); flash(w.good ? '#fff' : w.flat ? '#fff' : RED, w.good ? .32 : .22); if (navigator.vibrate) navigator.vibrate(w.good ? [30, 40, 60] : 70);
+        if (w.flat) return ring(c, 260, WH, 14); if (w.good) { glow(c, 420, scene === 'song' || scene === 'year' ? '#ff6fa8' : Y); sparks(c, 70, 1250, [Y, WH, GR]); if (scene === 'song' || scene === 'year') notes(c, 22); else times(40, () => conf(c.x + R(-.4, .4) * c.w, c.y, R(-2.7, -.4), R(320, 900))); }
+        else { ring(c, Math.max(W(), 420), RED, 26); KIND.bad(c); if (scene === 'plate') times(26, () => add({ k: 'smoke', x: c.x + R(-120, 120), y: c.y + R(-40, 80), vx: R(-60, 60), vy: R(-260, -80), dr: .98, s: R(50, 110), c: '#6b2f28', life: R(.8, 1.5) })); }
+      }); me.end = land + 950;
+    });
+    wait(me.end, cut); document.body.append(o, u); root.classList.add('fxst'); return me.end;
+  }
+  const at2 = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; };
+  // 換遊戲：遊戲名稱蓋住畫面，下一款準備好就掃開
+  let veil = null, veilAt = 0;
+  function curtain(t) { if (veil) veil.remove(); cut(); veil = el('fxcut'); veil.className = 'hold'; const w = mk('b', '', t); w.style.fontSize = `min(${Math.floor(82 / t.length)}vw,150px)`; veil.append(mk('i'), mk('i'), w); document.body.append(veil); veilAt = performance.now(); const v = veil; setTimeout(() => { if (veil === v) lift(); }, 6000); }
+  function lift() { const v = veil; if (!v) return; veil = null; setTimeout(() => { v.classList.add('go'); setTimeout(() => v.remove(), 420); }, Math.max(0, 620 - (performance.now() - veilAt))); }
+
   /* ---------- 舞台燈光：低解析度、每秒最多 30 格，跟不上就關掉 ---------- */
-  const id = location.pathname.split('/').filter(Boolean).pop() || '', rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16) / 255);
+  let id = location.pathname.split('/').filter(Boolean).pop() || ''; const rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16) / 255);
   // a、b 兩種燈色；beam 光束、star 星星、bok 燈籠光點、ray 放射光、eq 跳動的音量條、fly 漂浮物的濃度、kind 漂浮物（0 牌、1 金幣、2 星芒、3 爆炸星）
   const MOOD = { quiz: { a: Y, b: BL }, song: { a: Y, b: '#ff6fa8', beam: 1.25, kind: 1 }, year: { a: Y, b: '#ff6fa8', beam: 1.1, kind: 1 }, undercover: { a: Y, b: GR }, werewolf: { a: Y, b: BL, kind: 2 }, banquet: { a: '#ff9d3f', b: RED, bok: 1, beam: .6, fly: .4, kind: 2 }, bluff: { a: BL, b: GR, bok: .7 }, taboo: { a: RED, b: BL, kind: 3 }, play: { a: Y, b: BL, kind: 2 } };
-  const base = { a: Y, b: BL, beam: 1, star: 0, bok: 0, ray: 0, eq: 0, fly: 1, kind: 0, ...MOOD[id] }; let want = base, light = null;
+  const mood = g => ({ a: Y, b: BL, beam: 1, star: 0, bok: 0, ray: 0, eq: 0, fly: 1, kind: 0, ...MOOD[g] }); let base = mood(id), want = base, light = null;
+  const game = g => { id = g === 'hall' ? 'play' : g; base = mood(id); was = big = ''; names = null; }; // 換遊戲沒換頁
   function lights() {
     const c = el('fxl', 'canvas'), gl = c.getContext('webgl', { alpha: true, antialias: false, depth: false, powerPreference: 'low-power' }); if (!gl) return null;
     const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT); if (!hp || !hp.precision) return null;
@@ -98,28 +131,29 @@ if(ray>.01){vec2 d=p-vec2(0.,T*.8);float g=atan(d.y,d.x),l=length(d);c+=ray*mix(
 if(star>.01){float k=floor(t/5.),q=fract(t/5.)*4.;vec2 o=vec2((h(vec2(k,1.))-.3)*X,T*(.75+.2*h(vec2(k,2.)))),d=p-o-vec2(-.7,-.32)*q*.9;vec2 e=normalize(vec2(.7,.32));float l=dot(d,e),w=abs(dot(d,vec2(-e.y,e.x)));c+=star*step(q,1.)*vec3(1.,.95,.8)*1.5*smoothstep(.007,0.,w)*step(0.,l)*exp(-l*8.);}
 if(fly>.01)for(int j=0;j<9;j++){float f=float(j),k=h(vec2(f,f*1.7+2.)),y=fract(k*5.+t*(.022+.022*k)),z=.032+.045*h(vec2(f,8.));vec2 d=p-vec2((h(vec2(f,4.))-.5)*2.1*X+.05*sin(t*.6+f*2.),y*(T+.3)-.15);float a1=t*(k-.5)*1.4+f,s1=sin(a1),c1=cos(a1);d=vec2(c1*d.x-s1*d.y,s1*d.x+c1*d.y);float g=1.,flip=.25+.75*abs(cos(t*(.8+k)+f));
 if(kind<.5)g=max(abs(d.x)/flip-z,abs(d.y)-z*.68);else if(kind<1.5)g=length(vec2(d.x/flip,d.y))-z*.8;else if(kind<2.5)g=(sqrt(abs(d.x))+sqrt(abs(d.y)))*sqrt(z)-z;else g=length(d)-z*(.72+.28*cos(atan(d.y,d.x)*9.));
-c+=fly*mix(a,b,step(.5,fract(k*13.)))*sin(y*3.14)*(.3*smoothstep(.006,-.006,g)+.5*smoothstep(.009,0.,abs(g)));}
+c+=fly*mix(a,b,step(.5,fract(k*13.)))*sin(y*3.14)*(.34*smoothstep(.02,-.03,g)+.1*smoothstep(.012,0.,abs(g)));}
 if(eq>.01){float n1=22.,q=(p.x/X*.5+.5)*n1,i=floor(q),e=(.06+.2*n(vec2(i*1.7,t*3.2)))*(.55+.45*sin(i*.9+t*1.5));c+=eq*mix(a,b,i/n1)*.75*smoothstep(.1,.2,fract(q))*smoothstep(.9,.8,fract(q))*smoothstep(e,e-.02,p.y)*(.35+p.y*3.);}
 c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.,1.));}`);
     gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'p'); const lp = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
     const u = {}; ['r', 't', 'beam', 'star', 'bok', 'ray', 'eq', 'fly', 'kind', 'a', 'b'].forEach(k => u[k] = gl.getUniformLocation(pr, k));
-    let sc = .45, off = 0, prev = 0, drawn = 0, sum = 0, cnt = 0, on = 0; gl.uniform1f(u.kind, base.kind); const cur = { beam: 0, star: 0, bok: 0, ray: 0, eq: 0, fly: 0, a: rgb(base.a), b: rgb(base.b) };
+    let sc = .45, off = 0, prev = 0, drawn = 0, sum = 0, cnt = 0, on = 0; const cur = { beam: 0, star: 0, bok: 0, ray: 0, eq: 0, fly: 0, a: rgb(base.a), b: rgb(base.b) };
     const fit = () => { c.width = Math.max(1, Math.min(620, W() * sc)); c.height = Math.max(1, c.width * H() / W()); gl.viewport(0, 0, c.width, c.height); };
     const stop = () => { off = 1; c.remove(); };
     function f(now) {
-      on = 0; if (off) return; if (document.hidden) { prev = 0; return; } on = 1; requestAnimationFrame(f);
+      on = 0; if (off) return; if (document.hidden) { prev = 0; return; } on = 1; requestAnimationFrame(f); if (act) { prev = 0; return; } // 看不到的時候不畫
       if (prev && !run) { sum += Math.min(now - prev, 250); if (++cnt === 60) { if (sum / 60 > 40) { if (sc < .3) return stop(); sc *= .5; fit(); } sum = cnt = 0; } } prev = now;
-      if (now - drawn < (want.slow ? 62 : 31)) return; const k = Math.min(1, (now - drawn) / 700); drawn = now;
+      if (now - drawn < (want.slow || now - fresh > 15000 ? 62 : 31)) return; const k = Math.min(1, (now - drawn) / 700); drawn = now;
       for (const x of ['beam', 'star', 'bok', 'ray', 'eq', 'fly']) { cur[x] += (want[x] - cur[x]) * k; gl.uniform1f(u[x], cur[x]); }
       for (const x of ['a', 'b']) { const w = rgb(want[x]); cur[x] = cur[x].map((v, i) => v + (w[i] - v) * k); gl.uniform3fv(u[x], cur[x]); }
-      gl.uniform2f(u.r, c.width, c.height); gl.uniform1f(u.t, now / 1000 % 3600); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.uniform1f(u.kind, base.kind); gl.uniform2f(u.r, c.width, c.height); gl.uniform1f(u.t, now / 1000 % 3600); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     const go = () => { if (!on && !off) { on = 1; prev = 0; requestAnimationFrame(f); } };
     addEventListener('resize', fit); document.addEventListener('visibilitychange', go); c.addEventListener('webglcontextlost', stop); fit(); go(); return c;
   }
 
   /* ---------- 換畫面時演什麼 ---------- */
+  let fresh = 0; // 上次換畫面的時間；停久了燈光就放慢，省電
   let was = '', big = '', timers = [], names = null, ob = null;
   const later = (t, f) => timers.push(setTimeout(() => { try { f(); } catch (e) { console.warn('fx', e); } }, t));
   function people(ul) { // 有人進房：名字冒出火花
@@ -132,7 +166,7 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
   function show(m, key) {
     try {
       const ph = (String(key).match(/^[a-z]+/) || [''])[0], $ = s => m.querySelector(s), $$ = s => [...m.querySelectorAll(s)], from = was; was = ph;
-      timers.forEach(clearTimeout); timers = []; if (ob) { ob.disconnect(); ob = null; } if (ph !== 'lobby') names = null;
+      fresh = performance.now(); timers.forEach(clearTimeout); timers = []; cut(); if (veil && ph !== 'wait') lift(); if (ob) { ob.disconnect(); ob = null; } if (ph !== 'lobby') names = null;
       m.classList.toggle('fxwin', !!$('.win'));
       const night = document.body.dataset.ph === 'night', win = $('.win'), lost = win && /你輸了/.test(win.textContent);
       want = win ? { ...base, beam: lost ? .5 : 1, bok: 0, ray: lost ? .35 : 1.25, fly: .5, a: lost ? BL : Y, b: lost ? BL : base.b === BL ? RED : base.b } : night ? { ...base, a: '#7f8cff', b: '#5b6bff', beam: .45, star: 1, fly: 0 } : ph === 'shoot' ? { ...base, a: RED, b: RED } : (id === 'song' || id === 'year') && /^(play|buzz|sing|me|name)/.test(ph) ? { ...base, eq: 1, fly: .5 } : $('.hero') ? { ...base, slow: 1 } : base; // 首頁燈光大半被主視覺蓋住，省著畫
@@ -143,14 +177,20 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
       if (win) return finale(win, lost, $$('.rk>li,.rank>li'));
       // 揭曉：先停一拍，再砸下答案
       const say = $$('.res').filter(r => r.querySelectorAll(':scope>b').length > 1), plate = $('.plate'), real = $('.who .real'), top = $('.res');
-      m.style.setProperty('--end', 750 + (say.length - 1) * 650 + 'ms');
-      if (say.length) say.forEach((r, i) => { const d = 750 + i * 650, b = r.lastElementChild; r.classList.add('fxsay'); r.style.setProperty('--d', d + 'ms'); later(d + 130, () => { const good = r.classList.contains('good'); boom(b, good ? 'good' : b.textContent === '平手' ? 'slam' : 'bad'); shake(good ? 7 : 10); if (navigator.vibrate) navigator.vibrate(40); }); });
-      else if (top) { const good = top.classList.contains('good'), n = top.querySelector('.num'); if (good) { count(n, 250); later(230, () => { boom(top, 'good'); shake(6); }); } else later(200, () => { boom(top, 'bad'); shake(9); }); }
-      if (plate) { const ok = plate.classList.contains('ok'), d = $$('.dishes .ok,.dishes .ko').pop(); if (d) d.classList.add('fxlate'); later(820, () => boom(plate, 'steam')); later(1020, () => { flash(ok ? GR : RED, .3); boom(plate, ok ? 'good' : 'blast'); shake(ok ? 7 : 14); if (navigator.vibrate) navigator.vibrate(ok ? 40 : [70, 40, 70]); }); }
-      if (real) { later(800, () => { boom(real, 'good'); shake(6); }); count($('.gain .num'), 900); }
+      const words = r => [...r.querySelectorAll(':scope>b')].map(x => x.textContent);
+      if (say.length) stage(SCENE[id] || 'spot', say.map(r => { const [a, b] = words(r); return { a, b, good: r.classList.contains('good'), flat: b === '平手' }; }));
+      else if (top) {
+        const good = top.classList.contains('good'), n = top.querySelector('.num'), yr = top.querySelector('.big'), b = top.querySelector('b'); if (!b) return;
+        if (yr) stage('year', [{ a: b.textContent, b: yr.textContent, good }], /^\d+$/.test(yr.textContent));
+        else if (n || good) { const end = stage(SCENE[id] || 'spot', [{ b: b.textContent, good, n: n && /[1-9]/.test(n.textContent) ? n.textContent : '' }]); if (good && n) count(n, end - 100); } else later(200, () => { boom(top, 'slam'); });
+      }
+      if (plate) { const ok = plate.classList.contains('ok'), d = $$('.dishes .ok,.dishes .ko').pop(), [w, n] = [...plate.children].map(x => x.textContent); if (d) d.classList.add('fxlate'); m.style.setProperty('--end', stage('plate', [{ b: w, n: /\d/.test(n) ? n : '', good: ok }]) + 'ms'); if (ok) later(700, () => boom(null, 'steam')); }
+      if (real) count($('.gain .num'), stage('stamp', [{ a: '說真話的是', b: real.querySelector('b').textContent, good: 1 }]));
+      const hit = $('ol.rank'); if (hit && !win) $$('ol.rank .num').forEach((e, i) => { if (i < 12) count(e, 200 + i * 60); });
     } catch (e) { console.warn('fx', e); }
   }
   // 畫面停著的時候也有東西在動：輪到的人冒火花、贏了持續飄彩帶、好菜冒煙。切走或換畫面就停
+  const SCENE = { undercover: 'spot', werewolf: 'claw', quiz: 'rays', song: 'song', year: 'year' };
   let still = 0;
   function idle(m, won) {
     clearInterval(still); let n = 0;
@@ -161,17 +201,18 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
       if (me) { const r = me.getBoundingClientRect(); times(5, () => add({ k: 'spark', x: r.left + R(0, 1) * r.width, y: r.top + 4, vx: R(-30, 30), vy: R(-190, -80), dr: .98, gv: 60, s: R(1.5, 3), c: one([Y, WH]), life: R(.6, 1.1) })); }
     }, 1000);
   }
-  function finale(win, lost, rows) {
-    const nm = win.querySelector('.nm') || win.querySelector('h1'), n = nm ? nm.textContent.length : 0, end = 260 + Math.min(n, 6) * 110;
-    rows.forEach((r, i) => r.style.setProperty('--d', Math.min(end + 200 + (rows.length - 1 - i) * 90, 2200) + 'ms'));
-    if (nm && !nm.children.length && n <= 6) nm.replaceChildren(...[...nm.textContent].map((c, i) => { const s = document.createElement('span'); s.className = 'fxch'; s.style.setProperty('--d', 200 + i * 110 + 'ms'); s.textContent = c; if (!lost) later(200 + i * 110 + 230, () => boom(s, 'slam')); return s; }));
-    count(win.querySelector('.num'), end); if (lost) return;
-    later(end + 160, () => { flash('#fff', .4); boom(nm, 'gold'); shake(12); cannon(110); if (navigator.vibrate) navigator.vibrate([40, 40, 90]); });
-    [500, 950, 1350, 2000, 2500, 3100].forEach((t, i) => later(end + t, () => fire(W() * (i % 2 ? R(.6, .88) : R(.12, .4)), H() * R(.1, .36), PARTY[i % 4], 0)));
-    later(end + 1700, () => cannon(60));
+  function finale(win, lost, rows) { // 先整個畫面宣布誰贏，再回到結果頁放煙火，名次由後往前出場
+    const nm = win.querySelector('.nm') || win.querySelector('h1'), p = win.querySelector('p'), num = win.querySelector('.num'); if (!nm) return;
+    const end = stage('rays', [{ a: p && p !== num && p.compareDocumentPosition(nm) & 4 ? p.textContent : '', b: nm.textContent, n: num ? num.textContent : '', good: !lost }]);
+    rows.forEach((r, i) => r.style.setProperty('--d', Math.min(end + (rows.length - 1 - i) * 90, end + 1400) + 'ms')); count(num, end); if (lost) return;
+    later(700, () => { cannon(90); if (navigator.vibrate) navigator.vibrate([40, 40, 90]); }); later(end + 60, () => { boom(nm, 'gold'); cannon(90); });
+    [350, 800, 1200, 1850, 2350, 2950].forEach((t, i) => later(end + t, () => fire(W() * (i % 2 ? R(.6, .88) : R(.12, .4)), H() * R(.3, .62), PARTY[i % 4], 0)));
+    later(end + 1600, () => cannon(60));
   }
+  let skip = 0; addEventListener('pointerdown', () => { if (act) { cut(); skip = performance.now(); } }, { capture: true, passive: true });
+  addEventListener('click', e => { if (e.isTrusted && performance.now() - skip < 350) { skip = 0; e.stopPropagation(); e.preventDefault(); } }, true); // 跳過的那一下不能誤按到底下的按鈕
   addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.disabled && !b.matches('.peek,.buzz,.lnk')) boom({ x: e.clientX, y: e.clientY }, 'tap'); }, { passive: true });
   addEventListener('resize', () => { if (run) size(); });
   try { light = lights(); } catch (e) {} if (light) document.body.prepend(light); document.body.append(hot, fl, cv);
-  window.Fx = { show, boom: (o, k) => { try { boom(o, k); } catch (e) {} }, shake, flash };
+  window.Fx = { show, game, curtain, boom: (o, k) => { try { boom(o, k); } catch (e) {} }, shake, flash };
 })();

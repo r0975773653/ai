@@ -47,11 +47,11 @@
     if (!calm()) return; const ids = Sheet.ids(), miss = V.phase === 'end' && !ids.some(x => x.startsWith(code + '-' + V.g + '-'));
     if (Date.now() - haveAt > (miss ? 4000 : 30000)) { haveAt = Date.now(); net.send({ id, have: ids }); }
   }
-  let castT = 0;
+  let castT = 0, castAt = 0, away = false;
   function cast() { // 主持人：存檔、更新自己的畫面、廣播
     save('host', { code, mode, s: eng.s, at: Date.now() });
     apply(eng.view(Date.now()));
-    if (!castT) castT = setTimeout(() => { castT = 0; if (net && eng) net.send({ n: vn = Math.max(vn + 1, Date.now()), v: eng.view(Date.now()) }); }, 120);
+    if (!castT) castT = setTimeout(() => { castT = 0; castAt = Date.now(); if (net && eng) net.send({ n: vn = Math.max(vn + 1, Date.now()), v: eng.view(Date.now()) }); }, Math.max(0, castAt + 120 - Date.now()));
   }
   function sync() { // 玩家：送出目前的完整狀態
     if (!playing() || !code) return;
@@ -66,8 +66,8 @@
   async function connect() {
     joinedAt = Date.now();
     net = await Net(code, host() ? 'host' : 'player',
-      m => { if (host()) { if (m && m.ask) { sendC(); cast(); } else if (m && Array.isArray(m.have)) onHave(m); else if (m && m.give) getG(m.give); else if (eng.recv(m, Date.now())) cast(); } else if (m && 'cloud' in m) { gotC = true; Sheet.follow(m.cloud); } else if (m && m.game) getG(m.game); else if (m && Array.isArray(m.want)) { if (m.to === id) Sheet.local().filter(g => m.want.includes(g.id)).forEach(g => net.send({ id, give: g })); } else if (m && m.v && m.n > vn) { const first = !V; vn = m.n; apply(m.v); if (first) sync(); } },
-      n => { const up = !links && n; links = n; if (up) host() ? (cast(), sendC()) : sync(); });
+      m => { if (host()) { if (m && m.ask) { sendC(); cast(); } else if (m && Array.isArray(m.have)) onHave(m); else if (m && m.give) getG(m.give); else if (eng.recv(m, Date.now())) cast(); } else if (m && 'cloud' in m) { gotC = true; Sheet.follow(m.cloud); } else if (m && m.game) getG(m.game); else if (m && Array.isArray(m.want)) { if (m.to === id) Sheet.local().filter(g => m.want.includes(g.id)).forEach(g => net.send({ id, give: g })); } else if (m && m.away) { away = true; status(); } else if (m && m.v && m.n > vn) { away = false; const first = !V; vn = m.n; apply(m.v); if (first) sync(); } },
+      (n, fresh) => { links = n; if (!fresh) return; if (host()) { cast(); sendC(); } else { if (net && V) net.send({ id, ask: 1 }); sync(); } });
     awake();
   }
   setInterval(() => { if (eng && eng.tick(Date.now())) cast(); }, 300);
@@ -82,12 +82,12 @@
     let t = '';
     if (code && net) {
       if (!links && Date.now() - joinedAt > 6000) t = '連線中斷，正在重連。若一直沒好，換用行動網路試試';
-      else if (!host() && V && Date.now() - lastAt > 12000) t = '主持人暫時離線，回來就會繼續';
+      else if (!host() && V && (away || Date.now() - lastAt > 8000)) t = '主持人暫時離線，回來就會繼續';
     }
     bar.hidden = !t; if (bar.textContent !== t) bar.textContent = t;
   }
   let lock; async function awake() { try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && code) { awake(); host() ? cast() : sync(); } });
+  document.addEventListener('visibilitychange', () => { if (!code) return; if (document.hidden) { if (host() && net) net.send({ away: 1 }); } else { awake(); if (host()) cast(); else { if (net) net.send({ id, ask: 1 }); sync(); } } });
 
   /* ---------- 進出房間 ---------- */
   const hold = () => navigator.locks ? new Promise(r => navigator.locks.request('hnct-host', { ifAvailable: true }, l => { r(!!l); return l ? new Promise(() => {}) : null; })) : Promise.resolve(true);

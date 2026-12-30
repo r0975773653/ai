@@ -57,7 +57,7 @@
           const e = C.X && C.X.hit, p = C.pend('ok'), k = e && !(p && p.k === e.k) ? e.k : 0; if (k === hk) return; hk = k; pop.hidden = !k; if (!k) return;
           if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
           const t = Date.now(), b = h('button.btn', { onclick: () => { if (Date.now() - t < 600) return; C.act({ type: 'ok', k }); patch(); } }, '繼續'); // 剛跳出來時手指可能正要點牌，先不算
-          pop.replaceChildren(h('p', null, '你剛剛' + DID[e.d]), h('b', null, e.w), h('p', null, C.name(e.a) + ' 抓到你'), b); b.focus(); if (window.Fx) { Fx.flash('#fff', .35); Fx.boom(pop, 'blast'); }
+          pop.replaceChildren(h('p', null, '你剛剛' + DID[e.d]), h('b', null, e.w), h('p', null, C.name(e.a) + ' 抓到你'), b); b.focus(); if (window.Fx) { Fx.flash('#fff', .35); Fx.boom(pop, 'gold'); }
         }
         function patch() {
           tick(); const V = C.V;

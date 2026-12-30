@@ -35,16 +35,52 @@
     stop() { try { speechSynthesis.cancel(); } catch (e) {} }
   };
 
-  function run(G) {
+  /* ---------- 換遊戲不換頁：連線留著，只換程式和樣式。做不到的就照舊換頁 ---------- */
+  const Swap = {
+    G: {}, wait: null, docs: {}, vars: s => (s.match(/party\/(app|core|net|link|fx|live|back|style)\.\w+\?v=\d+/g) || []).sort().join(),
+    // stare 有自己的安全規則和鏡頭；year、piano 有 YouTube 播放器，離開時要整頁清掉
+    can: (from, to) => from !== to && !['stare', 'year', 'piano'].includes(from) && to !== 'stare' && !!Swap.docs[to],
+    dir: g => new URL('../' + (g === HALL ? 'play' : g) + '/', Swap.base).href, base: location.href,
+    async load(g) { // 先抓好放著，換的時候就不用等
+      if (this.docs[g] || this.docs[g] === 0) return; this.docs[g] = 0;
+      try {
+        const t = await (await fetch(this.dir(g), { cache: 'no-cache' })).text(); if (this.vars(t) !== this.vars(document.documentElement.innerHTML)) return; // 剛更新過版本，要整頁重來
+        const d = new DOMParser().parseFromString(t, 'text/html'), abs = s => new URL(s.getAttribute('src'), this.dir(g)).href, have = () => [...document.scripts].map(s => s.src);
+        const js = [...d.querySelectorAll('script[src]')].map(abs).filter(u => !have().includes(u) && !/\/quiz\/lib\//.test(u));
+        js.forEach(u => fetch(u).catch(() => {})); if (g !== HALL) new Image().src = this.dir(g) + 'hero.webp';
+        this.docs[g] = { js, css: [...d.querySelectorAll('head style')].map(x => x.textContent.replace(/url\((?!data:|["']?https?:)["']?([^)"']+)["']?\)/g, (_, u) => `url("${new URL(u, this.dir(g)).href}")`)), title: d.title, run: [...d.querySelectorAll('body script:not([src])')].map(x => x.textContent), more: [...d.body.children].filter(x => !x.matches('#net,#app,script,noscript')) };
+      } catch (e) { delete this.docs[g]; }
+    },
+    warm(from) { if (this.on || ['stare', 'year', 'piano'].includes(from)) return; this.on = 1; (async () => { for (const g of [HALL, ...Object.keys(GAMES).filter(k => known(k) && k !== 'stare')]) if (g !== from) await this.load(g); await this.load(from); })(); },
+    async to(g, code, keep) {
+      const D = this.docs[g], late = setTimeout(() => location.replace(place(g, code)), 6000);
+      try {
+        document.querySelectorAll('head style').forEach(x => x.remove()); for (const t of D.css) { const e = document.createElement('style'); e.textContent = t; document.head.append(e); }
+        document.title = D.title; delete document.body.dataset.ph; const path = new URL(this.dir(g)).pathname; Back.at(path); history.replaceState(history.state, '', path + '#' + code); if (window.Fx && Fx.game) Fx.game(g); if (window.Live && Live.game) Live.game(g);
+        if (!this.G[g]) {
+          D.more.forEach(x => $.before(document.importNode(x, true)));
+          const got = new Promise(r => { this.wait = r; });
+          for (const u of D.js) await new Promise((ok, no) => { const e = document.createElement('script'); e.src = u; e.onload = ok; e.onerror = no; document.body.append(e); });
+          for (const t of D.run) { const e = document.createElement('script'); e.textContent = t; document.body.append(e); }
+          await got; this.wait = null;
+        }
+        clearTimeout(late); start(this.G[g], keep);
+      } catch (e) { clearTimeout(late); location.replace(place(g, code)); }
+    }
+  };
+  function run(G) { Swap.G[G.id] = G; if (Swap.wait) Swap.wait(); else start(G); }
+
+  function start(G, keep0) {
+    const off = [], every = (f, ms) => { const T = setInterval(f, ms); off.push(() => clearInterval(T)); }, on = (t, ev, f) => { t.addEventListener(ev, f); off.push(() => t.removeEventListener(ev, f)); };
     let dev = load('id'); if (!dev) save('id', dev = [...crypto.getRandomValues(new Uint8Array(10))].map(b => (b % 36).toString(36)).join(''));
     const HK = 'party-host', RK = 'party-room'; // 所有遊戲共用一間房，換遊戲時才接得起來
     let name = load('name', '') || load('role', ''), mode = 'play', page = 'home', over = '', msg = '';
     let code = '', net = null, pair = null, eng = null, hpk = '', joined = false, joinedAt = 0, links = 0, vn = 0, lastAt = 0;
-    let V = null, X = null, acts = [], lastK = 0, synced = false, savedPlay = '', gone = false, wl = null;
+    let V = null, X = null, acts = [], lastK = 0, synced = false, away = false, savedPlay = '', gone = false, wl = null;
     const host = () => !!eng, playing = () => !eng || mode === 'play', me = () => (V && playing() && V.players.find(p => p.dev === dev)) || null;
 
     // 要傳圖片的遊戲載入 pics.js，並在規則裡提供 pics()：還在用的圖片代號
-    const pics = window.Pics ? Pics({ game: G.id, dev, host, send: o => net && net.send(o), known: d => eng.s.players.some(p => p.dev === d) }) : null;
+    const pics = window.Pics && G.Engine.prototype.pics ? Pics({ game: G.id, dev, host, send: o => net && net.send(o), known: d => eng.s.players.some(p => p.dev === d) }) : null;
     if (pics) { const old = load(HK); if (!old || !old.code || Date.now() - old.at >= 864e5) pics.sweep([], 36e5); }
 
     /* ---------- 連線 ---------- */
@@ -62,7 +98,7 @@
       if (host()) for (const m of a) if (m.k > voice.k) { voice.on = 1; const n = (V.players.find(p => p.id === m.id) || {}).name || ''; Voice.say(`我是${n.replace('電腦', '')}。${m.x}`, m.id); }
       voice.k = Math.max(voice.k, top);
     }
-    let castT = 0; const boxes = {};
+    let castT = 0, castAt = 0; const boxes = {};
     async function box(p) { // 內容沒變就沿用上次加密的結果
       const o = eng.secret(p); if (o == null || !p.pk) return null;
       const k = p.pk + JSON.stringify(o); if (!boxes[p.id] || boxes[p.id].k !== k) boxes[p.id] = { k, b: await pair.seal(p.pk, o) }; return boxes[p.id].b;
@@ -73,17 +109,18 @@
       const mine = eng.s.players.find(p => p.dev === dev);
       apply(JSON.parse(JSON.stringify(eng.view(Date.now()))), playing() ? (mine ? eng.secret(mine) : null) : eng.screen ? eng.screen() : null);
       if (!castT) castT = setTimeout(async () => {
-        castT = 0; if (gone || !net) return;
+        castT = 0; castAt = Date.now(); if (gone || !net) return;
         const v = eng.view(Date.now()), n = vn = Math.max(vn + 1, Date.now()), x = {};
         for (const p of [...eng.s.players]) if (p.dev !== dev) { try { const b = await box(p); if (b) x[p.dev] = b; } catch (e) {} }
         if (!gone) net.send({ game: G.id, n, v, x, pk: pair.pk });
-      }, 120);
+      }, Math.max(0, castAt + 120 - Date.now())); // 平常立刻送；連續變動時最多 0.12 秒一次
     }
     const chunk = (a, n) => a.length ? [a.slice(0, n), ...chunk(a.slice(n), n)] : [];
     async function toHost(m) {
       if (m.pic) return pics && pics.toHost(m);
       if (m.rt) return m.game === G.id && G.rt && G.rt(m.rt, C);
       if (m.pl) return Plays.add(m.pl);
+      if (m.hi) return cast(); // 剛接回來的手機，馬上給它現況
       if (m.ask) { // 剛進房：互相補齊戰績
         const mine = Plays.all(), has = new Set(Array.isArray(m.has) ? m.has : []), ids = new Set(mine.map(g => g.id));
         net.send({ to: m.ask, need: [...has].filter(i => !ids.has(i)) });
@@ -103,11 +140,13 @@
         if (m.pl) Plays.add(m.pl);
         return;
       }
+      if (m.go) return m.n > vn && known(m.go) && m.go !== G.id && follow(m.go, m.n + 1);
+      if (m.away) { away = true; return status(); }
       if (!m.v || m.n <= vn) return;
       if (m.game !== G.id) return known(m.game) && follow(m.game, m.n);
       let x = null; if (m.x && m.x[dev]) try { x = await pair.open(m.pk, m.x[dev]); } catch (e) {}
       if (m.n <= vn) return;
-      const first = !V; vn = m.n; hpk = m.pk; apply(m.v, x); if (first) sync();
+      const first = !V; vn = m.n; away = false; hpk = m.pk; apply(m.v, x); if (first) sync();
     }
     async function sync() { // 玩家：送出目前狀態與還沒被收到的動作
       if (!playing() || !code || !net) return;
@@ -122,39 +161,46 @@
     function act(a, any) { lastK = Math.max(lastK + 1, Date.now()); acts.push({ k: lastK, t: any ? null : V.t, a }); if (navigator.vibrate) navigator.vibrate(15); draw(); sync(); }
     const cmd = (c, arg) => { if (eng && eng.cmd(c, arg, Date.now())) cast(); };
     async function connect() {
+      setTimeout(() => { if (!gone) Swap.warm(G.id); }, 1500);
       joinedAt = Date.now();
+      const onMsg = m => { if (m && !gone) (host() ? toHost : toPlayer)(m); }, onLink = (n, fresh) => { links = n; if (!fresh || gone) return; if (host()) return cast(); if (net && V) net.send({ hi: dev }); sync(); };
+      if (keep0) { pair = keep0.pair; net = keep0.net; wl = keep0.wl; synced = keep0.synced; net.use(onMsg, onLink); if (!host()) net.send({ hi: dev }); return sync(); }
       pair = await Pair(() => load('key'), v => save('key', v));
-      net = await Net(HALL, code, host() ? 'host' : 'player', m => { if (m) (host() ? toHost : toPlayer)(m); }, n => { const up = !links && n; links = n; if (up) host() ? cast() : sync(); });
+      net = await Net(HALL, code, host() ? 'host' : 'player', onMsg, onLink);
       sync(); awake();
     }
-    setInterval(() => { if (eng && eng.tick(Date.now())) cast(); }, 300);
-    setInterval(() => { if (eng) cast(); }, 3000);
+    every(() => { if (eng && eng.tick(Date.now())) cast(); }, 300);
+    every(() => { if (eng) cast(); }, 3000);
     let beat = 0;
-    setInterval(() => { if (code && (acts.length || !me() || (!eng && !synced) || ++beat % 5 === 0)) sync(); status(); }, 1000);
+    every(() => { if (gone) return; if (code && (acts.length || !me() || (!eng && !synced) || ++beat % 5 === 0)) sync(); status(); }, 1000);
     function status() {
       let t = '';
       if (code && net) {
         if (!links && Date.now() - joinedAt > 6000) t = '連線中斷，正在重連。若一直沒好，換用行動網路試試';
-        else if (!host() && V && Date.now() - lastAt > 12000) t = '主持人暫時離線，回來就會繼續';
+        else if (!host() && V && (away || Date.now() - lastAt > 8000)) t = '主持人暫時離線，回來就會繼續';
       }
       bar.hidden = !t; if (bar.textContent !== t) bar.textContent = t;
     }
     async function awake() { try { wl = await navigator.wakeLock.request('screen'); } catch (e) {} }
-    document.addEventListener('click', () => { if (host()) Voice.wake(); });
-    document.addEventListener('pointerdown', () => { if (code && (!wl || wl.released)) awake(); }); // 換頁後有些手機要碰一下才准保持亮著
-    addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && code) { awake(); host() ? cast() : sync(); } });
+    on(document, 'click', () => { if (host()) Voice.wake(); });
+    on(document, 'pointerdown', () => { if (code && (!wl || wl.released)) awake(); }); // 換頁後有些手機要碰一下才准保持亮著
+    on(window, 'pageshow', e => { if (e.persisted) location.reload(); });
+    on(document, 'visibilitychange', () => { if (gone || !code) return; if (document.hidden) { if (host() && net) net.send({ away: 1 }); } else { awake(); if (host()) cast(); else { if (net) net.send({ hi: dev }); sync(); } } });
 
     /* ---------- 進出房間 ---------- */
     let unhold = () => {};
     const hold = () => navigator.locks ? new Promise(r => navigator.locks.request('hnct-' + HK, { ifAvailable: true }, l => { r(!!l); return l ? new Promise(f => { unhold = f; }) : null; })) : Promise.resolve(true);
     // 換遊戲：主持人把房間打包給下一頁，其他手機收到新遊戲的廣播就跟過去
-    function travel(g) { gone = true; if (net) net.close(); net = null; unhold(); location.replace(place(g, code)); }
-    function change(g) { if (gone) return; eng.again(Date.now()); save(HK, { game: g, code, mode, move: 1, s: Core.pack(eng.s, G.id), at: Date.now() }); travel(g); }
+    function travel(g) {
+      gone = true; Voice.stop(); clearTimeout(castT); off.forEach(f => f()); bar.hidden = true;
+      if (net && Swap.can(G.id, g)) { net.pause(); if (window.Fx && Fx.curtain) Fx.curtain((GAMES[g] || { t: '選遊戲' }).t); return Swap.to(g, code, { net, pair, wl, synced, unhold, host: host(), vn }); }
+      if (net) { const n = net; net = null; setTimeout(() => n.close(), host() ? 250 : 0); } unhold(); setTimeout(() => location.replace(place(g, code)), host() ? 250 : 0); // 主持人等「換遊戲」的通知送出去再走
+    }
+    function change(g) { if (gone) return; const n = vn = Math.max(vn + 1, Date.now()); if (net) net.send({ go: g, n }); eng.again(Date.now()); save(HK, { game: g, code, mode, move: 1, s: Core.pack(eng.s, G.id), at: Date.now() }); travel(g); }
     function follow(g, n) { if (gone) return; try { sessionStorage.setItem('hnct-hop', JSON.stringify([code, n - 1])); } catch (e) {} travel(g); }
     async function hostRoom(saved, cfg) {
       if (saved && saved.game !== G.id) return location.replace(place(saved.game, saved.code));
-      if (!await hold()) { msg = '這個瀏覽器的另一個分頁正在主持，請先關掉它'; return go('home'); }
+      if (keep0) { unhold = keep0.unhold; vn = keep0.vn; } else if (!await hold()) { msg = '這個瀏覽器的另一個分頁正在主持，請先關掉它'; return go('home'); }
       code = saved ? saved.code : String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000); if (saved) mode = saved.mode;
       eng = saved && saved.move ? Core.unpack(G.Engine, saved.s, G.id, { ...G.cfg }) : new G.Engine(saved && saved.s, cfg); if (pics) pics.sweep(eng.pics(), 36e5); history.replaceState(null, '', '#' + code); joined = playing() && !!name;
       await connect(); cast();
@@ -328,13 +374,14 @@
     /* ---------- 啟動 ---------- */
     Back.on(backTo, () => code);
     (async () => {
+      if (keep0) { if (keep0.host) return hostRoom(load(HK)); code = keep0.net.code; return joinRoom(); }
       const m = location.hash.match(/^#(\d{6})$/), old = load(HK); if (!m) return home();
       if (old && old.code === m[1]) for (let k = 0; k < (old.move ? 10 : 1); k++) { // 剛換過來時，上一頁可能還沒完全放手
         const st = navigator.locks ? await navigator.locks.query() : { held: [] }; if (!st.held.some(l => l.name === 'hnct-' + HK)) return hostRoom(old); await new Promise(r => setTimeout(r, 200));
       }
       code = m[1]; joinRoom();
     })();
-    addEventListener('hashchange', () => { if (/^#\d{6}$/.test(location.hash) && location.hash.slice(1) !== code) location.reload(); });
+    on(window, 'hashchange', () => { if (/^#\d{6}$/.test(location.hash) && location.hash.slice(1) !== code) location.reload(); });
   }
   window.Party = { run };
 })();

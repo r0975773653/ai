@@ -23,11 +23,11 @@
     if (k !== tKey) { tKey = k; deadline = d; act = {}; } else deadline = d > deadline + 1500 ? d : Math.min(deadline, d);
     draw(); skill();
   }
-  let castT = 0, was = '';
+  let castT = 0, castAt = 0, away = false, was = '';
   function cast() { // 主持人：存檔、更新自己的畫面、廣播
     if (eng.s.phase === 'end') record();
     save('sing-host', { code, mode, s: eng.s, at: Date.now() }); apply(eng.view(Date.now()));
-    if (!castT) castT = setTimeout(() => { castT = 0; if (net && eng) net.send({ n: vn = Math.max(vn + 1, Date.now()), v: eng.view(Date.now()) }); }, 60);
+    if (!castT) castT = setTimeout(() => { castT = 0; castAt = Date.now(); if (net && eng) net.send({ n: vn = Math.max(vn + 1, Date.now()), v: eng.view(Date.now()) }); }, Math.max(0, castAt + 60 - Date.now()));
     const k = eng.s.phase + eng.s.k; if (k !== was) { was = k; stage(eng.s.phase); }
   }
   function sync() { // 玩家：送出目前的完整狀態
@@ -40,8 +40,8 @@
   async function connect() {
     joinedAt = Date.now();
     net = await Net('song:' + code, host() ? 'host' : 'player',
-      m => { if (host()) { if (m && m.ask) cast(); else if (eng.recv(m, Date.now())) cast(); } else if (m && m.v && m.n > vn) { const first = !V; vn = m.n; apply(m.v); if (first) sync(); } },
-      n => { const up = !links && n; links = n; if (up) host() ? cast() : sync(); });
+      m => { if (host()) { if (m && m.ask) cast(); else if (eng.recv(m, Date.now())) cast(); } else if (m && m.away) { away = true; status(); } else if (m && m.v && m.n > vn) { away = false; const first = !V; vn = m.n; apply(m.v); if (first) sync(); } },
+      (n, fresh) => { links = n; if (!fresh) return; if (host()) cast(); else { if (net && V) net.send({ id, ask: 1 }); sync(); } });
     awake();
   }
   setInterval(() => { if (eng && eng.tick(Date.now())) cast(); }, 100);
@@ -52,12 +52,12 @@
     let t = '';
     if (code && net) {
       if (!links && Date.now() - joinedAt > 6000) t = '連線中斷，正在重連。若一直沒好，換用行動網路試試';
-      else if (!host() && V && Date.now() - lastAt > 12000) t = '主持人暫時離線，回來就會繼續';
+      else if (!host() && V && (away || Date.now() - lastAt > 8000)) t = '主持人暫時離線，回來就會繼續';
     }
     bar.hidden = !t; if (bar.textContent !== t) bar.textContent = t;
   }
   let lock; async function awake() { try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && code) { awake(); host() ? cast() : sync(); } });
+  document.addEventListener('visibilitychange', () => { if (!code) return; if (document.hidden) { if (host() && net) net.send({ away: 1 }); } else { awake(); if (host()) cast(); else { if (net) net.send({ id, ask: 1 }); sync(); } } });
 
   /* ---------- 主持人的音樂 ---------- */
   let ready = null, trouble = '', slow = 0;
