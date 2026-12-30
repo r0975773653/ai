@@ -19,7 +19,7 @@
   const rank = C => { const { h } = C, V = C.V, R = V.rank, pos = x => R.findIndex(y => y.n === x.n && y.k === x.k) + 1; return h('ol.rank', null, R.map(x => h('li', { cls: C.me && x.id === C.me.id ? 'me' : '' }, h('span.num', null, pos(x)), h('div', null, h('b', null, C.name(x.id)), x.k > 0 && h('small', null, `標記 ${x.k}/${SWAP}`)), h('b.num', null, x.n + ' 張')))); };
 
   Party.run({
-    id: 'year', title: '這首哪一年', logo: ['這首', '哪一年'], sub: '金曲猜歌王', Engine, cfg: { n: 10 },
+    id: 'year', quit: () => Juke.stop(), title: '這首哪一年', logo: ['這首', '哪一年'], sub: '金曲猜歌王', Engine, cfg: { n: 10 },
     options: (C, cfg) => C.seg('先收集幾張', [5, 7, 10].map(n => [n, n + ' 張']), () => cfg.n, v => { cfg.n = v; }),
     start: V => V.players.length < MIN ? [false, `至少要 ${MIN} 人`] : [true, '開始'],
     lobby: C => { if (C.host) Juke.stop(); return { key: '', build: () => ({ body: [] }) }; },

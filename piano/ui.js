@@ -74,7 +74,7 @@
     const size = () => { const top = tv.className ? tv.offsetHeight : 0, d = Math.min(devicePixelRatio || 1, 2); W = Math.min(innerWidth, 520); H = innerHeight - top; Object.assign(cv.style, { width: W + 'px', height: H + 'px', top: top + 'px' }); cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); };
     const text = (s, x, y, px, c, a = 1, edge = 0) => { g.font = FONT.replace('{}', Math.round(px)); const w = g.measureText(s).width; if (w > W - 40) g.font = FONT.replace('{}', Math.floor(px * (W - 40) / w)); g.globalAlpha = a; g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; if (edge) { g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = DK; g.strokeText(s, x, y); } g.fillText(s, x, y); g.globalAlpha = 1; };
     const box = (l, y, ht, c, a, k = 1) => { const w = W / 4, bw = (w - 6) * k, bh = Math.max(2, (ht - 5) * k), r = Math.min(12, bh / 2); g.globalAlpha = a; g.fillStyle = c; g.beginPath(); if (g.roundRect) g.roundRect((l + .5) * w - bw / 2, y + ht / 2 - bh / 2, bw, bh, r); else g.rect((l + .5) * w - bw / 2, y + ht / 2 - bh / 2, bw, bh); g.fill(); g.globalAlpha = 1; };
-    const spark = (l, y, c, n) => { const x = (l + .5) * W / 4; for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 90 + Math.random() * 260; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, t: 0, c }); } sparks.push({ ring: 1, x, y, t: 0, c }); if (sparks.length > 160) sparks.splice(0, sparks.length - 160); };
+    const spark = (l, y, c, n) => { const x = (l + .5) * W / 4; for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 90 + Math.random() * 260; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, t: 0, c }); } sparks.push({ ring: 1, x, y, t: 0, c }); if (n > 9) sparks.push({ beam: 1, x: l * W / 4, y, t: 0, c }); if (sparks.length > 160) sparks.splice(0, sparks.length - 160); };
     const line = () => H * .82, hot = () => HOT.reduce((c, x) => combo >= x[0] ? x[1] : c, Y), buzz = n => navigator.vibrate && navigator.vibrate(n);
     const slip = l => { if (combo > 9) shake = .3; combo = perf = 0; bad[l] = 1; };
     const add = (n, k) => { const was = pts; pts += Math.round(k * (n.t >= FIN ? 2 : 1)); if (top1 && was <= top1 && pts > top1) { pass = { x: '新紀錄', t: 0, c: Y }; for (let i = 0; i < 4; i++) spark(i, line(), Y, 14); buzz(40); } };
@@ -100,6 +100,7 @@
         lit[i] = Math.max(0, lit[i] - dt * 5); bad[i] = Math.max(0, bad[i] - dt * 3.5); const q = Math.max(lit[i], bad[i]); if (q) { const f = g.createLinearGradient(0, H, 0, H * .25); f.addColorStop(0, bad[i] ? RED : c); f.addColorStop(1, 'transparent'); g.globalAlpha = q * .55; g.fillStyle = f; g.fillRect(i * W / 4, H * .25, W / 4, H * .75); g.globalAlpha = 1; }
       }
       if (combo >= 20) { g.globalAlpha = .07 + pulse * .07; g.fillStyle = c; g.fillRect(-8, 0, W + 16, H); g.globalAlpha = 1; }
+      if (combo >= 10 && !calm) { g.fillStyle = c; const m = Math.min(18, combo / 4 + 3 | 0); for (let i = 0; i < m; i++) { const z = (i * .618) % 1, ln = 50 + z * 110; g.globalAlpha = .1 + z * .16; g.fillRect((i * .382 % 1) * W, (ms / 1000 * (260 + z * 520) + i * 173) % (H + ln) - ln, 2 + z * 2, ln); } g.globalAlpha = 1; } // 連擊後的流星
       if (now - sent > 1.2) report(now);
       if (o == null) { t = null; g.restore(); return text(C.host && Show.msg || T.s.t, W / 2, H * .45, 40, C.host && Show.msg ? INK : Y); }
       t = now + o; const Vy = H * (.4 + .2 * Math.max(0, Math.min(1, (t - T.from) / (T.end - T.from)))); // 越後面落得越快
@@ -113,9 +114,9 @@
           if (n.full || f >= 1) continue; box(n.l, top, Math.max(6, Lt - top), c, n.on != null ? 1 : .25); if (n.on != null) { g.fillStyle = INK; g.beginPath(); g.arc((n.l + .5) * W / 4, Lt, 15 + 5 * Math.sin(ms / 60), 0, 7); g.fill(); } continue;
         }
         if (n.hit) { n.gone += dt; const k = n.gone / .16; if (k < 1) box(n.l, y - ht, ht, INK, 1 - k, 1 - k * .3); continue; } // 點中：變白、縮小、不見
-        box(n.l, y - ht, ht, n.miss ? RED : c, n.miss ? .3 : 1); if (n.hold && !n.miss) { g.fillStyle = DK; g.globalAlpha = .28; g.fillRect((n.l + .5) * W / 4 - 3, y - ht + 16, 6, Math.max(0, ht - 50)); g.beginPath(); g.arc((n.l + .5) * W / 4, y - 24, 11, 0, 7); g.fill(); g.globalAlpha = 1; }
+        box(n.l, y - ht, ht, n.miss ? RED : c, n.miss ? .3 : 1); if (!n.miss) { g.globalAlpha = .4; g.fillStyle = '#fff'; g.fillRect(n.l * W / 4 + 14, y - 13, W / 4 - 28, 4); g.globalAlpha = 1; } if (n.hold && !n.miss) { g.fillStyle = DK; g.globalAlpha = .28; g.fillRect((n.l + .5) * W / 4 - 3, y - ht + 16, 6, Math.max(0, ht - 50)); g.beginPath(); g.arc((n.l + .5) * W / 4, y - 24, 11, 0, 7); g.fill(); g.globalAlpha = 1; }
       }
-      sparks = sparks.filter(s => (s.t += dt) < .45); for (const s of sparks) { const k = s.t / .45; g.globalAlpha = 1 - k; if (s.ring) { g.strokeStyle = s.c; g.lineWidth = 6 * (1 - k); g.beginPath(); g.arc(s.x, s.y, 20 + k * 60, 0, 7); g.stroke(); } else { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 600 * dt; g.fillStyle = s.c; g.beginPath(); g.arc(s.x, s.y, 5 * (1 - k), 0, 7); g.fill(); } } g.globalAlpha = 1;
+      sparks = sparks.filter(s => (s.t += dt) < .45); for (const s of sparks) { const k = s.t / .45; g.globalAlpha = 1 - k; if (s.beam) { const f = g.createLinearGradient(0, s.y, 0, s.y - H * .7); f.addColorStop(0, s.c); f.addColorStop(1, 'transparent'); g.globalAlpha = (1 - k) * .6; g.fillStyle = f; const w = W / 4 * (1 - k * .75); g.fillRect(s.x + (W / 4 - w) / 2, s.y - H * .7, w, H * .7); } else if (s.ring) { g.strokeStyle = s.c; g.lineWidth = 6 * (1 - k); g.beginPath(); g.arc(s.x, s.y, 20 + k * 60, 0, 7); g.stroke(); } else { s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 600 * dt; g.fillStyle = s.c; g.beginPath(); g.arc(s.x, s.y, 5 * (1 - k), 0, 7); g.fill(); } } g.globalAlpha = 1;
       say = say.filter(s => (s.t += dt) < .4); for (const s of say) text(s.x, (s.l + .5) * W / 4, Lt - 44 - s.t * 60, 19, s.c, 1 - s.t / .4, 1);
       g.restore(); const r = place();
       if (t < T.notes[0].t - .8) text(T.s.t, W / 2, H * .45, 40, Y);
@@ -139,7 +140,7 @@
   /* ---------- 流程 ---------- */
   const rows = (C, plus) => { const R = C.V.rank; return C.h('ol.rank', null, R.map(x => C.h('li', { cls: C.me && x.id === C.me.id ? 'me' : '' }, C.h('span.num', null, R.findIndex(y => y.p === x.p) + 1), C.h('div', null, C.h('b', null, C.name(x.id)), C.h('small', null, Math.round(x.h / (x.a || 1) * 100) + '%')), C.h('b.num', null, plus ? '+' + x.p : x.p)))); };
   Party.run({
-    id: 'piano', title: '停不下手', logo: ['停不', '下手'], sub: '鋼琴塊', Engine, cfg: { short: 1 }, rt,
+    id: 'piano', quit: () => { Show.stop(); ctx = null; }, title: '停不下手', logo: ['停不', '下手'], sub: '鋼琴塊', Engine, cfg: { short: 1 }, rt,
     options: (C, cfg) => C.seg('原唱長度', [[1, '90 秒'], [0, '整首']], () => cfg.short, v => { cfg.short = v; }),
     start: V => V.players.length < MIN ? [false, `至少要 ${MIN} 人`] : [true, '開始'],
     lobby: C => { ctx = C; if (C.host) { Show.stop(); boot().catch(() => {}); } return { key: '', build: () => ({ body: [] }) }; },

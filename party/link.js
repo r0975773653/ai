@@ -6,20 +6,19 @@
   const MQ = { clean: true, keepalive: 10, reconnectPeriod: 1000, connectTimeout: 10000, queueQoSZero: false };
   // onMsg(密文)、onLink(接上幾站, 是不是剛接上新的)、quiet()：現在是不是應該一直有訊息進來
   window.Link = function (urls, sub, onMsg, onLink, quiet) {
-    let dead = false, seen = [], hid = 0; const now = () => Date.now(), slots = urls.map(u => ({ u, c: null, next: null, at: 0, heard: now(), gap: QUIET }));
+    let dead = false, hid = 0, kept; const now = () => Date.now(), slots = urls.map(u => ({ u, c: null, next: null, at: 0, heard: now(), gap: QUIET }));
     const count = () => slots.filter(s => s.c && s.c.connected).length;
     function open(s) {
       const c = mqtt.connect(s.u, MQ); s.next = c; s.at = now();
       c.on('connect', () => {
         if (dead || s.c !== c && s.next !== c) return c.end(true);
         if (s.c !== c) { const old = s.c; s.c = c; s.next = null; if (old) old.end(true); }
-        s.heard = now(); c.subscribe(sub); onLink(count(), true);
+        s.heard = now(); c.subscribe(sub); if (kept) c.publish(kept[0], kept[1], { retain: true }); onLink(count(), true);
       });
       c.on('close', () => { if (!dead && s.c === c) onLink(count(), false); }); c.on('error', () => {});
       c.on('message', (_, b) => {
         s.heard = now(); s.gap = QUIET; b = new Uint8Array(b); if (dead || b.length > 200000) return;
-        const k = b.slice(0, 12).join(); if (seen.includes(k)) return; seen.push(k); if (seen.length > 120) seen = seen.slice(60); // 兩站各送來一份，只處理先到的
-        onMsg(b);
+        if (b.length > 12) onMsg(b);
       });
     }
     const renew = s => { if (dead || s.next && now() - s.at < 10000) return; if (s.next) s.next.end(true); open(s); };
@@ -30,7 +29,8 @@
     let kind = nc && nc.type; function swap() { if (nc.type !== kind) { kind = nc.type; wake(); } } // Wi-Fi 和行動網路互換
     slots.forEach(open);
     return {
-      send(topic, b) { for (const s of slots) if (s.c && s.c.connected) s.c.publish(topic, b); }, count,
+      send(topic, b) { for (const s of slots) if (s.c && s.c.connected) s.c.publish(topic, b); }, count, wake,
+      keep(topic, b) { kept = [topic, b]; for (const s of slots) if (s.c && s.c.connected) s.c.publish(topic, b, { retain: true }); }, // 留在中繼站上，晚到的手機一接上就收到；空的代表清掉
       close() { dead = true; clearInterval(T); document.removeEventListener('visibilitychange', vis); removeEventListener('online', wake); if (nc && nc.removeEventListener) nc.removeEventListener('change', swap); slots.forEach(s => { for (const c of [s.c, s.next]) if (c) c.end(true); }); }
     };
   };

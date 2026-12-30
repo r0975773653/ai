@@ -1,12 +1,17 @@
 // 共用畫面與流程：首頁、開房、取名字、大廳、連線。各遊戲用 Party.run({...}) 接上，寫法見 README.md
 (function () {
   const $ = document.getElementById('app'), bar = document.getElementById('net'), { clean, cleanPlay } = Core;
-  // min：至少幾人，要和各遊戲 game.js 的 MIN 一樣；bots：可以加電腦玩家；own：自己開房、不能跟著換的遊戲
+  // min：至少幾人，要和各遊戲 game.js 的 MIN 一樣；bots：可以加電腦玩家；own：有自己的程式和房間，換過去要換頁，房號沿用、大家一起跟
   const GAMES = { undercover: { t: '誰是臥底', min: 3, bots: 1 }, werewolf: { t: '狼人殺', min: 6, bots: 1 }, banquet: { t: '辦桌有內鬼', sub: '阿瓦隆', min: 5, bots: 1 }, bluff: { t: '講得跟真的一樣', sub: '瞎掰王', min: 5, bots: 1 }, taboo: { t: '你剛剛說了', sub: '害你在心口難開', min: 3 },
     year: { t: '這首哪一年', sub: '金曲猜歌王', min: 2 }, piano: { t: '停不下手', sub: '鋼琴塊', min: 1 }, stare: { t: '定力大考驗', min: 2 },
-    quiz: { t: '算你厲害', sub: 'Kahoot', min: 2, own: 1 }, song: { t: '百萬大歌星', min: 2, own: 1 } };
+    quiz: { t: '算你厲害', sub: 'Kahoot', min: 2, own: ['host', 'room'] }, song: { t: '百萬大歌星', min: 2, own: ['sing-host', 'sing-room'] } };
   const HALL = 'hall';
-  const place = (g, code) => '../' + (g === HALL ? 'play' : g) + '/#' + code, known = g => g === HALL || !!GAMES[g] && !GAMES[g].own;
+  const place = (g, code) => '../' + (g === HALL ? 'play' : g) + '/#' + code, known = g => g === HALL || !!GAMES[g] && !GAMES[g].own, own = g => GAMES[g] && GAMES[g].own;
+  // 換頁：剛好沒網路就先等，不然手機會停在瀏覽器的錯誤頁
+  const jump = u => {
+    const to = () => { const t = new URL(u, location.href); if (t.pathname === location.pathname) { history.replaceState(null, '', t.href); location.reload(); } else location.replace(t.href); }; // 網址已經換好時，只差 # 不會重新載入
+    if (navigator.onLine === false) addEventListener('online', to, { once: true }); else to();
+  };
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem('hnct-' + k)) ?? d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem('hnct-' + k, JSON.stringify(v)); } catch (e) {} };
   const h = (tag, a, ...kids) => {
@@ -37,9 +42,9 @@
 
   /* ---------- 換遊戲不換頁：連線留著，只換程式和樣式。做不到的就照舊換頁 ---------- */
   const Swap = {
-    G: {}, wait: null, docs: {}, vars: s => (s.match(/party\/(app|core|net|link|fx|live|back|style)\.\w+\?v=\d+/g) || []).sort().join(),
-    // stare 有自己的安全規則和鏡頭；year、piano 有 YouTube 播放器，離開時要整頁清掉
-    can: (from, to) => from !== to && !['stare', 'year', 'piano'].includes(from) && to !== 'stare' && !!Swap.docs[to],
+    G: {}, wait: null, docs: {}, vars: s => (s.match(/party\/(app|core|net|link|direct|fx|live|back|style)\.\w+\?v=\d+/g) || []).sort().join(),
+    // stare 有自己的安全規則和鏡頭。year、piano 的播放器一頁只能開一次，主持人第二次去就換頁，其他手機不受影響
+    can: (from, to, host) => from !== to && from !== 'stare' && to !== 'stare' && !!Swap.docs[to] && !(host && window.YT && (to === 'year' || to === 'piano')), kept: {},
     dir: g => new URL('../' + (g === HALL ? 'play' : g) + '/', Swap.base).href, base: location.href,
     async load(g) { // 先抓好放著，換的時候就不用等
       if (this.docs[g] || this.docs[g] === 0) return; this.docs[g] = 0;
@@ -51,10 +56,14 @@
         this.docs[g] = { js, css: [...d.querySelectorAll('head style')].map(x => x.textContent.replace(/url\((?!data:|["']?https?:)["']?([^)"']+)["']?\)/g, (_, u) => `url("${new URL(u, this.dir(g)).href}")`)), title: d.title, run: [...d.querySelectorAll('body script:not([src])')].map(x => x.textContent), more: [...d.body.children].filter(x => !x.matches('#net,#app,script,noscript')) };
       } catch (e) { delete this.docs[g]; }
     },
-    warm(from) { if (this.on || ['stare', 'year', 'piano'].includes(from)) return; this.on = 1; (async () => { for (const g of [HALL, ...Object.keys(GAMES).filter(k => known(k) && k !== 'stare')]) if (g !== from) await this.load(g); await this.load(from); })(); },
-    async to(g, code, keep) {
-      const D = this.docs[g], late = setTimeout(() => location.replace(place(g, code)), 6000);
+    warm(from) { if (this.on || from === 'stare') return; this.on = 1; (async () => { for (const g of [HALL, ...Object.keys(GAMES).filter(k => known(k) && k !== 'stare')]) if (g !== from) await this.load(g); await this.load(from); for (const g in GAMES) if (own(g)) await this.peek(g); })(); },
+    async peek(g) { // 要換頁的也先抓進快取
+      try { const d = new DOMParser().parseFromString(await (await fetch(this.dir(g))).text(), 'text/html'); for (const s of d.querySelectorAll('script[src]')) fetch(new URL(s.getAttribute('src'), this.dir(g)).href).catch(() => {}); new Image().src = this.dir(g) + 'hero.webp'; } catch (e) {}
+    },
+    async to(g, code, keep, from) {
+      const D = this.docs[g], late = setTimeout(() => jump(place(g, code)), 6000), tv = document.getElementById('tv');
       try {
+        if (this.G[from].quit) this.G[from].quit(); if (tv) { this.kept[from] = tv; tv.remove(); } if (this.kept[g]) $.before(this.kept[g]); // 播放器的外框跟著遊戲走
         document.querySelectorAll('head style').forEach(x => x.remove()); for (const t of D.css) { const e = document.createElement('style'); e.textContent = t; document.head.append(e); }
         document.title = D.title; delete document.body.dataset.ph; const path = new URL(this.dir(g)).pathname; Back.at(path); history.replaceState(history.state, '', path + '#' + code); if (window.Fx && Fx.game) Fx.game(g); if (window.Live && Live.game) Live.game(g);
         if (!this.G[g]) {
@@ -65,7 +74,7 @@
           await got; this.wait = null;
         }
         clearTimeout(late); start(this.G[g], keep);
-      } catch (e) { clearTimeout(late); location.replace(place(g, code)); }
+      } catch (e) { clearTimeout(late); jump(place(g, code)); }
     }
   };
   function run(G) { Swap.G[G.id] = G; if (Swap.wait) Swap.wait(); else start(G); }
@@ -140,7 +149,7 @@
         if (m.pl) Plays.add(m.pl);
         return;
       }
-      if (m.go) return m.n > vn && known(m.go) && m.go !== G.id && follow(m.go, m.n + 1);
+      if (m.go) return m.n > vn && (known(m.go) || own(m.go)) && m.go !== G.id && follow(m.go, m.n + 1);
       if (m.away) { away = true; return status(); }
       if (!m.v || m.n <= vn) return;
       if (m.game !== G.id) return known(m.game) && follow(m.game, m.n);
@@ -193,11 +202,15 @@
     // 換遊戲：主持人把房間打包給下一頁，其他手機收到新遊戲的廣播就跟過去
     function travel(g) {
       gone = true; Voice.stop(); clearTimeout(castT); off.forEach(f => f()); bar.hidden = true;
-      if (net && Swap.can(G.id, g)) { net.pause(); if (window.Fx && Fx.curtain) Fx.curtain((GAMES[g] || { t: '選遊戲' }).t); return Swap.to(g, code, { net, pair, wl, synced, unhold, host: host(), vn }); }
-      if (net) { const n = net; net = null; setTimeout(() => n.close(), host() ? 250 : 0); } unhold(); setTimeout(() => location.replace(place(g, code)), host() ? 250 : 0); // 主持人等「換遊戲」的通知送出去再走
+      if (net && Swap.can(G.id, g, host())) { net.pause(); if (window.Fx && Fx.curtain) Fx.curtain((GAMES[g] || { t: '選遊戲' }).t); return Swap.to(g, code, { net, pair, wl, synced, unhold, host: host(), vn }, G.id); }
+      if (window.Fx && Fx.curtain) Fx.curtain((GAMES[g] || { t: '選遊戲' }).t);
+      if (net) { const n = net; net = null; setTimeout(() => n.close(), host() ? 240 : 0); } unhold(); setTimeout(() => jump(place(g, code)), host() ? 250 : 0); // 主持人等「換遊戲」的通知送出去再走
     }
-    function change(g) { if (gone) return; const n = vn = Math.max(vn + 1, Date.now()); if (net) net.send({ go: g, n }); eng.again(Date.now()); save(HK, { game: g, code, mode, move: 1, s: Core.pack(eng.s, G.id), at: Date.now() }); travel(g); }
-    function follow(g, n) { if (gone) return; try { sessionStorage.setItem('hnct-hop', JSON.stringify([code, n - 1])); } catch (e) {} travel(g); }
+    function change(g) {
+      if (gone) return; const n = vn = Math.max(vn + 1, Date.now()), o = own(g); if (net) { net.send({ go: g, n }); if (o) net.keep({ go: g, n }); } // 留一張字條在中繼站，晚到的手機也會跟過去
+      eng.again(Date.now()); if (o) { save(o[0], { code, mode, hop: 1, at: Date.now() }); if (joined) save(o[1], { code, in: true, hop: 1 }); }
+      save(HK, { game: o ? HALL : g, code, mode, move: 1, s: Core.pack(eng.s, G.id), at: Date.now() }); travel(g); }
+    function follow(g, n) { if (gone) return; if (own(g)) save(own(g)[1], { code, in: joined, hop: 1 }); try { sessionStorage.setItem('hnct-hop', JSON.stringify([code, n - 1])); } catch (e) {} travel(g); }
     async function hostRoom(saved, cfg) {
       if (saved && saved.game !== G.id) return location.replace(place(saved.game, saved.code));
       if (keep0) { unhold = keep0.unhold; vn = keep0.vn; } else if (!await hold()) { msg = '這個瀏覽器的另一個分頁正在主持，請先關掉它'; return go('home'); }
@@ -303,8 +316,8 @@
       const r = Back.room(), l = G.id === HALL && Back.last(), t = l && GAMES[l.game];
       return [r && h('button.btn', { onclick: () => { if (r.host) return hostRoom(load(HK)); code = r.code; joinRoom(); } }, (r.host ? '繼續主持 ' : '回到房間 ') + r.code), t && t.own && h('button.btn', { cls: r ? 'b2' : '', onclick: () => location.replace(place(l.game, l.code)) }, `回到「${t.t}」`)].filter(Boolean);
     };
-    const face = (k, g, moved) => [h('img', { src: '../' + k + '/hero.webp', alt: '' }), h('b', null, g.t), h('small', null, g.own && moved ? '要重新掃碼' : [g.sub, g.sub && h('br'), g.min + ' 人以上', g.bots && [h('br'), '可加電腦']])];
-    const tiles = () => h('ul.games', null, Object.entries(GAMES).filter(([k]) => k !== G.id).map(([k, g]) => h('li', null, g.own ? h('a', { href: '../' + k + '/' }, face(k, g, 1)) : h('button', { type: 'button', onclick: () => change(k) }, face(k, g, 1)))));
+    const face = (k, g) => [h('img', { src: '../' + k + '/hero.webp', alt: '' }), h('b', null, g.t), h('small', null, [g.sub, g.sub && h('br'), g.min + ' 人以上', g.bots && [h('br'), '可加電腦']])];
+    const tiles = () => h('ul.games', null, Object.entries(GAMES).filter(([k]) => k !== G.id).map(([k, g]) => h('li', null, h('button', { type: 'button', onclick: () => change(k) }, face(k, g)))));
     function menu() { // 總入口：先選遊戲，點一款才開房
       show('home', () => { const m = msg; msg = '';
         return { body: [h('h1.logo.menu', null, G.logo[0], h('b', null, G.logo[1])), m && h('p.err', { role: 'alert' }, m), again(), h('ul.games', null, Object.entries(GAMES).map(([k, g]) => h('li', null, h('a', { href: '../' + k + '/' }, face(k, g)))))] }; });
