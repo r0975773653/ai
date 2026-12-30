@@ -86,7 +86,7 @@
   function stage(scene, rows, roll) {
     cut(); const o = mk('div'), u = mk('div'), T = [], me = act = { el: [o, u], T }, wait = (t, f) => T.push(setTimeout(() => { try { f(); } catch (e) {} }, t)), good = rows.some(r => r.good), step = rows.length > 1 ? 480 : 0, hit0 = 560;
     const cls = 'fxv s-' + scene + (good ? ' good' : ' bad') + (rows.length > 1 ? ' many' : ''); o.className = cls + ' under'; u.className = cls + ' over'; o.setAttribute('aria-hidden', 'true'); u.setAttribute('aria-hidden', 'true'); // under 在粒子下面，over 是字，在粒子上面
-    o.append(mk('i', 'bg'), mk('i', 'x1'), mk('i', 'x2'), mk('i', 'x3')); const box = mk('div', 'bx'); u.append(box); if (scene === 'stamp') u.append(mk('i', 'st1')); if (scene === 'plate') u.append(mk('i', 'lid'));
+    o.append(mk('i', 'bg'), mk('i', 'x1'), mk('i', 'x2'), mk('i', 'x3')); if (/dawn/.test(scene)) o.append(mk('i', 'orb')); const box = mk('div', 'bx'); u.append(box); if (scene === 'stamp') u.append(mk('i', 'st1')); if (scene === 'plate') u.append(mk('i', 'lid'));
     rows.forEach((w, i) => {
       const q = mk('div', 'rw ' + (w.good ? 'good' : w.flat ? 'flat' : 'bad')), at = hit0 + i * step; q.style.setProperty('--h', at + 'ms'); if (w.a) q.append(mk('p', 'fa', w.a)); let b;
       if (roll) { b = mk('b', 'fb roll'); [...w.b].forEach((c, k) => { const s = mk('span'), r = mk('i'); r.append(...Array.from({ length: 11 }, (_, z) => mk('em', '', (+c + z) % 10)), mk('em', '', c)); r.style.setProperty('--k', 380 + k * 170 + 'ms'); s.append(r); b.append(s); }); }
@@ -101,6 +101,18 @@
     });
     wait(me.end, cut); document.body.append(o, u); root.classList.add('fxst'); return me.end;
   }
+  /* ---------- 短過場：都不擋操作，1 秒內結束 ---------- */
+  const clear = () => { const a = document.querySelectorAll('.fxs,.fxk,.fxg'); a.forEach(e => e.remove()); return a.length; };
+  const gone = (e, t) => { document.body.append(e); setTimeout(() => e.remove(), t); return e; };
+  function slash(t, c) { // 一道斜帶帶著字掃過：開始投票、換你說話
+    const o = mk('div', 'fxs'), b = mk('b', '', t); o.setAttribute('aria-hidden', 'true'); if (c) o.style.setProperty('--c', c); b.style.fontSize = `min(${Math.floor(80 / Math.max(3, t.length))}vw,96px)`; o.append(mk('i'), b); gone(o, 1000);
+    setTimeout(() => { const p = { x: W() / 2, y: H() * .42, w: W() }; sparks(p, 30, 900, [Y, WH]); }, 170);
+  }
+  function ghost(t, hot) { const o = mk('div', 'fxg' + (hot ? ' hot' : ''), t); o.setAttribute('aria-hidden', 'true'); gone(o, 900); } // 內容後面的大字：第幾題、最後三秒
+  function sky(k) { // 狼人殺：入夜月亮升起，天亮太陽推開夜色
+    const o = mk('div', 'fxk ' + k); o.setAttribute('aria-hidden', 'true'); o.append(mk('i', 'orb'), mk('i', 'hill')); gone(o, 1500);
+    if (k === 'day') setTimeout(() => { const p = { x: W() / 2, y: H() * .5, w: 60 }; glow(p, 420, Y); sparks(p, 34, 760, [Y, WH, '#ff9d3f']); }, 520);
+  }
   const at2 = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; };
   // 換遊戲：遊戲名稱蓋住畫面，下一款準備好就掃開
   let veil = null, veilAt = 0;
@@ -110,7 +122,7 @@
   /* ---------- 舞台燈光：低解析度、每秒最多 30 格，跟不上就關掉 ---------- */
   let id = location.pathname.split('/').filter(Boolean).pop() || ''; const rgb = c => [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16) / 255);
   // a、b 兩種燈色；beam 光束、star 星星、bok 燈籠光點、ray 放射光、eq 跳動的音量條、fly 漂浮物的濃度、kind 漂浮物（0 牌、1 金幣、2 星芒、3 爆炸星）
-  const MOOD = { quiz: { a: Y, b: BL }, song: { a: Y, b: '#ff6fa8', beam: 1.25, kind: 1 }, year: { a: Y, b: '#ff6fa8', beam: 1.1, kind: 1 }, undercover: { a: Y, b: GR }, werewolf: { a: Y, b: BL, kind: 2 }, banquet: { a: '#ff9d3f', b: RED, bok: 1, beam: .6, fly: .4, kind: 2 }, bluff: { a: BL, b: GR, bok: .7 }, taboo: { a: RED, b: BL, kind: 3 }, play: { a: Y, b: BL, kind: 2 } };
+  const MOOD = { quiz: { a: Y, b: BL }, song: { a: Y, b: '#ff6fa8', beam: 1.25, kind: 1 }, year: { a: Y, b: '#ff6fa8', beam: 1.1, kind: 1 }, undercover: { a: Y, b: GR }, stare: { a: BL, b: '#ff6fa8', beam: .7, bok: .5, fly: 0 }, piano: { a: BL, b: '#ff6fa8', kind: 1 }, werewolf: { a: Y, b: BL, kind: 2 }, banquet: { a: '#ff9d3f', b: RED, bok: 1, beam: .6, fly: .4, kind: 2 }, bluff: { a: BL, b: GR, bok: .7 }, taboo: { a: RED, b: BL, kind: 3 }, play: { a: Y, b: BL, kind: 2 } };
   const mood = g => ({ a: Y, b: BL, beam: 1, star: 0, bok: 0, ray: 0, eq: 0, fly: 1, kind: 0, ...MOOD[g] }); let base = mood(id), want = base, light = null;
   const game = g => { id = g === 'hall' ? 'play' : g; base = mood(id); was = big = ''; names = null; }; // 換遊戲沒換頁
   function lights() {
@@ -166,11 +178,18 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
   function show(m, key) {
     try {
       const ph = (String(key).match(/^[a-z]+/) || [''])[0], $ = s => m.querySelector(s), $$ = s => [...m.querySelectorAll(s)], from = was; was = ph;
-      fresh = performance.now(); timers.forEach(clearTimeout); timers = []; cut(); if (veil && ph !== 'wait') lift(); if (ob) { ob.disconnect(); ob = null; } if (ph !== 'lobby') names = null;
+      fresh = performance.now(); timers.forEach(clearTimeout); timers = []; cut(); clear(); if (veil && ph !== 'wait') lift(); if (ob) { ob.disconnect(); ob = null; } if (ph !== 'lobby') names = null;
       m.classList.toggle('fxwin', !!$('.win'));
       const night = document.body.dataset.ph === 'night', win = $('.win'), lost = win && /你輸了/.test(win.textContent);
       want = win ? { ...base, beam: lost ? .5 : 1, bok: 0, ray: lost ? .35 : 1.25, fly: .5, a: lost ? BL : Y, b: lost ? BL : base.b === BL ? RED : base.b } : night ? { ...base, a: '#7f8cff', b: '#5b6bff', beam: .45, star: 1, fly: 0 } : ph === 'shoot' ? { ...base, a: RED, b: RED } : (id === 'song' || id === 'year') && /^(play|buzz|sing|me|name)/.test(ph) ? { ...base, eq: 1, fly: .5 } : $('.hero') ? { ...base, slow: 1 } : base; // 首頁燈光大半被主視覺蓋住，省著畫
       if (window.Live) Live.on($('.hero')); idle(m, win && !lost);
+      const opened = from === 'lobby' && /^(see|night|role|talk|play|load|q|check|pick)$/.test(ph), first = key !== big;
+      if (ph === 'night' && from !== 'night') sky('night'); else if (id === 'werewolf' && ph === 'day' && from === 'night' && !$('.res')) sky('day');
+      if (ph === 'vote' && from !== 'vote' && from) { const t = ($('h1') || {}).textContent || ''; slash(t && t.length < 9 ? t : '投票'); }
+      if (id === 'banquet' && from === 'vote' && (ph === 'cook' || ph === 'pick')) stage('gate', [{ b: ph === 'cook' ? '通過' : '否決', good: ph === 'cook' }]);
+      if ($('div.now.me')) { if (first && !opened) slash('換你', Y); if (navigator.vibrate) navigator.vibrate([25, 40, 25]); }
+      const nth = $('.top') && $('.top').textContent.match(/第 (\d+) [\/首題]/); if (nth && /^(q|load)$/.test(ph)) ghost(nth[1]);
+      watch($, ph);
       if (from === 'lobby' && /^(see|night|role|talk|play|load)$/.test(ph)) opening();
       const ul = ph === 'lobby' && $('.ppl'); if (ul) people(ul);
       const again = key === big; if (win || $('.res,.plate,.who .real')) big = key; m.classList.toggle('fxold', again); if (again) return; // 看完戰績回來不重播
@@ -178,18 +197,27 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
       // 揭曉：先停一拍，再砸下答案
       const say = $$('.res').filter(r => r.querySelectorAll(':scope>b').length > 1), plate = $('.plate'), real = $('.who .real'), top = $('.res');
       const words = r => [...r.querySelectorAll(':scope>b')].map(x => x.textContent);
-      if (say.length) stage(SCENE[id] || 'spot', say.map(r => { const [a, b] = words(r); return { a, b, good: r.classList.contains('good'), flat: b === '平手' }; }));
+      if (say.length) stage(id === 'werewolf' && from === 'night' ? 'claw dawn' : SCENE[id] || 'spot', say.map(r => { const [a, b] = words(r); return { a, b, good: r.classList.contains('good'), flat: b === '平手' }; }));
       else if (top) {
         const good = top.classList.contains('good'), n = top.querySelector('.num'), yr = top.querySelector('.big'), b = top.querySelector('b'); if (!b) return;
         if (yr) stage('year', [{ a: b.textContent, b: yr.textContent, good }], /^\d+$/.test(yr.textContent));
         else if (n || good) { const end = stage(SCENE[id] || 'spot', [{ b: b.textContent, good, n: n && /[1-9]/.test(n.textContent) ? n.textContent : '' }]); if (good && n) count(n, end - 100); } else later(200, () => { boom(top, 'slam'); });
       }
+      if (id === 'stare' && ph === 'score') { const f = $('.stat .num'); if (f) { big = key; const n = +f.textContent, ok = $('.stat .yes .num'); count(f, stage('eye', [{ a: '定力', b: f.textContent, good: n >= 60, n: ok ? '總和 ' + ok.textContent : '' }]) - 100); } }
       if (plate) { const ok = plate.classList.contains('ok'), d = $$('.dishes .ok,.dishes .ko').pop(), [w, n] = [...plate.children].map(x => x.textContent); if (d) d.classList.add('fxlate'); m.style.setProperty('--end', stage('plate', [{ b: w, n: /\d/.test(n) ? n : '', good: ok }]) + 'ms'); if (ok) later(700, () => boom(null, 'steam')); }
       if (real) count($('.gain .num'), stage('stamp', [{ a: '說真話的是', b: real.querySelector('b').textContent, good: 1 }]));
       const hit = $('ol.rank'); if (hit && !win) $$('ol.rank .num').forEach((e, i) => { if (i < 12) count(e, 200 + i * 60); });
     } catch (e) { console.warn('fx', e); }
   }
   // 畫面停著的時候也有東西在動：輪到的人冒火花、贏了持續飄彩帶、好菜冒煙。切走或換畫面就停
+  let eyeOb = null;
+  function watch($, ph) { // 數字變了就跳一下：幾個人投了、最後三秒
+    if (eyeOb) { eyeOb.disconnect(); eyeOb = null; } const st = $('.st'), ck = $('.clk'); if (!st && !ck || !/^(vote|q|see|play|name|night)$/.test(ph)) return; let s0 = st && st.textContent, c0 = '';
+    eyeOb = new MutationObserver(() => {
+      if (st && st.textContent !== s0) { s0 = st.textContent; if (st.animate) st.animate([{ transform: 'scale(1.14)', color: Y }, { transform: 'none' }], { duration: 320, easing: 'ease-out' }); }
+      if (ck && ph === 'q' && ck.textContent !== c0) { c0 = ck.textContent; if (/^[123]$/.test(c0)) ghost(c0, 1); }
+    }); if (st) eyeOb.observe(st, { childList: true, characterData: true, subtree: true }); if (ck) eyeOb.observe(ck, { childList: true, characterData: true, subtree: true });
+  }
   const SCENE = { undercover: 'spot', werewolf: 'claw', quiz: 'rays', song: 'song', year: 'year' };
   let still = 0;
   function idle(m, won) {
@@ -209,9 +237,10 @@ c*=.46;c+=(h(gl_FragCoord.xy+fract(t))-.5)/170.;c=max(c,0.);gl_FragColor=vec4(c,
     [350, 800, 1200, 1850, 2350, 2950].forEach((t, i) => later(end + t, () => fire(W() * (i % 2 ? R(.6, .88) : R(.12, .4)), H() * R(.3, .62), PARTY[i % 4], 0)));
     later(end + 1600, () => cannon(60));
   }
-  let skip = 0; addEventListener('pointerdown', () => { if (act) { cut(); skip = performance.now(); } }, { capture: true, passive: true });
+  let skip = 0; addEventListener('pointerdown', () => { if (act) { cut(); skip = performance.now(); } else if (document.querySelector('.fxk')) { clear(); skip = performance.now(); } }, { capture: true, passive: true });
   addEventListener('click', e => { if (e.isTrusted && performance.now() - skip < 350) { skip = 0; e.stopPropagation(); e.preventDefault(); } }, true); // 跳過的那一下不能誤按到底下的按鈕
   addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (b && !b.disabled && !b.matches('.peek,.buzz,.lnk')) boom({ x: e.clientX, y: e.clientY }, 'tap'); }, { passive: true });
+  addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.peek'); if (b) { const o = at(b); ring(o, o.w * .62, WH, 5); if (navigator.vibrate) navigator.vibrate(12); } }, { passive: true }); // 看牌：每個人看起來都一樣
   addEventListener('resize', () => { if (run) size(); });
   try { light = lights(); } catch (e) {} if (light) document.body.prepend(light); document.body.append(hot, fl, cv);
   window.Fx = { show, game, curtain, boom: (o, k) => { try { boom(o, k); } catch (e) {} }, shake, flash };
