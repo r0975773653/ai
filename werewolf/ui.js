@@ -4,12 +4,6 @@
   const team = n => { const d = deck(n); return ORDER.map(r => [r, d.filter(x => x === r).length]).filter(x => x[1]); };
   const paint = V => { document.body.dataset.ph = V.phase; };
 
-  // 主持人的裝置出聲，大家就知道該看手機了
-  let said = '';
-  function say(C, text) {
-    const k = C.V.g + '.' + C.V.t; if (!C.host || said === k || !window.speechSynthesis) return; said = k;
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-TW'; u.rate = .95; speechSynthesis.speak(u); } catch (e) {}
-  }
   const alive = V => V.pl.filter(x => !V.out.includes(x));
   const live = C => !!C.me && C.V.pl.includes(C.me.id) && (!C.V.out.includes(C.me.id) || C.V.gun === C.me.id);
   const head = C => C.h('div.top', null, C.h('span', null, `第 ${C.V.day} 天`), C.h('span', null, `剩 ${alive(C.V).length} 人`));
@@ -69,7 +63,7 @@
     },
     screens: {
       night: C => { paint(C.V); return { key: [C.V.day, live(C)], build() {
-        say(C, C.V.day === 1 ? '天黑了，看看你的身分' : '天黑了，請看自己的手機');
+        C.tell(C.V.day === 1 ? '天黑了，看看你的身分' : '天黑了，請看自己的手機');
         const { h } = C, V0 = C.V, st = h('p.st', { role: 'status' }), er = h('p.err.ct', { role: 'alert' }), t0 = V0.t0, k = [V0.g, V0.day].join(), on = live(C);
         const known = () => C.V.day > 1 || seenAt === k || (C.X && C.X.pick != null);
         const c = card(C, () => { seenAt = k; up(); }); let sel = null;
@@ -91,7 +85,7 @@
         return { body: [head(C), h('h1', null, '天黑了'), c.el, st, er, g && g.el, gone, C.host && h('div.ct', null, skip)], bar: g ? [pass, ok] : C.host ? [C.stop()] : null, patch: up };
       } }; },
       shoot: C => { paint(C.V); return { key: '', build() {
-        const { h } = C, V = C.V, me = C.me && V.gun === C.me.id; say(C, `${C.name(V.gun)}是獵人，可以帶走一個人`);
+        const { h } = C, V = C.V, me = C.me && V.gun === C.me.id; C.tell(`${C.name(V.gun)}是獵人，可以帶走一個人`);
         let sel = ''; const ok = h('button.btn', { onclick: () => { if (sel && !C.pend('shoot')) { C.act({ type: 'shoot', to: sel }); up(); } } }), no = h('button.btn.b2', { onclick: () => C.act({ type: 'shoot', to: '' }) }, '不開槍');
         const g = me ? grid(C, alive(V), id => { if (C.pend('shoot')) return; sel = id; up(); }) : null;
         const up = () => { if (!g) return; const p = C.pend('shoot'); g.mark(sel); no.hidden = !!p; ok.disabled = !sel || !!p; ok.textContent = sel ? '帶走 ' + C.name(sel) : '選一個人'; };
@@ -100,7 +94,7 @@
       } }; },
       day: C => { paint(C.V); return { key: [C.V.day, C.V.pk, live(C)], build() {
         const { h } = C, V0 = C.V, chat = C.chat(), c = card(C), dead = V0.ev.filter(e => e.how === 'night').map(e => C.name(e.id));
-        say(C, V0.pk ? '平手，請' + V0.tie.map(C.name).join('、') + '說話' : dead.length ? '天亮了，昨晚出局的是' + dead.join('、') : '天亮了，昨晚是平安夜');
+        C.tell(V0.pk ? '平手，請' + V0.tie.map(C.name).join('、') + '說話' : dead.length ? '天亮了，昨晚出局的是' + dead.join('、') : '天亮了，昨晚是平安夜');
         const clock = h('div.clk.num', { role: 'timer' }), more = h('button.lnk', { onclick: () => C.cmd('more') }, '加 1 分鐘');
         const tick = () => { const V = C.V; if (V.phase !== 'day') return; const s = Math.max(0, Math.ceil((V.span - (performance.now() - V.t0)) / 1000)); clock.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); clock.classList.toggle('hot', s <= 15); };
         listen(clock, tick);
@@ -109,19 +103,19 @@
           bar: C.host && [C.stop(), h('button.btn', { onclick: () => C.cmd('poll') }, '開始投票')], patch() { tick(); c.up(); chat.up(); } };
       } }; },
       vote: C => { paint(C.V); return { key: [C.V.day, C.V.pk, live(C)], build() {
-        const { h } = C, n = C.V.vote.n, chat = C.chat(), c = card(C); say(C, '開始投票');
+        const { h } = C, n = C.V.vote.n, chat = C.chat(), c = card(C); C.tell('開始投票');
         const b = C.ballot({ vote: () => C.V.vote, mine: () => (C.pend('vote') || {}).to || (C.X && C.X.vote) || '', onVote: to => C.act({ type: 'vote', to }), force: () => C.cmd('open') });
         return { ...b, body: [head(C), h('h1', null, '誰是狼人？'), n > 1 && h('p.hd', null, `票數前 ${n} 名出局`), ...b.body, c.el, chat.el], patch() { b.patch(); c.up(); chat.up(); } };
       } }; },
       res: C => { paint(C.V); return { key: C.V.t, build() {
         const { h } = C, V = C.V, tie = V.more ? V.tie : [];
-        say(C, V.ev.length ? V.ev.map(e => C.name(e.id) + (e.wolf ? '是狼人' : '不是狼人')).join('，') : tie.length ? '平手' : '沒有人出局');
+        C.tell(V.ev.length ? V.ev.map(e => C.name(e.id) + (e.wolf ? '是狼人' : '不是狼人')).join('，') : tie.length ? '平手' : '沒有人出局');
         return { body: [head(C), V.ev.map(event(C)), tie.length ? h('div.res', null, h('b', null, tie.map(C.name).join('、')), h('b', null, '平手')) : !V.ev.length && h('div.res', null, h('b', null, '沒有人出局')),
           h('ul.tal', null, V.res.all.map(x => h('li', null, h('b', null, C.name(x.id)), h('b.num', null, x.by.length + ' 票'), h('span.mut.sm', null, x.by.map(C.name).join('、')))))],
           bar: C.host && [!V.win && C.stop(), h('button.btn', { onclick: () => C.cmd('next') }, V.win ? '看結果' : tie.length ? '平手的人說話' : '天黑')] };
       } }; },
       end: C => { paint(C.V); return { key: '', build() {
-        const { h } = C, V = C.V, m = C.me, inn = m && V.pl.includes(m.id), wolf = inn && V.ro[m.id] === 'wolf'; say(C, V.win === 'wolf' ? '狼人獲勝' : '好人獲勝');
+        const { h } = C, V = C.V, m = C.me, inn = m && V.pl.includes(m.id), wolf = inn && V.ro[m.id] === 'wolf'; C.tell(V.win === 'wolf' ? '狼人獲勝' : '好人獲勝');
         return { body: [h('div.win', null, inn && h('p', null, wolf === (V.win === 'wolf') ? '你贏了' : '你輸了'), h('div.nm', null, V.win === 'wolf' ? '狼人獲勝' : '好人獲勝')), V.ev.map(event(C)),
           h('dl.who', null, ORDER.map(r => [r, V.pl.filter(x => V.ro[x] === r)]).filter(x => x[1].length).map(([r, a]) => [h('dt', { cls: r === 'wolf' ? 'w' : '' }, NAME[r]), h('dd', null, a.map(C.name).join('、'))])),
           V.best && h('p.st', null, `最會猜狼：${C.name(V.best.id)}，${V.best.n[1]} 次中 ${V.best.n[0]} 次`)], bar: C.endBar() };

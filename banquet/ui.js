@@ -4,12 +4,6 @@
   const team = n => { const d = deck(n); return ORDER.map(r => [r, d.filter(x => x === r).length]).filter(x => x[1]); };
   const nth = i => '第' + '一二三四五'[i] + '道菜';
 
-  // 主持人的裝置出聲，大家就知道該看手機了
-  let said = '';
-  function say(C, text) {
-    const k = C.V.g + '.' + C.V.t; if (!C.host || said === k || !window.speechSynthesis) return; said = k;
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-TW'; u.rate = .95; speechSynthesis.speak(u); } catch (e) {}
-  }
 
   /* ---------- 五個盤子：每道幾個人、成功或毀了 ---------- */
   function board(C) {
@@ -80,7 +74,7 @@
     },
     screens: {
       role: C => ({ key: C.V.t, build() {
-        say(C, '開桌了，看看你的身分'); const { h } = C, V = C.V, w = waiting(C); let seen = 0;
+        C.tell('開桌了，看看你的身分'); const { h } = C, V = C.V, w = waiting(C); let seen = 0;
         const ok = h('button.btn', { onclick: () => { C.act({ type: 'ready' }); up(); } }), done = () => C.pend('ready') || (C.X && C.X.b != null);
         const up = () => { w.up(); ok.disabled = !seen || !!done(); ok.textContent = done() ? '等其他人' : seen ? '看好了' : '先看身分'; };
         return { body: [h('h1', null, '開桌'), card(C, () => { seen = 1; up(); }, true), h('div.goal', null, h('p', null, h('b', null, '好人'), '五道菜成功三道'), h('p', null, h('b.w', null, '內鬼'), '毀掉三道，或猜中老饕')), w.el, sure(C, '不等了，直接開始', '確定直接開始？', 'skip')],
@@ -88,20 +82,20 @@
       } }),
       pick: C => ({ key: C.V.t, build() {
         const { h } = C, V = C.V, chat = C.chat(), g = chooser(C, '就這幾個人'), n = V.pick.n, last = V.log[V.log.length - 1], no = V.try > 1 && last;
-        say(C, (no ? '否決。' : nth(V.r) + '。') + `${C.name(V.cap)}選 ${n} 個人進廚房`);
+        C.tell((no ? '否決。' : nth(V.r) + '。') + `${C.name(V.cap)}選 ${n} 個人進廚房`);
         return { body: [board(C), no && h('section.cnt', null, h('b', null, '否決'), voted(C, last)),
           h('div.now', { cls: g.mine ? 'me' : '' }, h('p', null, g.mine ? '你是總舖師' : '總舖師'), h('b', null, g.mine ? `選 ${n} 個人進廚房` : C.name(V.cap)), h('p', null, V.try === V.tries ? '最後一次，選了就算' : `第 ${V.try} 次提名，最多 ${V.tries} 次`)),
           chat.el, g.el, card(C), past(C), !g.mine && sure(C, '換人當總舖師', '確定換人？', 'pass'), C.host && !g.mine && h('div.ct', null, C.stop())], bar: g.bar, patch() { g.up(); chat.up(); } };
       } }),
       vote: C => ({ key: C.V.t, build() {
-        const { h } = C, V = C.V, w = waiting(C); say(C, '大家投票');
+        const { h } = C, V = C.V, w = waiting(C); C.tell('大家投票');
         const cast = yes => { if (mine() == null) { C.act({ type: 'vote', yes }); up(); } }, mine = () => { const p = C.pend('vote'); return p ? +!!p.yes : C.X ? C.X.b : null; };
         const no = h('button.btn.b2.eq', { onclick: () => cast(0) }, '反對'), yes = h('button.btn.eq', { onclick: () => cast(1) }, '贊成');
         const up = () => { w.up(); const m = mine(); no.hidden = m === 1; yes.hidden = m === 0; no.disabled = yes.disabled = m != null; if (m != null) (m ? yes : no).textContent = '已投' + (m ? '贊成' : '反對'); };
         return { body: [board(C), h('div.now', null, h('p', null, C.name(V.cap) + ' 選了'), chips(C, V.team), h('p', null, '讓他們進廚房嗎？')), w.el, card(C), past(C), sure(C, '不等了，直接開票', '確定直接開票？', 'skip')], bar: inn(C) ? [no, yes] : null, patch: up };
       } }),
       cook: C => ({ key: C.V.t, build() {
-        const { h } = C, V = C.V, w = waiting(C), last = V.log[V.log.length - 1], me = !!C.me && V.team.includes(C.me.id); say(C, '通過，進廚房');
+        const { h } = C, V = C.V, w = waiting(C), last = V.log[V.log.length - 1], me = !!C.me && V.team.includes(C.me.id); C.tell('通過，進廚房');
         const mine = () => C.pend('cook') || (C.X && C.X.b != null), er = h('p.err.ct', { role: 'alert' }); let sel = -1;
         // 兩個選項的左右每個人不同，旁邊的人看不出按了哪個
         const flip = me && ([...C.me.id].reduce((a, c) => a * 31 + c.charCodeAt(0), V.r * 7 + V.g) >> 1) % 2, opts = [[0, '好好煮'], [1, '加料']]; if (flip) opts.reverse();
@@ -111,16 +105,16 @@
         return { body: [board(C), h('div.now', { cls: me ? 'me' : '' }, h('p', null, me ? '你在廚房，手機別讓人看到' : '正在廚房'), chips(C, V.team), V.f[V.r] > 1 && h('p', null, `${V.f[V.r]} 份加料才會毀`)), me && box, er, w.el, card(C), last && last.yes && h('section.cnt', null, h('b', null, '通過'), voted(C, last)), past(C), sure(C, '不等了，直接上菜', '確定直接上菜？', 'skip')], bar: me ? [ok] : null, patch: up };
       } }),
       dish: C => ({ key: C.V.t, build() {
-        const { h } = C, V = C.V, chat = C.chat(), x = V.res[V.res.length - 1]; say(C, x.bad ? `這道菜毀了，有 ${x.salt} 份加料` : x.salt ? `上菜成功，但有 ${x.salt} 份加料` : '上菜成功');
+        const { h } = C, V = C.V, chat = C.chat(), x = V.res[V.res.length - 1]; C.tell(x.bad ? `這道菜毀了，有 ${x.salt} 份加料` : x.salt ? `上菜成功，但有 ${x.salt} 份加料` : '上菜成功');
         return { body: [board(C), h('div.plate', { cls: x.bad ? 'ko' : 'ok' }, h('b', null, x.bad ? '毀了' : '成功'), h('span', null, x.salt ? `加料 ${x.salt} 份` : '沒有加料')), chips(C, x.team), chat.el, card(C), past(C)], patch: chat.up,
           bar: C.host && [!V.lead && C.stop(), h('button.btn', { onclick: () => C.cmd('next') }, V.lead === 'bad' ? '看結果' : V.lead ? '內鬼猜老饕' : '下一道菜')] };
       } }),
       guess: C => ({ key: C.V.t, build() {
-        const { h } = C, V = C.V, n = V.pick.n, chat = C.chat(), g = chooser(C, n > 1 ? '就猜這兩個' : '就猜這個人'); say(C, '三道菜成功。內鬼現身，猜誰是老饕');
+        const { h } = C, V = C.V, n = V.pick.n, chat = C.chat(), g = chooser(C, n > 1 ? '就猜這兩個' : '就猜這個人'); C.tell('三道菜成功。內鬼現身，猜誰是老饕');
         return { body: [board(C), h('div.now', { cls: g.mine ? 'me' : '' }, h('p', null, g.mine ? '和同伴討論，由你決定' : C.name(V.pick.by) + ' 決定'), h('b.sml', null, n > 1 ? '誰是老饕？可以猜兩個' : '誰是老饕？')), h('section.qf', null, h('p.hd', null, '內鬼'), chips(C, V.bad)), chat.el, g.el, past(C), !g.mine && sure(C, '換另一個內鬼決定', '確定換人？', 'pass')], bar: g.bar, patch() { g.up(); chat.up(); } };
       } }),
       end: C => ({ key: '', build() {
-        const { h } = C, V = C.V, m = inn(C), bad = m && isBad(V.ro[C.me.id]), w = V.win === 'bad', t = V.pl.find(x => V.ro[x] === 'taster'); say(C, w ? '內鬼獲勝' : '好人獲勝');
+        const { h } = C, V = C.V, m = inn(C), bad = m && isBad(V.ro[C.me.id]), w = V.win === 'bad', t = V.pl.find(x => V.ro[x] === 'taster'); C.tell(w ? '內鬼獲勝' : '好人獲勝');
         return { body: [h('div.win', null, m && h('p', null, bad === w ? '你贏了' : '你輸了'), h('div.nm', null, w ? '內鬼獲勝' : '好人獲勝'), h('p', null, !V.hit.length ? '毀了三道菜' : w ? `猜中老饕是 ${C.name(t)}` : `猜了 ${names(C, V.hit)}，老饕是 ${C.name(t)}`)), board(C),
           h('dl.who', null, ORDER.map(r => [r, V.pl.filter(x => V.ro[x] === r)]).filter(x => x[1].length).map(([r, a]) => [h('dt', { cls: isBad(r) ? 'w' : '' }, NAME[r]), h('dd', null, names(C, a))])), past(C)], bar: C.endBar() };
       } })
