@@ -34,15 +34,19 @@
     ready: 0,
     wake() { if (this.ready || !window.speechSynthesis) return; this.ready = 1; try { const u = new SpeechSynthesisUtterance('。'); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} },
     say(text, id) { // 每位電腦的音高、快慢不同，聽得出換人
-      if (!window.speechSynthesis) return; const n = +String(id).replace(/\D/g, '') || 0;
+      if (!window.speechSynthesis || window.Sfx && Sfx.muted) return; const n = +String(id).replace(/\D/g, '') || 0;
       try { const u = this.u = new SpeechSynthesisUtterance(text), v = speechSynthesis.getVoices().filter(x => /zh[-_](TW|Hant)/i.test(x.lang)); u.lang = 'zh-TW'; if (v.length) u.voice = v[n % v.length]; u.pitch = [1, 1.35, .7, 1.15, .85][n % 5]; u.rate = [1, 1.05, .95][n % 3]; speechSynthesis.speak(u); } catch (e) {}
     },
-    stop() { try { speechSynthesis.cancel(); } catch (e) {} }
+    stop() { clearTimeout(this.T); try { speechSynthesis.cancel(); } catch (e) {} },
+    tell(text) { // 旁白：等音效演完再念
+      if (!window.speechSynthesis) return; this.stop(); if (window.Sfx && Sfx.muted) return;
+      this.T = setTimeout(() => { if (window.Sfx && Sfx.muted) return; try { const u = this.u = new SpeechSynthesisUtterance(text); u.lang = 'zh-TW'; u.rate = .95; speechSynthesis.speak(u); } catch (e) {} }, window.Sfx ? Sfx.wait : 0);
+    }
   };
 
   /* ---------- 換遊戲不換頁：連線留著，只換程式和樣式。做不到的就照舊換頁 ---------- */
   const Swap = {
-    G: {}, wait: null, docs: {}, vars: s => (s.match(/party\/(app|core|net|link|direct|fx|live|back|style)\.\w+\?v=\d+/g) || []).sort().join(),
+    G: {}, wait: null, docs: {}, vars: s => (s.match(/party\/(app|core|net|link|direct|fx|sfx|live|back|style)\.\w+\?v=\d+/g) || []).sort().join(),
     // stare 有自己的安全規則和鏡頭。year、piano 的播放器一頁只能開一次，主持人第二次去就換頁，其他手機不受影響
     can: (from, to, host) => from !== to && from !== 'stare' && to !== 'stare' && !!Swap.docs[to] && !(host && window.YT && (to === 'year' || to === 'piano')), kept: {},
     dir: g => new URL('../' + (g === HALL ? 'play' : g) + '/', Swap.base).href, base: location.href,
@@ -98,7 +102,7 @@
       if (voice.t !== v.g + '.' + v.t) { voice.t = v.g + '.' + v.t; if (voice.on) Voice.stop(); voice.on = 0; }
       const p = me(); if (p) acts = acts.filter(a => a.k > p.ack);
       if (v.play && v.play.id !== savedPlay) { savedPlay = v.play.id; Plays.add([v.play]); }
-      draw(); talk();
+      if (host() && window.Sfx) Sfx.on(G.id, V); draw(); talk();
     }
     // 電腦說的話只由主持人的裝置念，免得好幾支手機同時出聲
     const voice = { k: -1, t: '', on: 0 };
@@ -107,7 +111,7 @@
       if (host()) for (const m of a) if (m.k > voice.k) { voice.on = 1; const n = (V.players.find(p => p.id === m.id) || {}).name || ''; Voice.say(`我是${n.replace('電腦', '')}。${m.x}`, m.id); }
       voice.k = Math.max(voice.k, top);
     }
-    let castT = 0, castAt = 0; const boxes = {};
+    let told = ''; let castT = 0, castAt = 0; const boxes = {};
     async function box(p) { // 內容沒變就沿用上次加密的結果
       const o = eng.secret(p); if (o == null || !p.pk) return null;
       const k = p.pk + JSON.stringify(o); if (!boxes[p.id] || boxes[p.id].k !== k) boxes[p.id] = { k, b: await pair.seal(p.pk, o) }; return boxes[p.id].b;
@@ -253,7 +257,7 @@
       if (key !== viewKey) {
         viewKey = key; patch = null; const r = build(), b = (r.bar || []).filter(Boolean);
         $.className = (b.length ? 'bar ' : '') + (V && !playing() ? 'tv' : '');
-        $.replaceChildren(...r.body.flat(3).filter(Boolean), ...(b.length ? [h('div.hb', null, b)] : [])); patch = r.patch || null; scrollTo(0, 0); if (patch) patch(); Back.up(); if (window.Fx) Fx.show($, key); return;
+        $.replaceChildren(...r.body.flat(3).filter(Boolean), ...(b.length ? [h('div.hb', null, b)] : [])); patch = r.patch || null; scrollTo(0, 0); if (patch) patch(); Back.up(); if (window.Sfx) Sfx.up(host()); if (window.Fx) Fx.show($, key); return;
       }
       if (patch) patch();
     }
@@ -271,6 +275,7 @@
       h, act, cmd, seg, load, save, pics, redraw: () => draw(), get V() { return V; }, get X() { return X; }, get me() { return me(); }, get host() { return host(); }, get playing() { return playing(); },
       name: id => (V.players.find(p => p.id === id) || {}).name || '？',
       pend: type => { const a = [...acts].reverse().find(a => a.a.type === type && (a.t == null || a.t === V.t)); return a ? a.a : null; }, // 已按下、還沒被主持人收到的動作
+      tell(text) { const k = V.g + '.' + V.t; if (!host() || told === k) return; told = k; Voice.tell(text); }, // 主持人的裝置念旁白，每個階段一次，大家就知道該看手機了
       stop() { let armed = 0; const b = h('button.btn.b2', { onclick: () => { if (!armed) { armed = 1; b.textContent = '確定結束？'; setTimeout(() => { armed = 0; b.textContent = '結束'; }, 2500); } else { eng.again(Date.now()); cast(); } } }, '結束'); return b; },
       endBar: () => host() ? [h('button.btn.b2', { onclick: () => nav('games') }, '換遊戲'), h('button.btn', { onclick: () => { eng.again(Date.now()); cast(); } }, '再玩一場')] : null,
       // 電腦說過的話。回傳 { el, up }
