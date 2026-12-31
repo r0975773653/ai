@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>AI 能力</title>
-<link rel="apple-touch-icon" sizes="180x180" href="app-180.png"><link rel="icon" type="image/svg+xml" href="app.svg"><link rel="icon" type="image/png" sizes="512x512" href="app-512.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#03050c">
+<link rel="apple-touch-icon" sizes="180x180" href="app-180.png"><link rel="icon" type="image/svg+xml" href="app.svg"><link rel="icon" type="image/png" sizes="512x512" href="app-512.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff">
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}html{background:#03050c}
-body{margin:0;min-height:100dvh;color:#f4f6ff;background:linear-gradient(#5fd8ff0d 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,#5fd8ff0d 1px,transparent 1px) 50% 0/32px 100%,radial-gradient(90% 45% at 50% 30%,#0e3b6e66,transparent),#03050c;font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
+:root{color-scheme:light}*{box-sizing:border-box}html{background:#fcfdff}
+body{margin:0;min-height:100dvh;color:#202a37;background:linear-gradient(#0076aa0d 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,#0076aa0d 1px,transparent 1px) 50% 0/32px 100%,radial-gradient(90% 45% at 50% 30%,#d9eaff66,transparent),#fcfdff;font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
 form{min-height:88dvh;max-width:360px;margin:auto;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:13px}
-.o{position:relative;width:104px;height:104px;margin:0 auto 4px}.o img{width:100%;border-radius:28px;display:block;box-shadow:0 0 50px #8fe4ff40}
+.o{position:relative;width:104px;height:104px;margin:0 auto 4px}.o img{width:100%;border-radius:28px;display:block;box-shadow:0 1px 2px #16324f14,0 6px 18px #16324f12}
 h1{font-size:30px;line-height:1.2;margin:4px 0 14px;text-align:center}
 input,button{font:inherit;min-height:58px;border-radius:4px;width:100%}
-input{font-size:17px;padding:0 16px;border:1.5px solid #3aa9cf;background:#050b16;color:inherit}input::placeholder{color:#9ba8d0}input:focus{outline:0;border-color:#8fe4ff;box-shadow:0 0 0 4px #8fe4ff30,0 0 30px #8fe4ff30}
-button{border:0;background:linear-gradient(90deg,#b9f7ff,#6fdcff);color:#0b1040;font-weight:700;cursor:pointer;box-shadow:0 0 26px #4fd4ff66}button:disabled{opacity:.6}
-.e{display:flex;gap:9px;align-items:center;min-height:44px;font-size:15px;color:#aab6d8}.e input{width:20px;min-height:20px;height:20px;margin:0;accent-color:#8fe4ff}
-:focus-visible{outline:3px solid #a8eeff;outline-offset:2px}#m{min-height:24px;text-align:center}
-@media(prefers-reduced-motion:no-preference){.o img{animation:g 3.5s ease-in-out infinite}@keyframes g{50%{box-shadow:0 0 70px #8fe4ff80}}}
-</style></head><body><form id="f"><div class="o"><img src="icon.png" alt=""></div><h1>AI 能力</h1><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="密碼" placeholder="密碼"><label class="e"><input type="checkbox" id="eye">顯示密碼</label><button id="b">打開</button><div id="m" role="status"></div></form>
+input{font-size:17px;padding:0 16px;border:1.5px solid #0090c7;background:#fafdff;color:inherit}input::placeholder{color:#6474ab}input:focus{outline:0;border-color:#006a8e;box-shadow:0 0 0 4px #006a8e30,0 1px 2px #16324f14,0 6px 18px #16324f12}
+button{border:0;background:linear-gradient(90deg,#004853,#0073a3);color:#f6fbff;font-weight:700;cursor:pointer;box-shadow:0 1px 2px #16324f14,0 6px 18px #16324f12}button:disabled{opacity:.6}
+.e{display:flex;gap:9px;align-items:center;min-height:44px;font-size:15px;color:#5f6e9b}.e input{width:20px;min-height:20px;height:20px;margin:0;accent-color:#006a8e}
+:focus-visible{outline:3px solid #00586e;outline-offset:2px}#m{min-height:24px;text-align:center}
+@media(prefers-reduced-motion:no-preference){.o img{animation:g 3.5s ease-in-out infinite}@keyframes g{50%{box-shadow:0 1px 2px #16324f14,0 6px 18px #16324f12}}}
+body{background:#fff}button{background:#0d6fae;color:#fff;border-radius:14px}input{border-radius:14px}.o img{box-shadow:none!important;animation:none!important}</style></head><body><form id="f"><div class="o"><img src="app-512.png" alt=""></div><h1>AI 能力</h1><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="密碼" placeholder="密碼"><label class="e"><input type="checkbox" id="eye">顯示密碼</label><button id="b">打開</button><div id="m" role="status"></div></form>
 <script>
 {
 const $=i=>document.getElementById(i),K='ai-dash-pw',get=()=>{try{return localStorage.getItem(K)}catch{return null}};
